@@ -35,7 +35,7 @@
         <entry name="FollowPowerSaver" type="Bool">
             <default>true</default>
         </entry>
-        <!-- Debug: log the effect's own GPU time per frame (journalctl --user -t kwin_wayland). -->
+        <!-- Debug: log the GPU time of the effect per frame to the user journal (kwin_wayland). -->
         <entry name="GpuTiming" type="Bool">
             <default>false</default>
         </entry>

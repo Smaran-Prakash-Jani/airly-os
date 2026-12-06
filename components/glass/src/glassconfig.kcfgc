@@ -1,0 +1,5 @@
+File=glass.kcfg
+ClassName=GlassConfig
+NameSpace=Vanguard
+Singleton=true
+Mutators=true

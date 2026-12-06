@@ -1,0 +1,963 @@
+/*
+    Vanguard Glass: the one glass material of Vanguard OS.
+
+    It takes the place of KWin's Blur (and Background Contrast) effect, so every panel, menu,
+    popup and app that asks for blur gets glass. Per frame it does exactly what blur does
+    (copy the area behind, dual Kawase down/up-sampling), and then draws one combined pass:
+    rounded shape with anti-aliased edges, saturation, edge refraction and a slight colour split,
+    fine grain. On the navigation layer (dock, menu bar, menus, popups, notifications) a thin lit
+    rim is drawn over the window afterwards.
+
+    Based on KWin's Blur effect (Plasma 6.8):
+    SPDX-FileCopyrightText: 2010 Fredrik Höglund <fredrik@kde.org>
+    SPDX-FileCopyrightText: 2011 Philipp Knechtges <philipp-dev@knechtges.com>
+    SPDX-FileCopyrightText: 2018 Alex Nemeth <alex.nemeth329@gmail.com>
+    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+
+    SPDX-License-Identifier: GPL-3.0-or-later
+*/
+
+#include "glass.h"
+// KConfigSkeleton
+#include "glassconfig.h"
+
+#include "core/rendertarget.h"
+#include "core/renderviewport.h"
+#include "effect/effecthandler.h"
+#include "opengl/eglcontext.h"
+#include "opengl/glplatform.h"
+#include "opengl/glrendertimequery.h"
+#include "scene/backgroundeffectitem.h"
+#include "scene/decorationitem.h"
+#include "scene/scene.h"
+#include "scene/surfaceitem.h"
+#include "scene/windowitem.h"
+#include "wayland/backgroundeffect_v1.h"
+#include "wayland/display.h"
+#include "wayland/surface.h"
+#include "wayland_server.h"
+#include "window.h"
+
+#if KWIN_BUILD_X11
+#include "utils/xcbutils.h"
+#include "x11window.h"
+#endif
+
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QDBusVariant>
+#include <QMatrix4x4>
+#include <QWindow>
+
+#include <KConfigGroup>
+#include <KDecoration3/Decoration>
+
+#include <algorithm>
+#include <cmath>
+#include <span>
+
+Q_LOGGING_CATEGORY(VANGUARD_GLASS, "vanguard.glass", QtInfoMsg)
+
+static void ensureResources()
+{
+    Q_INIT_RESOURCE(glass);
+}
+
+namespace Vanguard
+{
+
+static const QByteArray s_blurAtomName = QByteArrayLiteral("_KDE_NET_WM_BLUR_BEHIND_REGION");
+
+static const QString s_ppdService = QStringLiteral("net.hadess.PowerProfiles");
+static const QString s_ppdPath = QStringLiteral("/net/hadess/PowerProfiles");
+static const QString s_upowerPpdService = QStringLiteral("org.freedesktop.UPower.PowerProfiles");
+static const QString s_upowerPpdPath = QStringLiteral("/org/freedesktop/UPower/PowerProfiles");
+static const QString s_propertiesInterface = QStringLiteral("org.freedesktop.DBus.Properties");
+
+static QMatrix4x4 colorTransformMatrix(qreal saturation, qreal contrast)
+{
+    QMatrix4x4 saturationMatrix;
+    QMatrix4x4 contrastMatrix;
+
+    if (!qFuzzyCompare(saturation, 1.0)) {
+        const qreal rval = (1.0 - saturation) * 0.2126;
+        const qreal gval = (1.0 - saturation) * 0.7152;
+        const qreal bval = (1.0 - saturation) * 0.0722;
+
+        saturationMatrix = QMatrix4x4(rval + saturation, rval, rval, 0.0,
+                                      gval, gval + saturation, gval, 0.0,
+                                      bval, bval, bval + saturation, 0.0,
+                                      0.0, 0.0, 0.0, 1.0);
+    }
+
+    if (!qFuzzyCompare(contrast, 1.0)) {
+        const float transl = (1.0 - contrast) / 2.0;
+
+        contrastMatrix = QMatrix4x4(contrast, 0.0, 0.0, 0.0,
+                                    0.0, contrast, 0.0, 0.0,
+                                    0.0, 0.0, contrast, 0.0,
+                                    transl, transl, transl, 1.0);
+    }
+
+    return contrastMatrix * saturationMatrix;
+}
+
+GlassEffect::GlassEffect()
+{
+    GlassConfig::instance(effects->config());
+    ensureResources();
+
+    auto load = [](const QString &vertex, const QString &fragment) {
+        return ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
+                                                                 QStringLiteral(":/effects/vanguard_glass/shaders/") + vertex,
+                                                                 QStringLiteral(":/effects/vanguard_glass/shaders/") + fragment);
+    };
+
+    m_downsamplePass.shader = load(QStringLiteral("vertex.vert"), QStringLiteral("downsample.frag"));
+    if (!m_downsamplePass.shader) {
+        qCWarning(VANGUARD_GLASS) << "Failed to load the downsampling shader";
+        return;
+    }
+    m_downsamplePass.mvpMatrixLocation = m_downsamplePass.shader->uniformLocation("modelViewProjectionMatrix");
+    m_downsamplePass.offsetLocation = m_downsamplePass.shader->uniformLocation("offset");
+    m_downsamplePass.halfpixelLocation = m_downsamplePass.shader->uniformLocation("halfpixel");
+
+    m_upsamplePass.shader = load(QStringLiteral("vertex.vert"), QStringLiteral("upsample.frag"));
+    if (!m_upsamplePass.shader) {
+        qCWarning(VANGUARD_GLASS) << "Failed to load the upsampling shader";
+        return;
+    }
+    m_upsamplePass.mvpMatrixLocation = m_upsamplePass.shader->uniformLocation("modelViewProjectionMatrix");
+    m_upsamplePass.offsetLocation = m_upsamplePass.shader->uniformLocation("offset");
+    m_upsamplePass.halfpixelLocation = m_upsamplePass.shader->uniformLocation("halfpixel");
+
+    m_glassPass.shader = load(QStringLiteral("shape.vert"), QStringLiteral("glass.frag"));
+    if (!m_glassPass.shader) {
+        qCWarning(VANGUARD_GLASS) << "Failed to load the glass shader";
+        return;
+    }
+    m_glassPass.mvpMatrixLocation = m_glassPass.shader->uniformLocation("modelViewProjectionMatrix");
+    m_glassPass.colorMatrixLocation = m_glassPass.shader->uniformLocation("colorMatrix");
+    m_glassPass.offsetLocation = m_glassPass.shader->uniformLocation("offset");
+    m_glassPass.halfpixelLocation = m_glassPass.shader->uniformLocation("halfpixel");
+    m_glassPass.boxLocation = m_glassPass.shader->uniformLocation("box");
+    m_glassPass.radiusLocation = m_glassPass.shader->uniformLocation("cornerRadius");
+    m_glassPass.opacityLocation = m_glassPass.shader->uniformLocation("opacity");
+    m_glassPass.edgeWidthLocation = m_glassPass.shader->uniformLocation("edgeWidth");
+    m_glassPass.refractionLocation = m_glassPass.shader->uniformLocation("refraction");
+    m_glassPass.dispersionLocation = m_glassPass.shader->uniformLocation("dispersion");
+    m_glassPass.grainLocation = m_glassPass.shader->uniformLocation("grain");
+    m_glassPass.texSizeLocation = m_glassPass.shader->uniformLocation("textureSize");
+
+    m_rimPass.shader = load(QStringLiteral("shape.vert"), QStringLiteral("rim.frag"));
+    if (!m_rimPass.shader) {
+        qCWarning(VANGUARD_GLASS) << "Failed to load the rim shader";
+        return;
+    }
+    m_rimPass.mvpMatrixLocation = m_rimPass.shader->uniformLocation("modelViewProjectionMatrix");
+    m_rimPass.boxLocation = m_rimPass.shader->uniformLocation("box");
+    m_rimPass.radiusLocation = m_rimPass.shader->uniformLocation("cornerRadius");
+    m_rimPass.opacityLocation = m_rimPass.shader->uniformLocation("opacity");
+    m_rimPass.rimLocation = m_rimPass.shader->uniformLocation("rimStrength");
+    m_rimPass.scaleLocation = m_rimPass.shader->uniformLocation("scale");
+
+    initStrengthValues();
+    reconfigure(ReconfigureAll);
+
+    // Power saver lowers glass to Subtle. tuned-ppd and power-profiles-daemon both speak these names.
+    auto bus = QDBusConnection::systemBus();
+    bus.connect(s_ppdService, s_ppdPath, s_propertiesInterface, QStringLiteral("PropertiesChanged"),
+                this, SLOT(powerProfileChanged(QString,QVariantMap,QStringList)));
+    bus.connect(s_upowerPpdService, s_upowerPpdPath, s_propertiesInterface, QStringLiteral("PropertiesChanged"),
+                this, SLOT(powerProfileChanged(QString,QVariantMap,QStringList)));
+    readPowerProfile();
+
+#if KWIN_BUILD_X11
+    if (effects->xcbConnection()) {
+        net_wm_blur_region = effects->announceSupportProperty(s_blurAtomName, this);
+    }
+#endif
+
+    waylandServer()->backgroundEffectManager()->addBlurCapability();
+
+    connect(effects, &EffectsHandler::windowAdded, this, &GlassEffect::slotWindowAdded);
+    connect(effects, &EffectsHandler::windowDeleted, this, &GlassEffect::slotWindowDeleted);
+    connect(effects, &EffectsHandler::viewRemoved, this, &GlassEffect::slotViewRemoved);
+#if KWIN_BUILD_X11
+    connect(effects, &EffectsHandler::propertyNotify, this, &GlassEffect::slotPropertyNotify);
+    connect(effects, &EffectsHandler::xcbConnectionChanged, this, [this]() {
+        net_wm_blur_region = effects->announceSupportProperty(s_blurAtomName, this);
+    });
+#endif
+
+    const auto stackingOrder = effects->stackingOrder();
+    for (EffectWindow *window : stackingOrder) {
+        slotWindowAdded(window);
+    }
+
+    m_timingReported = std::chrono::steady_clock::now();
+    m_valid = true;
+}
+
+GlassEffect::~GlassEffect()
+{
+    waylandServer()->backgroundEffectManager()->removeBlurCapability();
+}
+
+void GlassEffect::initStrengthValues()
+{
+    // Same evenly distributed strength table as KWin's blur: every step picks a number of
+    // down-sampling iterations and an offset that stays free of artifacts for it.
+    const int steps = 15;
+    int remaining = steps;
+
+    // {minOffset, maxOffset, expandSize}
+    m_offsets.append({1.0, 2.0, 10}); // 1/2
+    m_offsets.append({2.0, 3.0, 20}); // 1/4
+    m_offsets.append({2.0, 5.0, 50}); // 1/8
+    m_offsets.append({3.0, 8.0, 150}); // 1/16
+
+    float offsetSum = 0;
+    for (const auto &o : std::as_const(m_offsets)) {
+        offsetSum += o.maxOffset - o.minOffset;
+    }
+
+    for (int i = 0; i < m_offsets.size(); i++) {
+        int iterations = std::ceil((m_offsets[i].maxOffset - m_offsets[i].minOffset) / offsetSum * steps);
+        remaining -= iterations;
+        if (remaining < 0) {
+            iterations += remaining;
+        }
+        const float difference = m_offsets[i].maxOffset - m_offsets[i].minOffset;
+        for (int j = 1; j <= iterations; j++) {
+            m_strengthValues.append({i + 1, m_offsets[i].minOffset + (difference / iterations) * j});
+        }
+    }
+}
+
+void GlassEffect::reconfigure(ReconfigureFlags flags)
+{
+    Q_UNUSED(flags)
+    GlassConfig::self()->read();
+
+    m_level = GlassConfig::level() <= 1 ? Level::Subtle : Level::Full;
+    m_followPowerSaver = GlassConfig::followPowerSaver();
+    m_timing = GlassConfig::gpuTiming();
+
+    const int strength = std::clamp(GlassConfig::strength(), 1, int(m_strengthValues.size())) - 1;
+    m_iterationCount = m_strengthValues[strength].iteration;
+    m_offset = m_strengthValues[strength].offset;
+    m_expandSize = m_offsets[m_iterationCount - 1].expandSize;
+
+    m_colorMatrix = colorTransformMatrix(GlassConfig::saturation() / 100.0, GlassConfig::contrast() / 100.0);
+    m_rimStrength = GlassConfig::rimStrength() / 100.0f;
+    m_grain = GlassConfig::grain() / 1000.0f;
+
+    for (auto &[window, data] : m_windows) {
+        data.item->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
+    }
+
+    effects->addRepaintFull();
+}
+
+void GlassEffect::readPowerProfile()
+{
+    auto ask = [this](const QString &service, const QString &path, const QString &interface, auto fallback) {
+        QDBusMessage message = QDBusMessage::createMethodCall(service, path, s_propertiesInterface, QStringLiteral("Get"));
+        message << interface << QStringLiteral("ActiveProfile");
+        auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::systemBus().asyncCall(message), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, fallback](QDBusPendingCallWatcher *self) {
+            QDBusPendingReply<QDBusVariant> reply = *self;
+            self->deleteLater();
+            if (reply.isError()) {
+                fallback();
+                return;
+            }
+            const bool saver = reply.value().variant().toString() == QLatin1String("power-saver");
+            if (saver != m_powerSaver) {
+                m_powerSaver = saver;
+                effects->addRepaintFull();
+            }
+        });
+    };
+    ask(s_upowerPpdService, s_upowerPpdPath, s_upowerPpdService, [ask]() {
+        ask(s_ppdService, s_ppdPath, s_ppdService, []() {});
+    });
+}
+
+void GlassEffect::powerProfileChanged(const QString &interface, const QVariantMap &changed, const QStringList &invalidated)
+{
+    Q_UNUSED(interface)
+    Q_UNUSED(invalidated)
+    const auto it = changed.constFind(QStringLiteral("ActiveProfile"));
+    if (it == changed.constEnd()) {
+        return;
+    }
+    const bool saver = it->toString() == QLatin1String("power-saver");
+    if (saver != m_powerSaver) {
+        m_powerSaver = saver;
+        effects->addRepaintFull();
+    }
+}
+
+GlassEffect::Level GlassEffect::effectiveLevel() const
+{
+    if (m_followPowerSaver && m_powerSaver) {
+        return Level::Subtle;
+    }
+    return m_level;
+}
+
+bool GlassEffect::isNavigationLayer(const EffectWindow *w)
+{
+    if (w->isDock() || w->isAppletPopup() || w->isMenu() || w->isPopupMenu() || w->isDropdownMenu()
+        || w->isComboBox() || w->isTooltip() || w->isNotification() || w->isCriticalNotification()
+        || w->isOnScreenDisplay() || w->isPopupWindow()) {
+        return true;
+    }
+    const QString windowClass = w->windowClass();
+    return windowClass.contains(QLatin1String("plasmashell")) || windowClass.contains(QLatin1String("krunner"));
+}
+
+void GlassEffect::updateGlassRegion(EffectWindow *w)
+{
+    std::optional<RegionF> content;
+    std::optional<RegionF> frame;
+
+#if KWIN_BUILD_X11
+    if (net_wm_blur_region != XCB_ATOM_NONE) {
+        if (const auto x11Window = qobject_cast<X11Window *>(w->window())) {
+            Xcb::Property property(false, x11Window->window(), net_wm_blur_region, XCB_ATOM_CARDINAL, 0, 32768);
+            if (const auto cardinals = property.array<uint32_t>()) {
+                if (cardinals->size() == 0 || cardinals->size() == 1) {
+                    content = RegionF(); // the whole window
+                } else if (cardinals->size() % 4 == 0) {
+                    RegionF region;
+                    for (uint i = 0; i < cardinals->size();) {
+                        const int x = (*cardinals)[i++];
+                        const int y = (*cardinals)[i++];
+                        const int width = (*cardinals)[i++];
+                        const int height = (*cardinals)[i++];
+                        region += Xcb::fromXNative(Rect(x, y, width, height));
+                    }
+                    content = region;
+                }
+            }
+        }
+    }
+#endif
+
+    if (SurfaceInterface *surface = w->surface()) {
+        if (!surface->blurRegion().isEmpty()) {
+            content = surface->blurRegion();
+        }
+    }
+
+    if (auto internal = w->internalWindow()) {
+        const auto property = internal->property("kwin_blur");
+        if (property.isValid()) {
+            content = property.value<RegionF>();
+        }
+    }
+
+    if (w->decorationHasAlpha() && decorationSupportsBlurBehind(w)) {
+        frame = decorationGlassRegion(w);
+    }
+
+    if (content.has_value() || frame.has_value()) {
+        GlassWindowData &data = m_windows[w];
+        data.content = content;
+        data.frame = frame;
+        data.material = isNavigationLayer(w);
+        if (!data.item) {
+            data.item = std::make_unique<BackgroundEffectItem>(w->windowItem());
+        }
+        data.item->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
+        data.item->setEffectBoundingRect(glassRegion(w).boundingRect());
+    } else if (auto it = m_windows.find(w); it != m_windows.end()) {
+        effects->makeOpenGLContextCurrent();
+        m_windows.erase(it);
+    }
+}
+
+void GlassEffect::slotWindowAdded(EffectWindow *w)
+{
+    if (SurfaceInterface *surface = w->surface()) {
+        m_regionConnections[w] = connect(surface, &SurfaceInterface::blurChanged, this, [this, w]() {
+            if (w) {
+                updateGlassRegion(w);
+            }
+        });
+    }
+    if (auto internal = w->internalWindow()) {
+        internal->installEventFilter(this);
+    }
+
+    setupDecorationConnections(w);
+    connect(w, &EffectWindow::windowDecorationChanged, this, [this, w]() {
+        setupDecorationConnections(w);
+        updateGlassRegion(w);
+    });
+
+    updateGlassRegion(w);
+}
+
+void GlassEffect::slotWindowDeleted(EffectWindow *w)
+{
+    if (auto it = m_windows.find(w); it != m_windows.end()) {
+        effects->makeOpenGLContextCurrent();
+        m_windows.erase(it);
+    }
+    if (auto it = m_regionConnections.find(w); it != m_regionConnections.end()) {
+        disconnect(*it);
+        m_regionConnections.erase(it);
+    }
+}
+
+void GlassEffect::slotViewRemoved(KWin::RenderView *view)
+{
+    for (auto &[window, data] : m_windows) {
+        if (auto it = data.render.find(view); it != data.render.end()) {
+            effects->makeOpenGLContextCurrent();
+            data.render.erase(it);
+        }
+    }
+}
+
+#if KWIN_BUILD_X11
+void GlassEffect::slotPropertyNotify(EffectWindow *w, long atom)
+{
+    if (w && atom == net_wm_blur_region && net_wm_blur_region != XCB_ATOM_NONE) {
+        updateGlassRegion(w);
+    }
+}
+#endif
+
+void GlassEffect::setupDecorationConnections(EffectWindow *w)
+{
+    if (!w->decoration()) {
+        return;
+    }
+    connect(w->decoration(), &KDecoration3::Decoration::blurRegionChanged, this, [this, w]() {
+        updateGlassRegion(w);
+    });
+}
+
+bool GlassEffect::eventFilter(QObject *watched, QEvent *event)
+{
+    auto internal = qobject_cast<QWindow *>(watched);
+    if (internal && event->type() == QEvent::DynamicPropertyChange) {
+        auto *propertyEvent = static_cast<QDynamicPropertyChangeEvent *>(event);
+        if (propertyEvent->propertyName() == "kwin_blur") {
+            if (auto w = effects->findWindow(internal)) {
+                updateGlassRegion(w);
+            }
+        }
+    }
+    return false;
+}
+
+bool GlassEffect::enabledByDefault()
+{
+    const auto context = effects->openglContext();
+    if (!context || context->isSoftwareRenderer()) {
+        return false;
+    }
+    GLPlatform *gl = context->glPlatform();
+    if (gl->isIntel() && gl->chipClass() < SandyBridge) {
+        return false;
+    }
+    if (gl->isPanfrost() && gl->chipClass() <= MaliT8XX) {
+        return false;
+    }
+    if (gl->isLima() || gl->isVideoCore4() || gl->isVideoCore3D()) {
+        return false;
+    }
+    return true;
+}
+
+bool GlassEffect::supported()
+{
+    return effects->isOpenGLCompositing();
+}
+
+bool GlassEffect::decorationSupportsBlurBehind(const EffectWindow *w) const
+{
+    return w->decoration() && !w->decoration()->blurRegion().isNull();
+}
+
+RegionF GlassEffect::decorationGlassRegion(const EffectWindow *w) const
+{
+    if (!decorationSupportsBlurBehind(w)) {
+        return RegionF();
+    }
+    const RegionF decorationRegion = RegionF(w->decoration()->rect()) - w->contentsRect();
+    return decorationRegion.intersected(RegionF(w->decoration()->blurRegion()));
+}
+
+RegionF GlassEffect::glassRegion(EffectWindow *w) const
+{
+    RegionF region;
+    if (auto it = m_windows.find(w); it != m_windows.end()) {
+        const std::optional<RegionF> &content = it->second.content;
+        const std::optional<RegionF> &frame = it->second.frame;
+        if (content.has_value()) {
+            if (content->isEmpty()) {
+                region = w->contentsRect(); // an empty region means the whole window
+            } else if (w->decoration()) {
+                region = content->translated(w->contentsRect().topLeft()) & w->contentsRect();
+            } else {
+                // Relative to the surface, which can start outside the frame (client-side shadows)
+                region = content->translated(w->bufferGeometry().topLeft() - w->frameGeometry().topLeft()) & w->contentsRect();
+            }
+            if (frame.has_value()) {
+                region += frame.value();
+            }
+        } else if (frame.has_value()) {
+            region = frame.value();
+        }
+    }
+    return region;
+}
+
+GlassEffect::ShapeInfo GlassEffect::shapeOf(EffectWindow *w, const RegionF &shape) const
+{
+    ShapeInfo info;
+    info.box = shape.boundingRect();
+    const float width = info.box.width();
+    const float height = info.box.height();
+    if (width < 1 || height < 1) {
+        return info;
+    }
+
+    // Panels and popups describe their rounded shape as a region made of horizontal strips.
+    // The first strip that reaches the left edge tells how far the top-left corner is rounded.
+    float firstFullTop = info.box.bottom();
+    double area = 0;
+    for (const RectF &rect : shape.rects()) {
+        area += double(rect.width()) * rect.height();
+        if (rect.left() <= info.box.left() + 0.5f) {
+            firstFullTop = std::min<float>(firstFullTop, rect.top());
+        }
+    }
+    float radius = std::clamp<float>(firstFullTop - info.box.top(), 0.0f, std::min(width, height) / 2.0f);
+
+    // One rounded rectangle has the area of its box minus (4 - pi) r^2 at the corners.
+    const double expected = double(width) * height - (4.0 - M_PI) * radius * radius;
+    info.simple = std::abs(area - expected) < 0.03 * double(width) * height;
+    info.radius = info.simple ? radius : 0.0f;
+    Q_UNUSED(w)
+    return info;
+}
+
+void GlassEffect::prePaintScreen(ScreenPrePaintData &data)
+{
+    m_currentView = data.view;
+    if (m_timing) {
+        ++m_frame;
+        collectTimings();
+    }
+    effects->prePaintScreen(data);
+}
+
+bool GlassEffect::shouldDraw(const EffectWindow *w, int mask, const WindowPaintData &data) const
+{
+    if (effects->activeFullScreenEffect() && !w->data(WindowForceBlurRole).toBool()) {
+        return false;
+    }
+    if (w->isDesktop()) {
+        return false;
+    }
+    const bool scaled = !qFuzzyCompare(data.xScale(), 1.0) && !qFuzzyCompare(data.yScale(), 1.0);
+    const bool translated = data.xTranslation() || data.yTranslation();
+    if ((scaled || (translated || (mask & PAINT_WINDOW_TRANSFORMED))) && !w->data(WindowForceBlurRole).toBool()) {
+        return false;
+    }
+    return true;
+}
+
+namespace
+{
+// What the glass pass worked out, so the rim pass can reuse it after the window is drawn.
+struct RimJob
+{
+    bool draw = false;
+    QList<RectF> shape; // device pixels, relative to the background rect
+    Rect scaledBackgroundRect;
+    QVector4D box;
+    QVector4D radius;
+    float scale = 1;
+    float opacity = 1;
+};
+RimJob s_rimJob;
+}
+
+bool GlassEffect::drawWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data)
+{
+    s_rimJob.draw = false;
+
+    std::unique_ptr<GLRenderTimeQuery> query;
+    if (m_timing && m_windows.contains(w)) {
+        query = GLRenderTimeQuery::begin();
+    }
+    drawGlass(renderTarget, viewport, w, mask, deviceRegion, data);
+    if (query) {
+        query->end();
+        m_pendingQueries.push_back({m_frame, std::move(query)});
+    }
+
+    const bool painted = effects->drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
+
+    if (s_rimJob.draw) {
+        if (m_timing) {
+            query = GLRenderTimeQuery::begin();
+        }
+        drawRim(viewport, w, data);
+        if (query) {
+            query->end();
+            m_pendingQueries.push_back({m_frame, std::move(query)});
+        }
+    }
+    return painted;
+}
+
+static void appendQuad(std::span<GLVertex2D> map, size_t &index, const RectF &rect, float width, float height)
+{
+    const float x0 = rect.left();
+    const float y0 = rect.top();
+    const float x1 = rect.right();
+    const float y1 = rect.bottom();
+    const float u0 = x0 / width;
+    const float v0 = 1.0f - y0 / height;
+    const float u1 = x1 / width;
+    const float v1 = 1.0f - y1 / height;
+
+    map[index++] = GLVertex2D{.position = QVector2D(x0, y0), .texcoord = QVector2D(u0, v0)};
+    map[index++] = GLVertex2D{.position = QVector2D(x1, y1), .texcoord = QVector2D(u1, v1)};
+    map[index++] = GLVertex2D{.position = QVector2D(x0, y1), .texcoord = QVector2D(u0, v1)};
+    map[index++] = GLVertex2D{.position = QVector2D(x0, y0), .texcoord = QVector2D(u0, v0)};
+    map[index++] = GLVertex2D{.position = QVector2D(x1, y0), .texcoord = QVector2D(u1, v0)};
+    map[index++] = GLVertex2D{.position = QVector2D(x1, y1), .texcoord = QVector2D(u1, v1)};
+}
+
+void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data)
+{
+    auto it = m_windows.find(w);
+    if (it == m_windows.end()) {
+        return;
+    }
+
+    GlassWindowData &glass = it->second;
+    GlassRenderData &render = glass.render[m_currentView];
+    if (!shouldDraw(w, mask, data)) {
+        return;
+    }
+
+    // The shape follows the window's transform.
+    RegionF shape = glassRegion(w);
+    if (data.xScale() != 1 || data.yScale() != 1) {
+        shape.scale(data.xScale(), data.yScale());
+    }
+    if (data.xTranslation() || data.yTranslation()) {
+        shape.translate(data.xTranslation(), data.yTranslation());
+    }
+    shape.translate(w->pos());
+
+    const Rect backgroundRect = shape.boundingRect().rounded();
+    const Rect scaledBackgroundRect = backgroundRect.scaled(viewport.scale()).rounded();
+    const Rect deviceBackgroundRect = viewport.mapToDeviceCoordinates(backgroundRect).rounded();
+    const float opacity = w->opacity() * data.opacity();
+
+    // The part that will actually be drawn; all of it may be clipped away.
+    QList<RectF> effectiveShape;
+    effectiveShape.reserve(shape.rects().size());
+    if (deviceRegion != Region::infinite()) {
+        for (const Rect &clipRect : deviceRegion.rects()) {
+            const RectF deviceClipRect = clipRect.translated(-deviceBackgroundRect.topLeft());
+            for (const RectF &shapeRect : shape.rects()) {
+                const RectF deviceShapeRect = shapeRect.translated(-backgroundRect.topLeft()).scaled(viewport.scale()).rounded();
+                if (const RectF intersected = deviceClipRect.intersected(deviceShapeRect); !intersected.isEmpty()) {
+                    effectiveShape.append(intersected);
+                }
+            }
+        }
+    } else {
+        for (const RectF &rect : shape.rects()) {
+            effectiveShape.append(rect.translated(-backgroundRect.topLeft()).scaled(viewport.scale()).rounded());
+        }
+    }
+    if (effectiveShape.isEmpty()) {
+        return;
+    }
+
+    // Offscreen targets: the first holds the unblurred background.
+    GLenum textureFormat = GL_RGBA8;
+    if (renderTarget.texture()) {
+        textureFormat = renderTarget.texture()->internalFormat();
+    }
+    if (render.framebuffers.size() != (m_iterationCount + 1) || render.textures[0]->size() != backgroundRect.size() || render.textures[0]->internalFormat() != textureFormat) {
+        render.framebuffers.clear();
+        render.textures.clear();
+
+        glClearColor(0, 0, 0, 0);
+        for (size_t i = 0; i <= m_iterationCount; ++i) {
+            auto texture = GLTexture::allocate(textureFormat, backgroundRect.size() / (1 << i));
+            if (!texture) {
+                qCWarning(VANGUARD_GLASS) << "Failed to allocate an offscreen texture";
+                return;
+            }
+            texture->setFilter(GL_LINEAR);
+            texture->setWrapMode(GL_CLAMP_TO_EDGE);
+
+            auto framebuffer = std::make_unique<GLFramebuffer>(texture.get());
+            if (!framebuffer->valid()) {
+                qCWarning(VANGUARD_GLASS) << "Failed to create an offscreen framebuffer";
+                return;
+            }
+            EglContext::currentContext()->pushFramebuffer(framebuffer.get());
+            glClear(GL_COLOR_BUFFER_BIT);
+            EglContext::currentContext()->popFramebuffer();
+            render.textures.push_back(std::move(texture));
+            render.framebuffers.push_back(std::move(framebuffer));
+        }
+    }
+
+    // Copy only the pixels behind the shape that changed.
+    const Region dirtyRegion = viewport.mapFromDeviceCoordinatesContained(deviceRegion) & backgroundRect;
+    for (const Rect &dirtyRect : dirtyRegion.rects()) {
+        render.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport, dirtyRect, dirtyRect.translated(-backgroundRect.topLeft()));
+    }
+
+    // Geometry: 6 vertices for the offscreen passes, then the on-screen shape.
+    GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
+    vbo->reset();
+    vbo->setAttribLayout(std::span(GLVertexBuffer::GLVertex2DLayout), sizeof(GLVertex2D));
+
+    const int vertexCount = effectiveShape.size() * 6;
+    if (auto result = vbo->map<GLVertex2D>(6 + vertexCount)) {
+        auto map = *result;
+        size_t index = 0;
+        appendQuad(map, index, RectF(0, 0, backgroundRect.width(), backgroundRect.height()), backgroundRect.width(), backgroundRect.height());
+        for (const RectF &rect : std::as_const(effectiveShape)) {
+            appendQuad(map, index, rect, scaledBackgroundRect.width(), scaledBackgroundRect.height());
+        }
+        vbo->unmap();
+    } else {
+        qCWarning(VANGUARD_GLASS) << "Failed to map the vertex buffer";
+        return;
+    }
+
+    vbo->bindArrays();
+
+    // Dual Kawase: down-sample 50% per iteration...
+    {
+        ShaderManager::instance()->pushShader(m_downsamplePass.shader.get());
+
+        QMatrix4x4 projection;
+        projection.ortho(QRectF(0.0, 0.0, backgroundRect.width(), backgroundRect.height()));
+        m_downsamplePass.shader->setUniform(m_downsamplePass.mvpMatrixLocation, projection);
+        m_downsamplePass.shader->setUniform(m_downsamplePass.offsetLocation, float(m_offset));
+
+        for (size_t i = 1; i < render.framebuffers.size(); ++i) {
+            const auto &read = render.framebuffers[i - 1];
+            const auto &draw = render.framebuffers[i];
+            const QVector2D halfpixel(0.5 / read->colorAttachment()->width(), 0.5 / read->colorAttachment()->height());
+            m_downsamplePass.shader->setUniform(m_downsamplePass.halfpixelLocation, halfpixel);
+            read->colorAttachment()->bind();
+            GLFramebuffer::pushFramebuffer(draw.get());
+            vbo->draw(GL_TRIANGLES, 0, 6);
+        }
+
+        ShaderManager::instance()->popShader();
+    }
+
+    // ...then up-sample 200% per iteration, except the last step, which the glass pass does on screen.
+    {
+        ShaderManager::instance()->pushShader(m_upsamplePass.shader.get());
+
+        QMatrix4x4 projection;
+        projection.ortho(QRectF(0.0, 0.0, backgroundRect.width(), backgroundRect.height()));
+        m_upsamplePass.shader->setUniform(m_upsamplePass.mvpMatrixLocation, projection);
+        m_upsamplePass.shader->setUniform(m_upsamplePass.offsetLocation, float(m_offset));
+
+        for (size_t i = render.framebuffers.size() - 1; i > 1; --i) {
+            GLFramebuffer::popFramebuffer();
+            const auto &read = render.framebuffers[i];
+            const QVector2D halfpixel(0.5 / read->colorAttachment()->width(), 0.5 / read->colorAttachment()->height());
+            m_upsamplePass.shader->setUniform(m_upsamplePass.halfpixelLocation, halfpixel);
+            read->colorAttachment()->bind();
+            vbo->draw(GL_TRIANGLES, 0, 6);
+        }
+
+        ShaderManager::instance()->popShader();
+    }
+
+    // The glass pass: final up-sample, shape, saturation, refraction, colour split and grain.
+    const float scale = viewport.scale();
+    QVector4D box;
+    QVector4D radius;
+    bool edgeEffects = false;
+    if (const BorderRadius cornerRadius = w->window()->borderRadius(); !cornerRadius.isNull()) {
+        // The client told us its corner radius; the shape is the (transformed) window.
+        const RectF transformedRect{
+            w->frameGeometry().x() + data.xTranslation(),
+            w->frameGeometry().y() + data.yTranslation(),
+            w->frameGeometry().width() * data.xScale(),
+            w->frameGeometry().height() * data.yScale(),
+        };
+        const RectF nativeBox = transformedRect.scaled(scale).rounded().translated(-scaledBackgroundRect.topLeft());
+        box = QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5);
+        radius = cornerRadius.scaled(scale).rounded().toVector();
+        edgeEffects = glass.material;
+    } else {
+        const ShapeInfo info = shapeOf(w, shape);
+        const RectF nativeBox = info.box.scaled(scale).translated(-scaledBackgroundRect.topLeft());
+        box = QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5);
+        const float r = std::round(info.radius * scale);
+        radius = QVector4D(r, r, r, r);
+        edgeEffects = glass.material && info.simple;
+    }
+
+    const bool full = effectiveLevel() == Level::Full;
+    const float shortSide = 2.0f * std::min(box.z(), box.w());
+    const float edgeWidth = edgeEffects && full ? std::clamp(shortSide * 0.22f, 6.0f * scale, 16.0f * scale) : 0.0f;
+
+    {
+        ShaderManager::instance()->pushShader(m_glassPass.shader.get());
+
+        QMatrix4x4 projection = viewport.projectionMatrix();
+        projection.translate(scaledBackgroundRect.x(), scaledBackgroundRect.y());
+
+        GLFramebuffer::popFramebuffer();
+        const auto &read = render.framebuffers[1];
+        const QVector2D halfpixel(0.5 / read->colorAttachment()->width(), 0.5 / read->colorAttachment()->height());
+
+        m_glassPass.shader->setUniform(m_glassPass.mvpMatrixLocation, projection);
+        m_glassPass.shader->setUniform(m_glassPass.colorMatrixLocation, m_colorMatrix);
+        m_glassPass.shader->setUniform(m_glassPass.halfpixelLocation, halfpixel);
+        m_glassPass.shader->setUniform(m_glassPass.offsetLocation, float(m_offset));
+        m_glassPass.shader->setUniform(m_glassPass.boxLocation, box);
+        m_glassPass.shader->setUniform(m_glassPass.radiusLocation, radius);
+        m_glassPass.shader->setUniform(m_glassPass.opacityLocation, opacity * opacity);
+        m_glassPass.shader->setUniform(m_glassPass.edgeWidthLocation, edgeWidth);
+        m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? 0.45f : 0.0f);
+        m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? 0.12f : 0.0f);
+        m_glassPass.shader->setUniform(m_glassPass.grainLocation, m_grain);
+        m_glassPass.shader->setUniform(m_glassPass.texSizeLocation, QVector2D(scaledBackgroundRect.width(), scaledBackgroundRect.height()));
+
+        read->colorAttachment()->bind();
+
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        vbo->draw(GL_TRIANGLES, 6, vertexCount);
+        glDisable(GL_BLEND);
+
+        ShaderManager::instance()->popShader();
+    }
+
+    vbo->unbindArrays();
+
+    if (edgeEffects && m_rimStrength > 0) {
+        s_rimJob.draw = true;
+        s_rimJob.shape = effectiveShape;
+        s_rimJob.scaledBackgroundRect = scaledBackgroundRect;
+        s_rimJob.box = box;
+        s_rimJob.radius = radius;
+        s_rimJob.scale = scale;
+        s_rimJob.opacity = opacity;
+    }
+}
+
+void GlassEffect::drawRim(const RenderViewport &viewport, EffectWindow *w, const WindowPaintData &data)
+{
+    Q_UNUSED(w)
+    Q_UNUSED(data)
+    const RimJob &job = s_rimJob;
+
+    GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
+    vbo->reset();
+    vbo->setAttribLayout(std::span(GLVertexBuffer::GLVertex2DLayout), sizeof(GLVertex2D));
+    const int vertexCount = job.shape.size() * 6;
+    if (auto result = vbo->map<GLVertex2D>(vertexCount)) {
+        auto map = *result;
+        size_t index = 0;
+        for (const RectF &rect : job.shape) {
+            appendQuad(map, index, rect, job.scaledBackgroundRect.width(), job.scaledBackgroundRect.height());
+        }
+        vbo->unmap();
+    } else {
+        return;
+    }
+    vbo->bindArrays();
+
+    ShaderManager::instance()->pushShader(m_rimPass.shader.get());
+    QMatrix4x4 projection = viewport.projectionMatrix();
+    projection.translate(job.scaledBackgroundRect.x(), job.scaledBackgroundRect.y());
+    m_rimPass.shader->setUniform(m_rimPass.mvpMatrixLocation, projection);
+    m_rimPass.shader->setUniform(m_rimPass.boxLocation, job.box);
+    m_rimPass.shader->setUniform(m_rimPass.radiusLocation, job.radius);
+    m_rimPass.shader->setUniform(m_rimPass.opacityLocation, job.opacity);
+    m_rimPass.shader->setUniform(m_rimPass.rimLocation, m_rimStrength);
+    m_rimPass.shader->setUniform(m_rimPass.scaleLocation, job.scale);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    vbo->draw(GL_TRIANGLES, 0, vertexCount);
+    glDisable(GL_BLEND);
+
+    ShaderManager::instance()->popShader();
+    vbo->unbindArrays();
+}
+
+void GlassEffect::collectTimings()
+{
+    using namespace std::chrono;
+    // Results from three frames ago are ready, so reading them never waits for the GPU.
+    while (!m_pendingQueries.empty() && m_pendingQueries.front().frame + 3 <= m_frame) {
+        PendingQuery pending = std::move(m_pendingQueries.front());
+        m_pendingQueries.pop_front();
+        const auto span = pending.query->query();
+        if (!span) {
+            continue;
+        }
+        if (pending.frame != m_timingLastFrame) {
+            if (m_timingFrameSum.count() > 0) {
+                m_timingSum += m_timingFrameSum;
+                m_timingMax = std::max(m_timingMax, m_timingFrameSum);
+                ++m_timingFrames;
+            }
+            m_timingFrameSum = nanoseconds::zero();
+            m_timingLastFrame = pending.frame;
+        }
+        m_timingFrameSum += duration_cast<nanoseconds>(span->end - span->start);
+    }
+
+    const auto now = steady_clock::now();
+    if (now - m_timingReported >= seconds(2) && m_timingFrames > 0) {
+        const double average = duration<double, std::milli>(m_timingSum).count() / m_timingFrames;
+        const double maximum = duration<double, std::milli>(m_timingMax).count();
+        qCInfo(VANGUARD_GLASS, "GPU time: %.3f ms per frame on average, %.3f ms at most (%llu frames, level %s%s)",
+               average, maximum, static_cast<unsigned long long>(m_timingFrames),
+               effectiveLevel() == Level::Full ? "Full" : "Subtle", m_powerSaver ? ", power saver" : "");
+        m_timingSum = nanoseconds::zero();
+        m_timingMax = nanoseconds::zero();
+        m_timingFrames = 0;
+        m_timingReported = now;
+    }
+}
+
+bool GlassEffect::isActive() const
+{
+    return m_valid && !effects->isScreenLocked();
+}
+
+bool GlassEffect::blocksDirectScanout() const
+{
+    return false;
+}
+
+} // namespace Vanguard
+
+#include "moc_glass.cpp"

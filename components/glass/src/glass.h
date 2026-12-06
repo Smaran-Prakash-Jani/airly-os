@@ -1,0 +1,222 @@
+/*
+    Vanguard Glass: the one glass material of Vanguard OS.
+
+    Based on KWin's Blur effect (Plasma 6.8):
+    SPDX-FileCopyrightText: 2010 Fredrik Höglund <fredrik@kde.org>
+    SPDX-FileCopyrightText: 2018 Alex Nemeth <alex.nemeth329@gmail.com>
+    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+
+    SPDX-License-Identifier: GPL-3.0-or-later
+*/
+
+#pragma once
+
+#include "effect/effect.h"
+#include "opengl/glutils.h"
+#include "scene/item.h"
+
+#include <QList>
+
+#include <chrono>
+#include <deque>
+#include <memory>
+#include <optional>
+#include <unordered_map>
+
+namespace KWin
+{
+class BackgroundEffectItem;
+class GLRenderTimeQuery;
+}
+
+namespace Vanguard
+{
+
+using namespace KWin;
+
+struct GlassRenderData
+{
+    /// Dual Kawase render targets; the first holds the unblurred background behind the window.
+    std::vector<std::unique_ptr<GLTexture>> textures;
+    std::vector<std::unique_ptr<GLFramebuffer>> framebuffers;
+};
+
+struct GlassWindowData
+{
+    std::optional<RegionF> content; ///< glass region behind the window contents
+    std::optional<RegionF> frame; ///< glass region behind the decoration
+    bool material = false; ///< part of the navigation layer: gets the full material (rim, refraction)
+    std::unordered_map<RenderView *, GlassRenderData> render;
+    std::unique_ptr<BackgroundEffectItem> item;
+};
+
+class GlassEffect : public Effect
+{
+    Q_OBJECT
+
+public:
+    enum class Level {
+        Subtle = 1, ///< blur, tint and lit rim
+        Full = 2, ///< adds edge refraction and a slight colour split
+    };
+
+    GlassEffect();
+    ~GlassEffect() override;
+
+    static bool supported();
+    static bool enabledByDefault();
+
+    void reconfigure(ReconfigureFlags flags) override;
+    void prePaintScreen(ScreenPrePaintData &data) override;
+    bool drawWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data) override;
+
+    bool provides(Feature feature) override;
+    bool isActive() const override;
+    bool blocksDirectScanout() const override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+    int requestedEffectChainPosition() const override
+    {
+        return 20; // same slot as KWin's blur, which Vanguard Glass replaces
+    }
+
+public Q_SLOTS:
+    void slotWindowAdded(KWin::EffectWindow *w);
+    void slotWindowDeleted(KWin::EffectWindow *w);
+    void slotViewRemoved(KWin::RenderView *view);
+#if KWIN_BUILD_X11
+    void slotPropertyNotify(KWin::EffectWindow *w, long atom);
+#endif
+    void setupDecorationConnections(EffectWindow *w);
+
+private Q_SLOTS:
+    void powerProfileChanged(const QString &interface, const QVariantMap &changed, const QStringList &invalidated);
+
+private:
+    void initStrengthValues();
+    void readPowerProfile();
+    Level effectiveLevel() const;
+    RegionF glassRegion(EffectWindow *w) const;
+    RegionF decorationGlassRegion(const EffectWindow *w) const;
+    bool decorationSupportsBlurBehind(const EffectWindow *w) const;
+    bool shouldDraw(const EffectWindow *w, int mask, const WindowPaintData &data) const;
+    static bool isNavigationLayer(const EffectWindow *w);
+    void updateGlassRegion(EffectWindow *w);
+    void drawGlass(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data);
+    void drawRim(const RenderViewport &viewport, EffectWindow *w, const WindowPaintData &data);
+    void collectTimings();
+
+    struct ShapeInfo
+    {
+        RectF box; ///< logical, window-relative transform applied
+        float radius = 0;
+        bool simple = false; ///< the region is one rounded rectangle, so edge effects make sense
+    };
+    ShapeInfo shapeOf(EffectWindow *w, const RegionF &shape) const;
+
+    struct
+    {
+        std::unique_ptr<GLShader> shader;
+        int mvpMatrixLocation;
+        int offsetLocation;
+        int halfpixelLocation;
+    } m_downsamplePass;
+
+    struct
+    {
+        std::unique_ptr<GLShader> shader;
+        int mvpMatrixLocation;
+        int offsetLocation;
+        int halfpixelLocation;
+    } m_upsamplePass;
+
+    struct
+    {
+        std::unique_ptr<GLShader> shader;
+        int mvpMatrixLocation;
+        int colorMatrixLocation;
+        int offsetLocation;
+        int halfpixelLocation;
+        int boxLocation;
+        int radiusLocation;
+        int opacityLocation;
+        int edgeWidthLocation;
+        int refractionLocation;
+        int dispersionLocation;
+        int grainLocation;
+        int texSizeLocation;
+    } m_glassPass;
+
+    struct
+    {
+        std::unique_ptr<GLShader> shader;
+        int mvpMatrixLocation;
+        int boxLocation;
+        int radiusLocation;
+        int opacityLocation;
+        int rimLocation;
+        int scaleLocation;
+    } m_rimPass;
+
+    bool m_valid = false;
+#if KWIN_BUILD_X11
+    long net_wm_blur_region = 0;
+#endif
+    RenderView *m_currentView = nullptr;
+
+    // Settings
+    Level m_level = Level::Full;
+    bool m_followPowerSaver = true;
+    bool m_powerSaver = false;
+    bool m_timing = false;
+    QMatrix4x4 m_colorMatrix;
+    float m_rimStrength = 1.0;
+    float m_grain = 0.012;
+
+    size_t m_iterationCount = 3;
+    float m_offset = 4.0;
+    int m_expandSize = 50;
+
+    struct OffsetStruct
+    {
+        float minOffset;
+        float maxOffset;
+        int expandSize;
+    };
+    QList<OffsetStruct> m_offsets;
+
+    struct StrengthStruct
+    {
+        int iteration;
+        float offset;
+    };
+    QList<StrengthStruct> m_strengthValues;
+
+    // GPU timing (debug): queries are read a few frames later so the GPU never stalls.
+    struct PendingQuery
+    {
+        uint64_t frame;
+        std::unique_ptr<GLRenderTimeQuery> query;
+    };
+    std::deque<PendingQuery> m_pendingQueries;
+    uint64_t m_frame = 0;
+    std::chrono::nanoseconds m_timingSum{0};
+    std::chrono::nanoseconds m_timingMax{0};
+    uint64_t m_timingFrames = 0;
+    uint64_t m_timingLastFrame = 0;
+    std::chrono::nanoseconds m_timingFrameSum{0};
+    std::chrono::steady_clock::time_point m_timingReported;
+
+    QMap<EffectWindow *, QMetaObject::Connection> m_regionConnections;
+    std::unordered_map<EffectWindow *, GlassWindowData> m_windows;
+};
+
+inline bool GlassEffect::provides(Effect::Feature feature)
+{
+    if (feature == Blur) {
+        return true;
+    }
+    return Effect::provides(feature);
+}
+
+} // namespace Vanguard

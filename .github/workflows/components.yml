@@ -1,0 +1,43 @@
+name: Build components
+
+# Compiles Vanguard's own parts against Fedora's KDE packages, quickly and without building the
+# whole image. The image build compiles them again against the exact KWin it ships.
+on:
+  push:
+    paths:
+      - 'components/**'
+      - '.github/workflows/components.yml'
+  pull_request:
+    paths:
+      - 'components/**'
+  workflow_dispatch:
+
+jobs:
+  glass:
+    name: Vanguard Glass
+    runs-on: ubuntu-26.04
+    container: registry.fedoraproject.org/fedora:45
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install build dependencies
+        run: |
+          dnf5 -y install --setopt=install_weak_deps=0 $(cat components/glass/build-deps.txt)
+          rpm -q kwin-devel
+
+      - name: Build
+        run: |
+          cmake -S components/glass -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build
+          DESTDIR="$PWD/out" cmake --install build
+          find out -type f -exec ls -l {} \;
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vanguard-glass
+          path: out/
+          retention-days: 7

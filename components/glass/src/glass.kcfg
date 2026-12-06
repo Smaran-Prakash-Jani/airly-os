@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+    http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
+    <kcfgfile arg="true"/>
+    <group name="Effect-vanguard_glass">
+        <!-- 1 = Subtle (blur, tint, lit rim), 2 = Full (adds edge refraction). Off = effect disabled. -->
+        <entry name="Level" type="Int">
+            <default>2</default>
+            <min>1</min>
+            <max>2</max>
+        </entry>
+        <!-- Blur strength, 1 to 15, same scale as KWin's blur. -->
+        <entry name="Strength" type="Int">
+            <default>12</default>
+            <min>1</min>
+            <max>15</max>
+        </entry>
+        <!-- Percent. -->
+        <entry name="Saturation" type="Int">
+            <default>160</default>
+        </entry>
+        <entry name="Contrast" type="Int">
+            <default>100</default>
+        </entry>
+        <entry name="RimStrength" type="Int">
+            <default>100</default>
+        </entry>
+        <!-- Grain amplitude in thousandths. -->
+        <entry name="Grain" type="Int">
+            <default>12</default>
+        </entry>
+        <!-- Lower glass to Subtle while the power saver profile is on. -->
+        <entry name="FollowPowerSaver" type="Bool">
+            <default>true</default>
+        </entry>
+        <!-- Debug: log the effect's own GPU time per frame (journalctl --user -t kwin_wayland). -->
+        <entry name="GpuTiming" type="Bool">
+            <default>false</default>
+        </entry>
+    </group>
+</kcfg>

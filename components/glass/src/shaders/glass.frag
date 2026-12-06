@@ -1,0 +1,89 @@
+#version 140
+
+// Vanguard Glass: the last blur step, drawn straight onto the screen, with the material on top.
+#include "sdf.glsl"
+
+uniform sampler2D texUnit;   // the blurred background at half resolution
+uniform mat4 colorMatrix;    // saturation and contrast
+uniform float offset;
+uniform vec2 halfpixel;
+uniform vec4 box;            // centre (xy) and half size (zw), device pixels
+uniform vec4 cornerRadius;   // top-left, top-right, bottom-left, bottom-right
+uniform float opacity;
+uniform float edgeWidth;     // width of the curved edge in device pixels; 0 turns refraction off
+uniform float refraction;    // how far the curved edge pulls the image inwards, as a share of edgeWidth
+uniform float dispersion;    // colour split along the edge, as a share of the refraction
+uniform float grain;         // fine grain against banding
+uniform vec2 textureSize;    // size of the area behind the glass, device pixels
+
+in vec2 uv;
+in vec2 vertex;
+
+out vec4 fragColor;
+
+vec4 upsample(vec2 at)
+{
+    vec4 sum = texture(texUnit, at + vec2(-halfpixel.x * 2.0, 0.0) * offset);
+    sum += texture(texUnit, at + vec2(-halfpixel.x, halfpixel.y) * offset) * 2.0;
+    sum += texture(texUnit, at + vec2(0.0, halfpixel.y * 2.0) * offset);
+    sum += texture(texUnit, at + vec2(halfpixel.x, halfpixel.y) * offset) * 2.0;
+    sum += texture(texUnit, at + vec2(halfpixel.x * 2.0, 0.0) * offset);
+    sum += texture(texUnit, at + vec2(halfpixel.x, -halfpixel.y) * offset) * 2.0;
+    sum += texture(texUnit, at + vec2(0.0, -halfpixel.y * 2.0) * offset);
+    sum += texture(texUnit, at + vec2(-halfpixel.x, -halfpixel.y) * offset) * 2.0;
+    return sum / 12.0;
+}
+
+float cornerAt(vec2 d)
+{
+    return d.x > 0.0 ? (d.y < 0.0 ? cornerRadius.y : cornerRadius.w)
+                     : (d.y < 0.0 ? cornerRadius.x : cornerRadius.z);
+}
+
+// Outward direction of the rounded box's edge nearest to p.
+vec2 edgeNormal(vec2 p)
+{
+    vec2 d = p - box.xy;
+    vec2 q = abs(d) - box.zw + vec2(cornerAt(d));
+    vec2 n = (q.x > 0.0 && q.y > 0.0) ? normalize(q) : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0));
+    return n * vec2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);
+}
+
+float hash(vec2 p)
+{
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+void main(void)
+{
+    float f = sdfRoundedBox(vertex, box.xy, box.zw, cornerRadius);
+
+    vec4 color;
+    if (edgeWidth > 0.0 && f > -edgeWidth) {
+        // The curved edge: like the rim of a thick lens, it pulls the image inwards,
+        // more the closer it gets to the edge. Red bends a little more than blue.
+        float t = 1.0 - clamp(-f / edgeWidth, 0.0, 1.0);
+        vec2 shift = edgeNormal(vertex) * (t * t * edgeWidth * refraction) / textureSize;
+        shift.y = -shift.y; // texture rows run bottom-up
+        vec2 at = uv - shift;
+        color = upsample(at);
+        if (dispersion > 0.0) {
+            color.r = texture(texUnit, at - shift * dispersion).r;
+            color.b = texture(texUnit, at + shift * dispersion).b;
+        }
+    } else {
+        color = upsample(uv);
+    }
+
+    color = color * colorMatrix;
+    color.rgb += (hash(gl_FragCoord.xy) - 0.5) * grain;
+    color *= opacity;
+
+    // Anti-aliased rounded shape.
+    float df = max(fwidth(f), 0.0001);
+    color *= 1.0 - clamp(0.5 + f / df, 0.0, 1.0);
+
+    fragColor = color;
+}

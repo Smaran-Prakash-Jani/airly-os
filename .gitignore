@@ -12,3 +12,6 @@ _build*/
 # Branding tool dependencies
 branding/node_modules/
 branding/package-lock.json
+
+# Python caches
+__pycache__/

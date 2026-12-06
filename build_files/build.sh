@@ -14,6 +14,8 @@ REPO_URL="https://github.com/Smaran-Prakash-Jani/vanguard-os"
 
 ### Files ######################################################################
 cp -a /ctx/system_files/. /
+# Vanguard's own compiled parts (see the components stage in the Containerfile).
+cp -a /ctx/components/. /
 
 ### Packages ###################################################################
 dnf5 -y install \

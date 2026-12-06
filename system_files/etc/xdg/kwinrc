@@ -1,0 +1,5 @@
+# Vanguard Glass takes the place of Blur and Background contrast.
+[Plugins]
+blurEnabled=false
+contrastEnabled=false
+vanguard_glassEnabled=true

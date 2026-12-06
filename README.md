@@ -73,6 +73,7 @@ cosign verify --key cosign.pub ghcr.io/smaran-prakash-jani/vanguard-os:latest
 Containerfile               Fedora 45 KDE (ublue kinoite-main) + our files and settings
 build_files/build.sh        packages, branding, signature policy, services, NVIDIA, boot splash
 system_files/               files copied into the image: Plasma look and layout, colours, fonts, wallpapers
+components/glass/           Vanguard Glass, the glass effect (a KWin effect in C++ and GLSL)
 branding/                   sources for the wallpapers, logo and colour schemes, and the scripts that render them
 iso/                        the live session and installer used only to build the ISO
 .github/workflows/          build.yml (signed images, daily), build-iso.yml (ISO on demand)
@@ -86,6 +87,9 @@ To change the colours, edit `branding/colors.py` and run `python3 branding/color
 
 - Code: [GPL-3.0-or-later](LICENSE).
 - Artwork (wallpapers, logo): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- Vanguard Glass is based on KWin's Blur effect (GPL-2.0-or-later). The Vanguard Plasma style is
+  Breeze's translucent backgrounds made more see-through, by the KDE Visual Design Group
+  (LGPL-2.0-or-later).
 - Built on [Fedora](https://fedoraproject.org), [KDE Plasma](https://kde.org/plasma-desktop/)
   and [Universal Blue](https://universal-blue.org). The build setup started from
   [ublue-os/image-template](https://github.com/ublue-os/image-template) and the live ISO from

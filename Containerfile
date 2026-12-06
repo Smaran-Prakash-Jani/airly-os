@@ -5,11 +5,26 @@
 
 ARG FEDORA_VERSION=45
 
+# Vanguard's own parts, compiled against the exact KDE versions in the base image.
+# A KWin plugin built for another KWin version can crash the session, so the versions are pinned.
+FROM ghcr.io/ublue-os/kinoite-main:${FEDORA_VERSION} AS components
+COPY components /src
+RUN --mount=type=cache,dst=/var/cache/libdnf5 \
+    set -eux; \
+    kwin="$(rpm -q --queryformat='%{VERSION}-%{RELEASE}' --whatprovides 'libkwin.so.6()(64bit)')"; \
+    dnf5 -y install --setopt=install_weak_deps=0 "kwin-devel-${kwin}" $(grep -v '^kwin-devel$' /src/glass/build-deps.txt); \
+    test "$(rpm -q --queryformat='%{VERSION}-%{RELEASE}' --whatprovides 'libkwin.so.6()(64bit)')" = "${kwin}"; \
+    cmake -S /src/glass -B /build/glass -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr; \
+    cmake --build /build/glass; \
+    DESTDIR=/out cmake --install /build/glass; \
+    find /out -type f
+
 # Build context: scripts and files, kept out of the final image.
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
 COPY cosign.pub /cosign.pub
+COPY --from=components /out /components
 
 # Pre-built NVIDIA open kernel modules (used by VARIANT=nvidia only).
 FROM ghcr.io/ublue-os/akmods-nvidia-open:main-${FEDORA_VERSION} AS nvidia-akmods

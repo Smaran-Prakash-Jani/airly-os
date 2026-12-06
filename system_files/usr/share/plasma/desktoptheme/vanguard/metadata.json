@@ -1,0 +1,20 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vanguard OS"
+            },
+            {
+                "Name": "KDE Visual Design Group"
+            }
+        ],
+        "Description": "Breeze with see-through panels, popups and tooltips, made for Vanguard Glass.",
+        "EnabledByDefault": true,
+        "Id": "vanguard",
+        "License": "LGPL-2.0-or-later",
+        "Name": "Vanguard",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+    },
+    "X-Plasma-API": "5.0"
+}

@@ -8,7 +8,6 @@
         "Category": "Appearance",
         "Description": "Glass behind panels, the dock, menus and popups: blur, a curved refracting edge and a lit rim. Replaces Blur and Background contrast.",
         "EnabledByDefault": true,
-        "Id": "vanguard_glass",
         "License": "GPL-3.0-or-later",
         "Name": "Vanguard Glass",
         "Version": "0.1",

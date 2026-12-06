@@ -10,9 +10,6 @@ Theme=Papirus-Dark
 [plasmarc][Theme]
 name=vanguard
 
-[Wallpaper]
-Image=Vanguard
-
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors
 

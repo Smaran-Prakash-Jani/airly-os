@@ -148,6 +148,8 @@ shadeSortColumn=true
 
 [KDE]
 LookAndFeelPackage=org.vanguard.desktop
+DefaultDarkLookAndFeel=org.vanguard.desktop
+DefaultLightLookAndFeel=org.vanguard.desktop.light
 widgetStyle=Breeze
 contrast=4
 

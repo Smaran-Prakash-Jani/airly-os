@@ -25,7 +25,12 @@ KDEGLOBALS_EXTRA = {
         f"fixed=JetBrains Mono{FONT}",
     ],
     "WM": ["activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"],
-    "KDE": ["LookAndFeelPackage=org.vanguard.desktop", "widgetStyle=Breeze"],
+    "KDE": [
+        "LookAndFeelPackage=org.vanguard.desktop",
+        "DefaultDarkLookAndFeel=org.vanguard.desktop",
+        "DefaultLightLookAndFeel=org.vanguard.desktop.light",
+        "widgetStyle=Breeze",
+    ],
     "Icons": ["Theme=Papirus-Dark"],
 }
 

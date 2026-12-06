@@ -113,10 +113,14 @@ jobs:
           TAGS: ${{ steps.tags.outputs.tags }}
         run: |
           set -euxo pipefail
+          # Each push can produce its own manifest digest, so collect them all for signing.
+          : > /tmp/digests
           for t in ${TAGS}; do
             podman push --digestfile=/tmp/digestfile "${IMAGE_NAME}:${t}" "${IMAGE_REGISTRY}/${IMAGE_NAME}:${t}"
+            echo "$(< /tmp/digestfile)" >> /tmp/digests
           done
-          echo "digest=$(< /tmp/digestfile)" >> "$GITHUB_OUTPUT"
+          sort -u /tmp/digests
+          echo "digests=$(sort -u /tmp/digests | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
 
       - name: Install cosign
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -129,16 +133,21 @@ jobs:
         env:
           COSIGN_EXPERIMENTAL: false
           COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
-          DIGEST: ${{ steps.push.outputs.digest }}
+          DIGESTS: ${{ steps.push.outputs.digests }}
         run: |
           # Old bundle format: rpm-ostree and containers/image verify that one.
-          cosign sign -y --new-bundle-format=false --use-signing-config=false \
-            --key env://COSIGN_PRIVATE_KEY "${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}"
+          for digest in ${DIGESTS}; do
+            cosign sign -y --new-bundle-format=false --use-signing-config=false \
+              --key env://COSIGN_PRIVATE_KEY "${IMAGE_REGISTRY}/${IMAGE_NAME}@${digest}"
+          done
 
       - name: Verify signature
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
-          DIGEST: ${{ steps.push.outputs.digest }}
+          TAGS: ${{ steps.tags.outputs.tags }}
         run: |
-          cosign verify --key cosign.pub \
-            "${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}" > /dev/null && echo "signature OK"
+          # Check every tag by name, exactly as installed systems resolve it.
+          for t in ${TAGS}; do
+            cosign verify --key cosign.pub "${IMAGE_REGISTRY}/${IMAGE_NAME}:${t}" > /dev/null
+            echo "${t}: signature OK"
+          done

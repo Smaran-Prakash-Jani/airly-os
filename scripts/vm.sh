@@ -5,7 +5,7 @@
 #   scripts/vm.sh --disk vanguard.qcow2      # boot a system installed earlier
 #
 # Environment: RAM (default 6G), CPUS (4), DISK (vanguard.qcow2), RES (2560x1600),
-#              HEADLESS=1 to render off-screen (view with a VNC client on :5),
+#              HEADLESS=1 to render off-screen (view with a VNC client on localhost:5),
 #              QMP=path to expose a QMP socket (screenshots, keys).
 set -euo pipefail
 
@@ -42,7 +42,7 @@ args=(
 [[ -n "${QMP:-}" ]] && args+=(-qmp "unix:${QMP},server,nowait")
 
 if [[ "${HEADLESS:-0}" == "1" ]]; then
-    args+=(-display egl-headless -vnc :5)
+    args+=(-display egl-headless -vnc 127.0.0.1:5)  # this computer only
 else
     args+=(-display gtk,gl=on)
 fi

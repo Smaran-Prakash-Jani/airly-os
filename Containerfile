@@ -12,11 +12,14 @@ COPY components /src
 RUN --mount=type=cache,dst=/var/cache/libdnf5 \
     set -eux; \
     kwin="$(rpm -q --queryformat='%{VERSION}-%{RELEASE}' --whatprovides 'libkwin.so.6()(64bit)')"; \
-    dnf5 -y install --setopt=install_weak_deps=0 "kwin-devel-${kwin}" $(grep -v '^kwin-devel$' /src/glass/build-deps.txt); \
+    dnf5 -y install --setopt=install_weak_deps=0 "kwin-devel-${kwin}" \
+        $(cat /src/glass/build-deps.txt /src/appearance/build-deps.txt | grep -v '^kwin-devel$' | sort -u); \
     test "$(rpm -q --queryformat='%{VERSION}-%{RELEASE}' --whatprovides 'libkwin.so.6()(64bit)')" = "${kwin}"; \
-    cmake -S /src/glass -B /build/glass -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr; \
-    cmake --build /build/glass; \
-    DESTDIR=/out cmake --install /build/glass; \
+    for part in glass appearance; do \
+        cmake -S "/src/${part}" -B "/build/${part}" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr; \
+        cmake --build "/build/${part}"; \
+        DESTDIR=/out cmake --install "/build/${part}"; \
+    done; \
     find /out -type f
 
 # Build context: scripts and files, kept out of the final image.

@@ -1,0 +1,95 @@
+/*
+    The Vanguard OS Appearance page: one place for light or dark, the accent colour, glass,
+    motion, the power mode and the dock. Every change applies straight away.
+
+    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-License-Identifier: GPL-3.0-or-later
+*/
+
+#pragma once
+
+#include <KQuickConfigModule>
+#include <KSharedConfig>
+
+#include <QColor>
+#include <QStringList>
+
+#include <functional>
+
+class VanguardAppearance : public KQuickConfigModule
+{
+    Q_OBJECT
+
+    /// 0 light, 1 dark, 2 automatic (light by day, dark at night)
+    Q_PROPERTY(int theme READ theme WRITE setTheme NOTIFY themeChanged)
+    /// The chosen accent colour; invalid when the colour scheme's own accent is used.
+    Q_PROPERTY(QColor accentColor READ accentColor NOTIFY accentColorChanged)
+    Q_PROPERTY(bool customAccent READ customAccent NOTIFY accentColorChanged)
+    /// 0 off, 1 subtle, 2 full
+    Q_PROPERTY(int glass READ glass WRITE setGlass NOTIFY glassChanged)
+    Q_PROPERTY(bool reducedMotion READ reducedMotion WRITE setReducedMotion NOTIFY reducedMotionChanged)
+    /// "power-saver", "balanced" or "performance"; empty when the power service isn't running.
+    Q_PROPERTY(QString powerProfile READ powerProfile WRITE setPowerProfile NOTIFY powerProfileChanged)
+    Q_PROPERTY(QStringList powerProfiles READ powerProfiles NOTIFY powerProfileChanged)
+    /// 0 small, 1 medium, 2 large; -1 while unknown
+    Q_PROPERTY(int dockSize READ dockSize WRITE setDockSize NOTIFY dockChanged)
+    /// "bottom", "left" or "right"; empty when there is no dock
+    Q_PROPERTY(QString dockPosition READ dockPosition WRITE setDockPosition NOTIFY dockChanged)
+
+public:
+    VanguardAppearance(QObject *parent, const KPluginMetaData &data);
+
+    int theme() const;
+    void setTheme(int theme);
+
+    QColor accentColor() const;
+    bool customAccent() const;
+    Q_INVOKABLE void setAccent(const QColor &color);
+    Q_INVOKABLE void resetAccent();
+
+    int glass() const;
+    void setGlass(int level);
+
+    bool reducedMotion() const;
+    void setReducedMotion(bool reduced);
+
+    QString powerProfile() const;
+    QStringList powerProfiles() const;
+    void setPowerProfile(const QString &profile);
+
+    int dockSize() const;
+    void setDockSize(int size);
+    QString dockPosition() const;
+    void setDockPosition(const QString &position);
+
+public Q_SLOTS:
+    void load() override;
+
+Q_SIGNALS:
+    void themeChanged();
+    void accentColorChanged();
+    void glassChanged();
+    void reducedMotionChanged();
+    void powerProfileChanged();
+    void dockChanged();
+
+private:
+    void readPower();
+    void readDock();
+    void evaluateShellScript(const QString &script, std::function<void(const QString &)> done = {});
+    void callKWinEffects(const QString &method);
+
+    KSharedConfigPtr m_globals;
+    KSharedConfigPtr m_kwin;
+
+    int m_theme = 1;
+    QColor m_accent;
+    int m_glass = 2;
+    bool m_reducedMotion = false;
+    QString m_powerService;
+    QString m_powerPath;
+    QString m_powerProfile;
+    QStringList m_powerProfiles;
+    int m_dockSize = -1;
+    QString m_dockPosition;
+};

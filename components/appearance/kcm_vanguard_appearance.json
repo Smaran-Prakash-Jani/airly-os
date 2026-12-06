@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "Light or dark, accent colour, glass, motion, power mode and the dock",
+        "Icon": "vanguard-os",
+        "Name": "Appearance"
+    },
+    "X-KDE-Keywords": "dark,light,night,theme,accent,colour,color,glass,blur,transparency,motion,animation,reduce motion,power,battery,performance,dock,panel,taskbar",
+    "X-KDE-System-Settings-Parent-Category": "rootcategory",
+    "X-KDE-Weight": 41
+}

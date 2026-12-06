@@ -1,0 +1,345 @@
+/*
+    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-License-Identifier: GPL-3.0-or-later
+*/
+
+import QtQuick
+import QtQuick.Controls as QQC2
+import QtQuick.Layouts
+
+import org.kde.kirigami as Kirigami
+import org.kde.kcmutils as KCM
+
+KCM.SimpleKCM {
+    id: root
+
+    readonly property string wallpaperDir: "file:///usr/share/wallpapers/Vanguard/contents/"
+    readonly property real tileRadius: Kirigami.Units.smallSpacing * 2
+
+    // The scheme's own accent: gel blue, lighter in dark mode so it stays readable.
+    readonly property color defaultAccent: kcm.theme === 0 ? "#3d5bd9" : "#a3bdff"
+
+    function profileName(profile) {
+        switch (profile) {
+        case "power-saver":
+            return i18nc("@option:radio power mode", "Battery saver");
+        case "balanced":
+            return i18nc("@option:radio power mode", "Balanced");
+        case "performance":
+            return i18nc("@option:radio power mode", "Performance");
+        }
+        return profile;
+    }
+
+    // A preview of the desktop in light, dark or both, used to pick the appearance.
+    component ThemeTile: QQC2.AbstractButton {
+        id: tile
+
+        property url image
+        property url secondImage // shown on the right half, for Automatic
+
+        // Checked state comes from the setting, not from clicking.
+        implicitWidth: Kirigami.Units.gridUnit * 9
+        implicitHeight: preview.height + label.implicitHeight + Kirigami.Units.smallSpacing * 2
+        Accessible.role: Accessible.RadioButton
+        Accessible.name: text
+
+        Image {
+            id: firstSource
+            visible: false
+            source: tile.image
+            sourceSize.width: 360
+            fillMode: Image.PreserveAspectCrop
+        }
+        Image {
+            id: secondSource
+            visible: false
+            source: tile.secondImage
+            sourceSize.width: 360
+            fillMode: Image.PreserveAspectCrop
+        }
+
+        Item {
+            id: preview
+            width: tile.width
+            height: Math.round(width * 10 / 16)
+
+            Kirigami.ShadowedTexture {
+                anchors.fill: parent
+                radius: root.tileRadius
+                source: firstSource
+            }
+            Item {
+                visible: tile.secondImage.toString() !== ""
+                anchors {
+                    top: parent.top
+                    bottom: parent.bottom
+                    right: parent.right
+                }
+                width: parent.width / 2
+                clip: true
+
+                Kirigami.ShadowedTexture {
+                    anchors {
+                        top: parent.top
+                        bottom: parent.bottom
+                        right: parent.right
+                    }
+                    width: preview.width
+                    radius: root.tileRadius
+                    source: secondSource
+                }
+            }
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -border.width - 1
+                radius: root.tileRadius + border.width + 1
+                color: "transparent"
+                border.width: tile.checked ? 2 : (tile.hovered || tile.visualFocus ? 1 : 0)
+                border.color: tile.checked || tile.visualFocus ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
+            }
+        }
+
+        QQC2.Label {
+            id: label
+            anchors {
+                top: preview.bottom
+                topMargin: Kirigami.Units.smallSpacing * 2
+                horizontalCenter: preview.horizontalCenter
+            }
+            text: tile.text
+            font.weight: tile.checked ? Font.DemiBold : Font.Normal
+        }
+    }
+
+    // A round accent colour swatch.
+    component Swatch: QQC2.AbstractButton {
+        id: swatch
+
+        property color swatchColor
+        property string name
+
+        // Checked state comes from the setting, not from clicking.
+        implicitWidth: Kirigami.Units.iconSizes.medium
+        implicitHeight: Kirigami.Units.iconSizes.medium
+        Accessible.role: Accessible.RadioButton
+        Accessible.name: name
+
+        QQC2.ToolTip.text: name
+        QQC2.ToolTip.visible: hovered
+        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+
+        contentItem: Item {
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width
+                height: width
+                radius: width / 2
+                color: "transparent"
+                border.width: swatch.checked || swatch.visualFocus ? 2 : 0
+                border.color: Kirigami.Theme.textColor
+            }
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width - 6
+                height: width
+                radius: width / 2
+                color: swatch.swatchColor
+                border.width: 1
+                border.color: Qt.rgba(0, 0, 0, 0.15)
+            }
+        }
+    }
+
+    component Caption: QQC2.Label {
+        Layout.maximumWidth: Kirigami.Units.gridUnit * 24
+        wrapMode: Text.Wrap
+        font: Kirigami.Theme.smallFont
+        color: Kirigami.Theme.disabledTextColor
+    }
+
+    Kirigami.FormLayout {
+        // Appearance ///////////////////////////////////////////////////////////
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Appearance:")
+            spacing: Kirigami.Units.largeSpacing * 2
+
+            ThemeTile {
+                text: i18nc("@option:radio appearance", "Light")
+                image: root.wallpaperDir + "images/1920x1080.jpg"
+                checked: kcm.theme === 0
+                onClicked: kcm.theme = 0
+            }
+            ThemeTile {
+                text: i18nc("@option:radio appearance", "Dark")
+                image: root.wallpaperDir + "images_dark/1920x1080.jpg"
+                checked: kcm.theme === 1
+                onClicked: kcm.theme = 1
+            }
+            ThemeTile {
+                text: i18nc("@option:radio appearance", "Automatic")
+                image: root.wallpaperDir + "images/1920x1080.jpg"
+                secondImage: root.wallpaperDir + "images_dark/1920x1080.jpg"
+                checked: kcm.theme === 2
+                onClicked: kcm.theme = 2
+            }
+        }
+        Caption {
+            visible: kcm.theme === 2
+            text: i18nc("@info", "Light during the day and dark at night.")
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Accent colour:")
+            spacing: Kirigami.Units.smallSpacing
+
+            Swatch {
+                name: i18nc("@info:tooltip accent colour", "Gel (default)")
+                swatchColor: root.defaultAccent
+                checked: !kcm.customAccent
+                onClicked: kcm.resetAccent()
+            }
+            Repeater {
+                model: [
+                    { name: i18nc("@info:tooltip accent colour", "Azure"), color: "#2f7bf6" },
+                    { name: i18nc("@info:tooltip accent colour", "Violet"), color: "#8e5cf7" },
+                    { name: i18nc("@info:tooltip accent colour", "Rose"), color: "#ec4f8b" },
+                    { name: i18nc("@info:tooltip accent colour", "Ember"), color: "#f0623a" },
+                    { name: i18nc("@info:tooltip accent colour", "Amber"), color: "#e8a13a" },
+                    { name: i18nc("@info:tooltip accent colour", "Leaf"), color: "#3cb46a" },
+                    { name: i18nc("@info:tooltip accent colour", "Graphite"), color: "#8b8b94" },
+                ]
+                delegate: Swatch {
+                    required property var modelData
+                    name: modelData.name
+                    swatchColor: modelData.color
+                    checked: kcm.customAccent && Qt.colorEqual(kcm.accentColor, modelData.color)
+                    onClicked: kcm.setAccent(modelData.color)
+                }
+            }
+        }
+
+        // Glass and motion /////////////////////////////////////////////////////
+        Item {
+            Kirigami.FormData.isSection: true
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Glass:")
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.RadioButton {
+                text: i18nc("@option:radio glass", "Off")
+                checked: kcm.glass === 0
+                onToggled: kcm.glass = 0
+            }
+            QQC2.RadioButton {
+                text: i18nc("@option:radio glass", "Subtle")
+                checked: kcm.glass === 1
+                onToggled: kcm.glass = 1
+            }
+            QQC2.RadioButton {
+                text: i18nc("@option:radio glass", "Full")
+                checked: kcm.glass === 2
+                onToggled: kcm.glass = 2
+            }
+        }
+        Caption {
+            text: [
+                i18nc("@info", "Solid menu bar, dock, menus and popups. Uses the least power."),
+                i18nc("@info", "Frosted glass with a lit edge."),
+                i18nc("@info", "Frosted glass with a curved, light-bending edge. Battery saver switches to Subtle while it's on."),
+            ][kcm.glass]
+        }
+
+        QQC2.CheckBox {
+            Kirigami.FormData.label: i18nc("@label", "Motion:")
+            text: i18nc("@option:check", "Reduce motion")
+            checked: kcm.reducedMotion
+            onToggled: kcm.reducedMotion = checked
+        }
+        Caption {
+            visible: kcm.reducedMotion
+            text: i18nc("@info", "Windows, menus and desktops change without animation.")
+        }
+
+        // Power ////////////////////////////////////////////////////////////////
+        Item {
+            Kirigami.FormData.isSection: true
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Power mode:")
+            visible: kcm.powerProfiles.length > 0
+            spacing: Kirigami.Units.largeSpacing
+
+            Repeater {
+                model: kcm.powerProfiles
+                delegate: QQC2.RadioButton {
+                    required property string modelData
+                    text: root.profileName(modelData)
+                    checked: kcm.powerProfile === modelData
+                    onToggled: kcm.powerProfile = modelData
+                }
+            }
+        }
+        QQC2.Label {
+            Kirigami.FormData.label: i18nc("@label", "Power mode:")
+            visible: kcm.powerProfiles.length === 0
+            text: i18nc("@info", "Not available on this computer.")
+        }
+
+        // Dock /////////////////////////////////////////////////////////////////
+        Item {
+            Kirigami.FormData.isSection: true
+        }
+
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Dock size:")
+            visible: kcm.dockPosition !== ""
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.RadioButton {
+                text: i18nc("@option:radio dock size", "Small")
+                checked: kcm.dockSize === 0
+                onToggled: kcm.dockSize = 0
+            }
+            QQC2.RadioButton {
+                text: i18nc("@option:radio dock size", "Medium")
+                checked: kcm.dockSize === 1
+                onToggled: kcm.dockSize = 1
+            }
+            QQC2.RadioButton {
+                text: i18nc("@option:radio dock size", "Large")
+                checked: kcm.dockSize === 2
+                onToggled: kcm.dockSize = 2
+            }
+        }
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Dock position:")
+            visible: kcm.dockPosition !== ""
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.RadioButton {
+                text: i18nc("@option:radio dock position", "Bottom")
+                checked: kcm.dockPosition === "bottom"
+                onToggled: kcm.dockPosition = "bottom"
+            }
+            QQC2.RadioButton {
+                text: i18nc("@option:radio dock position", "Left")
+                checked: kcm.dockPosition === "left"
+                onToggled: kcm.dockPosition = "left"
+            }
+            QQC2.RadioButton {
+                text: i18nc("@option:radio dock position", "Right")
+                checked: kcm.dockPosition === "right"
+                onToggled: kcm.dockPosition = "right"
+            }
+        }
+        QQC2.Label {
+            Kirigami.FormData.label: i18nc("@label", "Dock:")
+            visible: kcm.dockPosition === ""
+            text: i18nc("@info", "No dock on this desktop.")
+        }
+    }
+}

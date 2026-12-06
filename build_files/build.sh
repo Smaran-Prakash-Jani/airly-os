@@ -115,10 +115,18 @@ fi
 ### Initramfs ##################################################################
 # Rebuilt so the boot splash (and, on NVIDIA, the driver) is in it.
 kernel="$(rpm -q --queryformat='%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)"
+# /root points to /var/roothome, which only exists on a booted system; dracut needs it to exist.
+roothome="$(realpath -m /root)"
+created_roothome=0
+[[ -d "${roothome}" ]] || { mkdir -p "${roothome}"; created_roothome=1; }
 export DRACUT_NO_XATTR=1
 dracut --no-hostonly --kver "${kernel}" --reproducible --add ostree -f "/usr/lib/modules/${kernel}/initramfs.img"
 chmod 0600 "/usr/lib/modules/${kernel}/initramfs.img"
+[[ "${created_roothome}" == 1 ]] && rmdir "${roothome}"
 
 ### Clean up ###################################################################
+# /var belongs to the installed system, and /run is empty at boot: leave nothing from the build there.
 dnf5 clean all
-rm -rf /var/tmp/* || true
+rm -rf /var/tmp/* /var/lib/dnf/repos /run/dnf /run/selinux-policy || true
+# Xwayland's compiled-keymap cache: recreated at boot by tmpfiles (system_files/usr/lib/tmpfiles.d).
+rm -rf /var/lib/xkb || true

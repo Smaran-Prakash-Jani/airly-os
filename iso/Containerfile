@@ -1,0 +1,13 @@
+# Live ISO environment for Vanguard OS (input to Titanoboa).
+# Build with: --cap-add sys_admin --security-opt label=disable
+ARG BASE_IMAGE=ghcr.io/smaran-prakash-jani/vanguard-os:latest
+FROM ${BASE_IMAGE}
+
+ARG IMAGE_REF=ghcr.io/smaran-prakash-jani/vanguard-os
+ARG IMAGE_TAG=latest
+ARG VARIANT=main
+
+COPY build.sh flatpaks /src/
+RUN --mount=type=cache,target=/var/tmp/libdnf5,id=libdnf5 \
+    IMAGE_REF="${IMAGE_REF}" IMAGE_TAG="${IMAGE_TAG}" VARIANT="${VARIANT}" /src/build.sh
+RUN rm -rf /src

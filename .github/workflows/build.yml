@@ -1,0 +1,144 @@
+name: Build image
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+      - 'branding/src/**'
+  schedule:
+    - cron: '30 6 * * *' # daily, to pick up Fedora and Universal Blue updates
+  workflow_dispatch:
+
+env:
+  IMAGE_VENDOR: smaran-prakash-jani
+  IMAGE_REGISTRY: ghcr.io/smaran-prakash-jani
+  DEFAULT_TAG: latest
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.variant }}
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [main, nvidia]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Maximize build space
+        uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
+
+      - name: Image name
+        run: |
+          if [[ "${{ matrix.variant }}" == "nvidia" ]]; then
+            echo "IMAGE_NAME=vanguard-os-nvidia" >> "$GITHUB_ENV"
+          else
+            echo "IMAGE_NAME=vanguard-os" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build image
+        run: |
+          set -euxo pipefail
+          SHA="$(git rev-parse --short HEAD)"
+          podman build \
+            --pull=newer \
+            --build-arg VARIANT="${{ matrix.variant }}" \
+            --build-arg IMAGE_NAME="${IMAGE_NAME}" \
+            --build-arg IMAGE_VENDOR="${IMAGE_VENDOR}" \
+            --build-arg IMAGE_TAG="${DEFAULT_TAG}" \
+            --label org.opencontainers.image.title="${IMAGE_NAME}" \
+            --label org.opencontainers.image.description="Vanguard OS: a clean, fast Fedora KDE desktop with glass." \
+            --label org.opencontainers.image.source="https://github.com/${{ github.repository }}" \
+            --label org.opencontainers.image.version="0.1.$(date -u +%Y%m%d)-${SHA}" \
+            --label org.opencontainers.image.licenses="GPL-3.0-or-later" \
+            --label org.opencontainers.image.created="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --tag "${IMAGE_NAME}:${DEFAULT_TAG}" \
+            --file Containerfile \
+            .
+
+      - name: Rechunk (smaller update downloads)
+        run: |
+          set -euxo pipefail
+          GRAPHROOT="$(podman info --format '{{.Store.GraphRoot}}')"
+          podman run --rm --pull=never --privileged \
+            --mount=type=image,src="${IMAGE_NAME}:${DEFAULT_TAG}",target=/rpm-ostree \
+            --mount=type=bind,src="${GRAPHROOT}",target=/run/host-container-storage,rw \
+            --mount=type=tmpfs,target=/run/rpm-ostree-storage \
+            --entrypoint /usr/bin/rpm-ostree \
+            "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" \
+            compose build-chunked-oci \
+            --max-layers 127 \
+            --format-version=2 \
+            --bootc \
+            --rootfs /rpm-ostree \
+            --output "containers-storage:[overlay@/run/host-container-storage+/run/rpm-ostree-storage]localhost/${IMAGE_NAME}:${DEFAULT_TAG}"
+
+      - name: Tag
+        id: tags
+        run: |
+          set -euxo pipefail
+          DATE="$(date -u +%Y%m%d)"
+          SHA="$(git rev-parse --short HEAD)"
+          TAGS="${DEFAULT_TAG} 45 45.${DATE} ${DATE}-${SHA}"
+          for t in ${TAGS}; do
+            podman tag "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" "${IMAGE_NAME}:${t}"
+          done
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push
+        id: push
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          set -euxo pipefail
+          for t in ${TAGS}; do
+            podman push --digestfile=/tmp/digestfile "${IMAGE_NAME}:${t}" "${IMAGE_REGISTRY}/${IMAGE_NAME}:${t}"
+          done
+          echo "digest=$(< /tmp/digestfile)" >> "$GITHUB_OUTPUT"
+
+      - name: Install cosign
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: 'v3.1.5'
+
+      - name: Sign
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          COSIGN_EXPERIMENTAL: false
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          # Old bundle format: rpm-ostree and containers/image verify that one.
+          cosign sign -y --new-bundle-format=false --use-signing-config=false \
+            --key env://COSIGN_PRIVATE_KEY "${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}"
+
+      - name: Verify signature
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          cosign verify --key cosign.pub \
+            "${IMAGE_REGISTRY}/${IMAGE_NAME}@${DIGEST}" > /dev/null && echo "signature OK"

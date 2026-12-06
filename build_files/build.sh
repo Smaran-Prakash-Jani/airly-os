@@ -1,0 +1,122 @@
+#!/usr/bin/bash
+# Builds Vanguard OS on top of Universal Blue's kinoite-main image (Fedora + KDE Plasma).
+# Runs inside the container build; see the Containerfile.
+set -xeuo pipefail
+
+: "${VARIANT:=main}"                 # main | nvidia
+: "${IMAGE_NAME:=vanguard-os}"
+: "${IMAGE_VENDOR:=smaran-prakash-jani}"
+: "${IMAGE_TAG:=latest}"
+VANGUARD_VERSION="0.1"
+FEDORA_VERSION="$(rpm -E %fedora)"
+IMAGE_REF="ghcr.io/${IMAGE_VENDOR}/${IMAGE_NAME}"
+REPO_URL="https://github.com/Smaran-Prakash-Jani/vanguard-os"
+
+### Files ######################################################################
+cp -a /ctx/system_files/. /
+
+### Packages ###################################################################
+dnf5 -y install \
+    rsms-inter-fonts \
+    jetbrains-mono-fonts-all \
+    papirus-icon-theme \
+    plasma-welcome \
+    kde-connect \
+    plymouth-plugin-two-step \
+    plymouth-theme-spinner
+
+### Branding ###################################################################
+# os-release: keep VERSION_ID (dnf and friends rely on it), change the names.
+sed -i \
+    -e "s|^NAME=.*|NAME=\"Vanguard OS\"|" \
+    -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"Vanguard OS ${VANGUARD_VERSION}\"|" \
+    -e "s|^VERSION=.*|VERSION=\"${VANGUARD_VERSION} (Fedora ${FEDORA_VERSION} base)\"|" \
+    -e "s|^ID=.*|ID=vanguard\nID_LIKE=\"fedora\"|" \
+    -e "s|^VARIANT=.*|VARIANT=\"Desktop\"|" \
+    -e "s|^VARIANT_ID=.*|VARIANT_ID=${IMAGE_NAME}|" \
+    -e "s|^LOGO=.*|LOGO=vanguard-os|" \
+    -e "s|^HOME_URL=.*|HOME_URL=\"${REPO_URL}\"|" \
+    -e "s|^DOCUMENTATION_URL=.*|DOCUMENTATION_URL=\"${REPO_URL}#readme\"|" \
+    -e "s|^SUPPORT_URL=.*|SUPPORT_URL=\"${REPO_URL}/issues\"|" \
+    -e "s|^BUG_REPORT_URL=.*|BUG_REPORT_URL=\"${REPO_URL}/issues\"|" \
+    -e "s|^DEFAULT_HOSTNAME=.*|DEFAULT_HOSTNAME=\"vanguard\"|" \
+    -e "/^REDHAT_BUGZILLA_PRODUCT/d" \
+    -e "/^REDHAT_SUPPORT_PRODUCT/d" \
+    /usr/lib/os-release
+grep -q '^LOGO=' /usr/lib/os-release || echo 'LOGO=vanguard-os' >>/usr/lib/os-release
+grep -q '^DEFAULT_HOSTNAME=' /usr/lib/os-release || echo 'DEFAULT_HOSTNAME="vanguard"' >>/usr/lib/os-release
+echo "IMAGE_VERSION=\"${VANGUARD_VERSION}\"" >>/usr/lib/os-release
+cat /usr/lib/os-release
+
+# Universal Blue's tools read the image identity from here.
+if [[ -f /usr/share/ublue-os/image-info.json ]]; then
+    tmp="$(mktemp)"
+    jq --arg name "${IMAGE_NAME}" --arg vendor "${IMAGE_VENDOR}" --arg ref "ostree-image-signed:docker://${IMAGE_REF}" \
+        --arg tag "${IMAGE_TAG}" --arg fedora "${FEDORA_VERSION}" \
+        '."image-name"=$name | ."image-vendor"=$vendor | ."image-ref"=$ref | ."image-tag"=$tag
+         | ."image-flavor"=(if $name|endswith("-nvidia") then "nvidia" else "main" end)
+         | ."base-image-name"="kinoite" | ."fedora-version"=$fedora' \
+        /usr/share/ublue-os/image-info.json >"$tmp"
+    mv "$tmp" /usr/share/ublue-os/image-info.json
+    chmod 0644 /usr/share/ublue-os/image-info.json
+fi
+
+# Fedora's own KDE defaults must not override ours.
+for f in /usr/share/kde-settings/kde-profile/default/xdg/kdeglobals; do
+    [[ -f "$f" ]] && sed -i 's|^LookAndFeelPackage=.*|LookAndFeelPackage=org.vanguard.desktop|' "$f"
+done
+
+# Boot splash: Fedora's spinner, with the Vanguard mark.
+theme=/usr/share/plymouth/themes/vanguard
+cp -an /usr/share/plymouth/themes/spinner/. "$theme"/
+rm -f "$theme/spinner.plymouth"
+sed -e 's|^Name=.*|Name=Vanguard OS|' \
+    -e 's|^Description=.*|Description=Vanguard OS boot splash|' \
+    -e 's|/spinner$|/vanguard|' \
+    -e 's|^WatermarkVerticalAlignment=.*|WatermarkVerticalAlignment=.42|' \
+    /usr/share/plymouth/themes/spinner/spinner.plymouth >"$theme/vanguard.plymouth"
+grep -q '^WatermarkVerticalAlignment=' "$theme/vanguard.plymouth" ||
+    sed -i '/^\[two-step\]/a WatermarkHorizontalAlignment=.5\nWatermarkVerticalAlignment=.42' "$theme/vanguard.plymouth"
+cat "$theme/vanguard.plymouth"
+plymouth-set-default-theme vanguard
+
+### Signed updates #############################################################
+# Updates are only accepted when they carry our cosign signature.
+install -Dm0644 /ctx/cosign.pub /etc/pki/containers/vanguard-os.pub
+policy=/etc/containers/policy.json
+[[ -f "$policy" ]] || echo '{"default":[{"type":"insecureAcceptAnything"}],"transports":{"docker":{}}}' >"$policy"
+tmp="$(mktemp)"
+jq --arg key /etc/pki/containers/vanguard-os.pub \
+    '.transports.docker["ghcr.io/smaran-prakash-jani/vanguard-os"] = [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]
+     | .transports.docker["ghcr.io/smaran-prakash-jani/vanguard-os-nvidia"] = [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]' \
+    "$policy" >"$tmp"
+mv "$tmp" "$policy"
+chmod 0644 "$policy"
+
+### Services ###################################################################
+# No usage counting.
+systemctl disable rpm-ostree-countme.timer || true
+
+### NVIDIA #####################################################################
+if [[ "${VARIANT}" == "nvidia" ]]; then
+    kernel="$(rpm -q --queryformat='%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)"
+    # shellcheck disable=SC1091
+    source /tmp/akmods-rpms/kmods/nvidia-vars
+    if [[ "${KERNEL_VERSION}" != "${kernel}" ]]; then
+        echo "NVIDIA modules were built for ${KERNEL_VERSION}, but the image has ${kernel}." >&2
+        echo "Universal Blue has not published matching drivers yet; the last good image stays live." >&2
+        exit 1
+    fi
+    IMAGE_NAME=kinoite /tmp/akmods-rpms/ublue-os/nvidia-install.sh
+fi
+
+### Initramfs ##################################################################
+# Rebuilt so the boot splash (and, on NVIDIA, the driver) is in it.
+kernel="$(rpm -q --queryformat='%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)"
+export DRACUT_NO_XATTR=1
+dracut --no-hostonly --kver "${kernel}" --reproducible --add ostree -f "/usr/lib/modules/${kernel}/initramfs.img"
+chmod 0600 "/usr/lib/modules/${kernel}/initramfs.img"
+
+### Clean up ###################################################################
+dnf5 clean all
+rm -rf /var/tmp/* || true

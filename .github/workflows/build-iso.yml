@@ -1,0 +1,70 @@
+name: Build ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: Which image to put on the ISO
+        type: choice
+        options: [main, nvidia]
+        default: main
+
+jobs:
+  iso:
+    name: ISO (${{ inputs.variant }})
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Maximize build space
+        uses: ublue-os/remove-unwanted-software@695eb75bc387dbcd9685a8e72d23439d8686cba6
+
+      - name: Names
+        run: |
+          if [[ "${{ inputs.variant }}" == "nvidia" ]]; then
+            echo "IMAGE_NAME=vanguard-os-nvidia" >> "$GITHUB_ENV"
+          else
+            echo "IMAGE_NAME=vanguard-os" >> "$GITHUB_ENV"
+          fi
+          echo "DATE=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"
+
+      - name: Build the live environment
+        run: |
+          set -euxo pipefail
+          sudo podman build \
+            --cap-add sys_admin --security-opt label=disable --squash \
+            --build-arg BASE_IMAGE="ghcr.io/smaran-prakash-jani/${IMAGE_NAME}:latest" \
+            --build-arg IMAGE_REF="ghcr.io/smaran-prakash-jani/${IMAGE_NAME}" \
+            --build-arg VARIANT="${{ inputs.variant }}" \
+            --tag localhost/vanguard-live:latest \
+            --file iso/Containerfile \
+            iso
+          df -h /
+
+      - name: Build ISO
+        id: iso
+        uses: ublue-os/titanoboa@cb43b4bd9a015fa70dd12a92668fb8d928128416
+        with:
+          image-ref: localhost/vanguard-live:latest
+
+      - name: Name and checksum
+        run: |
+          set -euxo pipefail
+          mkdir -p output
+          ISO="${IMAGE_NAME}-0.1-${DATE}.iso"
+          mv "${{ steps.iso.outputs.iso-dest }}" "output/${ISO}"
+          (cd output && sha256sum "${ISO}" | tee "${ISO}.sha256")
+          ls -lh output
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.IMAGE_NAME }}-iso-${{ env.DATE }}
+          path: output/
+          compression-level: 0
+          retention-days: 14

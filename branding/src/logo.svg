@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Vanguard OS mark: a pane of dark glass with a lit top edge and a gel-blue rim light. -->
+  <defs>
+    <linearGradient id="pane" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#34343b" />
+      <stop offset="1" stop-color="#0d0d10" />
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.14" />
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0" />
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.9" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </linearGradient>
+    <filter id="glow" x="-200%" y="-50%" width="500%" height="200%">
+      <feGaussianBlur stdDeviation="4" />
+    </filter>
+  </defs>
+  <rect x="8" y="14" width="112" height="100" rx="26" fill="url(#pane)" />
+  <rect x="8" y="14" width="112" height="100" rx="26" fill="url(#sheen)" />
+  <rect x="8.75" y="14.75" width="110.5" height="98.5" rx="25.25" fill="none" stroke="#fff" stroke-opacity="0.16" stroke-width="1.5" />
+  <rect x="30" y="14" width="68" height="2" rx="1" fill="url(#edge)" />
+  <rect x="91" y="38" width="9" height="52" rx="4.5" fill="#a3bdff" filter="url(#glow)" opacity="0.8" />
+  <rect x="91" y="38" width="9" height="52" rx="4.5" fill="#a3bdff" />
+</svg>

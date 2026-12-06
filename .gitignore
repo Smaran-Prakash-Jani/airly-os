@@ -1,0 +1,14 @@
+# Signing key: lives only in the GitHub secret SIGNING_SECRET and the owner's keyring.
+cosign.key
+*.key
+
+# Build outputs
+output/
+*.iso
+*.qcow2
+*.raw
+_build*/
+
+# Branding tool dependencies
+branding/node_modules/
+branding/package-lock.json

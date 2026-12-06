@@ -1,0 +1,3 @@
+# Index file names only, not file contents: less CPU, disk and RAM in the background.
+[General]
+only basic indexing=true

@@ -179,17 +179,18 @@ WantedBy=local-fs.target
 EOF
 systemctl enable var-tmp.mount
 
-# No background updates or setup jobs in a live session.
-(
-    set +e
-    for s in rpm-ostreed-automatic.timer uupd.timer bootloader-update.service \
-        ublue-system-setup.service ublue-os-media-automount.service check-sb-key.service; do
-        systemctl disable "$s"
-    done
-    for s in ublue-flatpak-manager.service ublue-user-setup.service podman-auto-update.timer; do
-        systemctl --global disable "$s"
-    done
-)
+# No background updates or setup jobs in a live session (only the ones this image has).
+for s in rpm-ostreed-automatic.timer bootc-fetch-apply-updates.timer uupd.timer bootloader-update.service \
+    ublue-system-setup.service ublue-os-media-automount.service check-sb-key.service; do
+    if [[ -e "/usr/lib/systemd/system/$s" || -e "/etc/systemd/system/$s" ]]; then
+        systemctl disable "$s" || :
+    fi
+done
+for s in ublue-flatpak-manager.service ublue-user-setup.service podman-auto-update.timer; do
+    if [[ -e "/usr/lib/systemd/user/$s" || -e "/etc/systemd/user/$s" ]]; then
+        systemctl --global disable "$s" || :
+    fi
+done
 
 # Put the installer first in the dock, and skip the wallet prompt.
 sed -i 's|"applications:org.kde.dolphin.desktop",|"applications:liveinst.desktop",\n    "applications:org.kde.dolphin.desktop",|' \

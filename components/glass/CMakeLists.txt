@@ -32,6 +32,9 @@ if(KWin_VERSION VERSION_LESS 6.8 OR KWin_VERSION VERSION_GREATER_EQUAL 6.9)
     message(WARNING "Vanguard Glass is written for KWin 6.8; found ${KWin_VERSION}.")
 endif()
 
+# KWin's factory macro wraps K_PLUGIN_FACTORY_WITH_JSON; tell AutoMoc so the plugin metadata is embedded.
+list(APPEND CMAKE_AUTOMOC_MACRO_NAMES "KWIN_EFFECT_FACTORY_SUPPORTED_ENABLED")
+
 set(glass_SOURCES
     src/glass.cpp
     src/main.cpp

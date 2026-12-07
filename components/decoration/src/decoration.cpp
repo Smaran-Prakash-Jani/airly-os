@@ -33,6 +33,14 @@ ShadowSet g_lightShadows;
 ShadowSet g_darkShadows;
 int g_liveDecorations = 0;
 
+// The title without the app's name. KDE, Qt and Firefox end a title with " — App", and the menu
+// bar already shows the front app, so like a Mac the frame shows "Home", not "Home — Dolphin".
+QString documentTitle(const QString &caption)
+{
+    const qsizetype separator = caption.lastIndexOf(QStringLiteral(" \u2014 "));
+    return separator > 0 ? caption.left(separator) : caption;
+}
+
 ShadowSet &shadowsFor(bool dark)
 {
     ShadowSet &set = dark ? g_darkShadows : g_lightShadows;
@@ -252,7 +260,7 @@ void Decoration::paint(QPainter *painter, const QRectF &repaintArea)
     painter->restore();
 
     // Title: centred on the window, kept clear of the buttons, shortened with … if needed.
-    const QString caption = window()->caption();
+    const QString caption = documentTitle(window()->caption());
     if (!caption.isEmpty() && repaintArea.intersects(bar)) {
         QFont font = settings()->font();
         font.setWeight(QFont::DemiBold);

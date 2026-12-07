@@ -30,7 +30,7 @@ every day from Fedora and [Universal Blue](https://universal-blue.org):
 - **Dock**, Vanguard's own: glass, magnification, a dot under open apps, Keep in Dock, the
   trash, and **Launchpad** with every app and search.
 - **Window frames** with close, minimise and maximise as traffic lights on the left, a centred
-  title, rounded corners and soft shadows.
+  title (the document, not the app, which the menu bar shows), rounded corners and soft shadows.
 - **Icons:** every app on the same rounded tile, with hand-made icons for the core apps.
 - Four 5K wallpapers (Tide, Bloom, Grove, Aurora), each in light and dark.
 - Inter for the interface and JetBrains Mono for code.

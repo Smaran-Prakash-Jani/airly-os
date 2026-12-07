@@ -36,9 +36,13 @@ Window {
     readonly property int labelRoom: 46                       // for the name bubble
     readonly property int windowThickness: gap + thickness + (peak - base) + labelRoom
 
-    // A full-screen window is in front: the dock hides, and shows over it at the edge.
+    // A full-screen window is in front: the dock hides, and shows over it at the edge. A maximised
+    // window in front does the same (unless that's turned off), and has the whole screen to fill.
     property bool overFullScreen: false
-    readonly property bool hidesItself: Dock.autoHide || overFullScreen
+    property bool overMaximized: false
+    readonly property bool hidesItself: Dock.autoHide || overFullScreen || (Dock.hideForMaximized && overMaximized)
+    // The full-screen window in front, for the title bar that comes down with the menu bar.
+    property QtObject fullScreenWindow: null
 
     // Magnification: where the pointer is along the dock, in the dock's resting layout. When the
     // pointer leaves, the icons shrink back from where it was.
@@ -110,7 +114,9 @@ Window {
     LayerShell.Window.anchors: edge === "bottom" ? LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
                              : edge === "left" ? LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom
                              : LayerShell.Window.AnchorRight | LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom
-    LayerShell.Window.exclusionZone: Dock.autoHide ? 0 : gap + thickness
+    // Room kept free for the dock, so windows don't go under it; none while it hides for
+    // maximised windows, so they fill the screen and don't resize when they gain or lose focus.
+    LayerShell.Window.exclusionZone: Dock.autoHide || Dock.hideForMaximized ? 0 : gap + thickness
 
     // Layer-shell settings must be in place before the window first appears.
     Component.onCompleted: visible = true
@@ -152,9 +158,12 @@ Window {
             required property var model
             readonly property string winId: model.WinIdList && model.WinIdList.length > 0 ? String(model.WinIdList[0]) : ""
             readonly property bool front: model.IsActive === true && model.IsFullScreen === true && model.IsMinimized !== true
+            readonly property bool frontMaximized: model.IsActive === true && model.IsMaximized === true
+                                                   && model.IsFullScreen !== true && model.IsMinimized !== true
             readonly property bool isMinimized: model.IsWindow === true && model.IsMinimized === true
 
             onFrontChanged: Qt.callLater(root.updateFullScreen)
+            onFrontMaximizedChanged: Qt.callLater(root.updateFullScreen)
             onIsMinimizedChanged: isMinimized ? root.addMinimized(this) : root.removeMinimized(winId)
             Component.onCompleted: if (isMinimized) root.addMinimized(this)
             Component.onDestruction: {
@@ -166,15 +175,19 @@ Window {
     }
 
     function updateFullScreen() {
-        let any = false
+        let full = null
+        let maximized = false
         for (let i = 0; i < watch.count; ++i) {
             const w = watch.objectAt(i)
             if (w && w.front) {
-                any = true
-                break
+                full = w
+            } else if (w && w.frontMaximized) {
+                maximized = true
             }
         }
-        overFullScreen = any
+        overFullScreen = full !== null
+        overMaximized = maximized
+        fullScreenWindow = full
     }
 
     function addMinimized(w) {
@@ -1010,13 +1023,21 @@ Window {
     }
     EmptyTrashDialog { id: emptyTrash }
     Launchpad { id: launchpad }
+    FullScreenTitle {
+        window: root.fullScreenWindow
+        tasks: windows
+    }
 
     // ---------------------------------------------------------------------------------------------
     // Glass and input regions follow the bar.
 
     function syncRegions() {
-        const r = Qt.rect(bar.x, bar.y, bar.width, bar.height)
-        Dock.setGlassRegion(root, root.shown ? r : Qt.rect(0, 0, 0, 0), bar.radius)
+        // The glass follows the bar as it slides off the screen and back, rather than vanishing
+        // before the bar has gone; only the part still on the screen is glass.
+        const x0 = Math.max(0, bar.x), y0 = Math.max(0, bar.y)
+        const x1 = Math.min(root.width, bar.x + bar.width), y1 = Math.min(root.height, bar.y + bar.height)
+        const onScreen = x1 - x0 > 1 && y1 - y0 > 1
+        Dock.setGlassRegion(root, onScreen ? Qt.rect(bar.x, bar.y, bar.width, bar.height) : Qt.rect(0, 0, 0, 0), bar.radius)
         if (root.dragging) {
             Dock.setInputRegion(root, Qt.rect(0, 0, root.width, root.height))
         } else {

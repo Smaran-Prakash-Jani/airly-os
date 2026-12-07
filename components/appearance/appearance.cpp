@@ -305,6 +305,11 @@ bool VanguardAppearance::dockRecents() const
     return m_dockRecents;
 }
 
+bool VanguardAppearance::dockHideForMaximized() const
+{
+    return m_dockHideForMaximized;
+}
+
 bool VanguardAppearance::dockMinimizeToApp() const
 {
     return m_dockMinimizeToApp;
@@ -328,6 +333,7 @@ void VanguardAppearance::readDock()
     m_dockMagnification = general.readEntry("Magnification", true);
     m_dockAutoHide = general.readEntry("AutoHide", false);
     m_dockRecents = general.readEntry("ShowRecents", true);
+    m_dockHideForMaximized = general.readEntry("HideForMaximized", true);
     m_dockMinimizeToApp = general.readEntry("MinimizeToApp", false);
     Q_EMIT dockChanged();
 }
@@ -387,6 +393,15 @@ void VanguardAppearance::setDockRecents(bool on)
     }
     m_dockRecents = on;
     writeDock("ShowRecents", on);
+}
+
+void VanguardAppearance::setDockHideForMaximized(bool on)
+{
+    if (on == m_dockHideForMaximized) {
+        return;
+    }
+    m_dockHideForMaximized = on;
+    writeDock("HideForMaximized", on);
 }
 
 void VanguardAppearance::setDockMinimizeToApp(bool on)

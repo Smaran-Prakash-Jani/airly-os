@@ -125,6 +125,10 @@ Dock::Dock(QObject *parent)
     });
 
     setupShortcut();
+
+    // KWin script vanguard-fullscreen and the trackpad gestures reach the dock here.
+    bus.registerObject(u"/Dock"_s, this, QDBusConnection::ExportScriptableSlots);
+    bus.registerService(u"org.vanguard.Dock"_s);
 }
 
 KConfigGroup Dock::group() const
@@ -172,6 +176,43 @@ void Dock::setAutoHide(bool on)
     }
     writeSetting("AutoHide", on);
     Q_EMIT settingsChanged();
+}
+
+bool Dock::hideForMaximized() const
+{
+    return group().readEntry("HideForMaximized", true);
+}
+
+bool Dock::titleBarShown() const
+{
+    return m_titleBarShown;
+}
+
+int Dock::titleBarTop() const
+{
+    return m_titleBarTop;
+}
+
+void Dock::showTitleBar(int top)
+{
+    if (!m_titleBarShown || top != m_titleBarTop) {
+        m_titleBarShown = true;
+        m_titleBarTop = std::max(0, top);
+        Q_EMIT titleBarShownChanged();
+    }
+}
+
+void Dock::hideTitleBar()
+{
+    if (m_titleBarShown) {
+        m_titleBarShown = false;
+        Q_EMIT titleBarShownChanged();
+    }
+}
+
+void Dock::toggleLaunchpad()
+{
+    Q_EMIT launchpadRequested();
 }
 
 bool Dock::showRecents() const
@@ -445,4 +486,14 @@ void Dock::setupShortcut()
     connect(action, &QAction::triggered, this, [this] {
         setAutoHide(!autoHide());
     });
+
+    // Launchpad, for a key of the user's choosing (F4 on a Mac) and the trackpad pinch.
+    auto *launchpad = new QAction(this);
+    launchpad->setObjectName(u"show-launchpad"_s);
+    launchpad->setText(u"Show Launchpad"_s);
+    launchpad->setProperty("componentName", u"vanguard-dock"_s);
+    launchpad->setProperty("componentDisplayName", u"Vanguard Dock"_s);
+    KGlobalAccel::self()->setDefaultShortcut(launchpad, {});
+    KGlobalAccel::self()->setShortcut(launchpad, {});
+    connect(launchpad, &QAction::triggered, this, &Dock::launchpadRequested);
 }

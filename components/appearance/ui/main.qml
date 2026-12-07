@@ -377,6 +377,14 @@ KCM.SimpleKCM {
             text: i18nc("@info", "Meta+Alt+D turns this on and off. Full-screen apps always hide the dock.")
         }
         QQC2.CheckBox {
+            text: i18nc("@option:check", "Hide the dock while a window fills the screen")
+            checked: kcm.dockHideForMaximized
+            onToggled: kcm.dockHideForMaximized = checked
+        }
+        Caption {
+            text: i18nc("@info", "The window uses the whole screen; point at the bottom edge to bring the dock back.")
+        }
+        QQC2.CheckBox {
             text: i18nc("@option:check", "Show recent apps in the dock")
             checked: kcm.dockRecents
             onToggled: kcm.dockRecents = checked

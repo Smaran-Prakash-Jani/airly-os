@@ -30,12 +30,19 @@ class Dock : public QObject
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
+    Q_CLASSINFO("D-Bus Interface", "org.vanguard.Dock")
 
     Q_PROPERTY(int iconSize READ iconSize NOTIFY settingsChanged)
     Q_PROPERTY(bool magnification READ magnification NOTIFY settingsChanged)
     Q_PROPERTY(int magnifiedSize READ magnifiedSize NOTIFY settingsChanged)
     Q_PROPERTY(QString position READ position NOTIFY settingsChanged)
     Q_PROPERTY(bool autoHide READ autoHide WRITE setAutoHide NOTIFY settingsChanged)
+    /// The dock hides, and windows use its room, while a window on this Space is maximised.
+    Q_PROPERTY(bool hideForMaximized READ hideForMaximized NOTIFY settingsChanged)
+    /// KWin script vanguard-fullscreen brought the menu bar over a full-screen window: the dock
+    /// shows that window's title bar under it, like a Mac. titleBarTop is the menu bar's height.
+    Q_PROPERTY(bool titleBarShown READ titleBarShown NOTIFY titleBarShownChanged)
+    Q_PROPERTY(int titleBarTop READ titleBarTop NOTIFY titleBarShownChanged)
     /// Up to three recently used apps that are not kept in the dock get their own section.
     Q_PROPERTY(bool showRecents READ showRecents NOTIFY settingsChanged)
     /// Minimised windows go into their app's icon instead of beside the Trash.
@@ -59,6 +66,9 @@ public:
     QString position() const;
     bool autoHide() const;
     void setAutoHide(bool on);
+    bool hideForMaximized() const;
+    bool titleBarShown() const;
+    int titleBarTop() const;
     bool showRecents() const;
     bool minimizeToApp() const;
     QString stackView() const;
@@ -102,7 +112,14 @@ public:
     /// Shows these windows side by side (KWin's window view), like App Exposé.
     Q_INVOKABLE void showWindows(const QVariantList &windowIds);
 
+public Q_SLOTS:
+    // Over D-Bus (org.vanguard.Dock, /Dock).
+    Q_SCRIPTABLE void showTitleBar(int top);
+    Q_SCRIPTABLE void hideTitleBar();
+    Q_SCRIPTABLE void toggleLaunchpad();
+
 Q_SIGNALS:
+    void titleBarShownChanged();
     void settingsChanged();
     void launchersChanged();
     void recentAppsChanged();
@@ -132,4 +149,6 @@ private:
     QHash<QString, QString> m_badgeSenders;
     QDBusServiceWatcher *m_badgeWatcher = nullptr;
     int m_badgeRevision = 0;
+    bool m_titleBarShown = false;
+    int m_titleBarTop = 0;
 };

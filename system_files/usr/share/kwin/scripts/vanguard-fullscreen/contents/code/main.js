@@ -7,14 +7,16 @@
 //   video) moves into a Space of its own: a new desktop right after the one it was on, and the
 //   screen slides over to it. Leaving full screen slides back and removes that desktop again.
 //   Clicking the app in the dock, or Ctrl+Meta+Left/Right, moves between Spaces.
-// - Resting the pointer on the top edge of a full-screen window brings the menu bar over it; it
-//   goes again once the pointer leaves the menu bar and its menus. The dock does the same at its
-//   own edge by itself.
+// - Resting the pointer on the top edge of a full-screen window brings the menu bar over it, with
+//   the window's title bar and buttons under it (the dock draws those); both go again once the
+//   pointer leaves them and the menus. The dock does the same at its own edge by itself.
 // - Ctrl+Meta+F, Control-Command-F on a Mac, enters or leaves full screen. Windows that cannot go
 //   full screen fill the screen instead.
 
 const revealDelay = 250;  // milliseconds the pointer rests on the top edge
 const checkEvery = 150;   // milliseconds between checks while the menu bar is shown
+// The window's title bar comes down under the menu bar (drawn by the dock), this tall.
+const titleBarHeight = 30;
 // Full-screen Spaces end their name with this invisible mark, so ones left behind (after a crash)
 // are known and removed when the script starts.
 const spaceMark = "​";
@@ -150,6 +152,8 @@ function showMenuBar() {
     lowered = front;
     lowered.keepBelow = true;
     checkTimer.start();
+    callDBus("org.vanguard.Dock", "/Dock", "org.vanguard.Dock", "showTitleBar",
+             menuBarBottom(front) - front.output.geometry.y);
 }
 
 function hideMenuBar() {
@@ -158,6 +162,7 @@ function hideMenuBar() {
         const window = lowered;
         lowered = null;
         window.keepBelow = false;
+        callDBus("org.vanguard.Dock", "/Dock", "org.vanguard.Dock", "hideTitleBar");
     }
 }
 
@@ -170,7 +175,8 @@ checkTimer.timeout.connect(() => {
     const pos = workspace.cursorPos;
     const screen = lowered.output.geometry;
     const onScreen = pos.x >= screen.x && pos.x < screen.x + screen.width;
-    if (!lowered.fullScreen || (onScreen && pos.y > menuBarBottom(lowered) + 4 && !menusOpen()) || !onScreen) {
+    const below = pos.y > menuBarBottom(lowered) + titleBarHeight + 4;
+    if (!lowered.fullScreen || lowered.minimized || (onScreen && below && !menusOpen()) || !onScreen) {
         hideMenuBar();
     }
 });
@@ -221,6 +227,7 @@ workspace.windowRemoved.connect(window => {
     if (lowered === window) {
         lowered = null;
         checkTimer.stop();
+        callDBus("org.vanguard.Dock", "/Dock", "org.vanguard.Dock", "hideTitleBar");
     }
     leave(window, true);
 });

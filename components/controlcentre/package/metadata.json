@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vanguard OS"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Wi-Fi, Bluetooth, Focus, Dark Mode, display brightness, sound and what is playing, in one panel.",
+        "Icon": "vanguard-control-centre-symbolic",
+        "Id": "org.vanguard.controlcentre",
+        "License": "GPL-3.0-or-later",
+        "Name": "Control Centre",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

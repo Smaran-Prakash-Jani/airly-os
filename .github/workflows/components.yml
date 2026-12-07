@@ -23,13 +23,25 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [glass, appearance, decoration, dock, menubar]
+        part: [glass, appearance, decoration, dock, menubar, controlcentre]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install build dependencies
         run: components/install-build-deps.sh ${{ matrix.part }}
+
+      - name: Check QML syntax
+        shell: bash
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          # qmlformat parses each file and fails on any syntax error.
+          status=0
+          while IFS= read -r -d '' file; do
+            /usr/lib64/qt6/bin/qmlformat "$file" >/dev/null || { echo "::error file=$file::QML syntax error"; status=1; }
+          done < <(find "components/${PART}" -name '*.qml' -print0)
+          exit $status
 
       - name: Build
         env:

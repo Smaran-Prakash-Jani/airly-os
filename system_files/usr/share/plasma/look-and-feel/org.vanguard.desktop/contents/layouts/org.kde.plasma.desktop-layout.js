@@ -23,6 +23,7 @@ menu.writeConfig("global", "Alt+F1");
 bar.addWidget("org.kde.plasma.appmenu");
 bar.addWidget("org.kde.plasma.panelspacer");
 bar.addWidget("org.kde.plasma.systemtray");
+bar.addWidget("org.vanguard.controlcentre");
 
 const clock = bar.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];

@@ -23,6 +23,7 @@ import re
 import sys
 from pathlib import Path
 
+APPLICATIONS = Path("/usr/share/applications")
 CANVAS = 64
 BODY = 52                  # the tile, like the 824/1024 body of a Mac icon
 BODY_X = (CANVAS - BODY) / 2
@@ -209,6 +210,43 @@ def small_symbols(papirus: Path) -> set[str]:
     return names
 
 
+def visible_app_icons() -> set[str]:
+    """The icon names of the apps shown in Launchpad and app lists."""
+    names = set()
+    for desktop in APPLICATIONS.glob("*.desktop"):
+        entry = configparser.ConfigParser(interpolation=None, strict=False)
+        entry.optionxform = str
+        try:
+            entry.read(desktop, encoding="utf-8")
+        except (configparser.Error, UnicodeDecodeError):
+            continue
+        if not entry.has_section("Desktop Entry"):
+            continue
+        fields = entry["Desktop Entry"]
+        if fields.get("Type") != "Application" or "true" in (fields.get("NoDisplay", "").lower(), fields.get("Hidden", "").lower()):
+            continue
+        icon = fields.get("Icon", "").strip()
+        if icon and "/" not in icon:
+            names.add(icon)
+    return names
+
+
+def fallback_source(name: str, icons: Path) -> Path | None:
+    """The best drawing for an app icon Papirus has no app icon for: the app's own, a Breeze app
+    icon, or else the largest Papirus or Breeze symbol of that name."""
+    candidates = [icons / "hicolor" / "scalable" / "apps" / f"{name}.svg"]
+    candidates += [icons / "breeze" / "apps" / size / f"{name}.svg" for size in ("48", "32")]
+    for size in ("48x48", "32x32", "24x24", "22x22"):
+        candidates += sorted((icons / "Papirus" / size).glob(f"*/{name}.svg"))
+    for size in ("48", "32", "24", "22"):
+        candidates += sorted((icons / "breeze").glob(f"*/{size}/{name}.svg"))
+    return next((c for c in candidates if c.is_file()), None)
+
+
+def tiled(apps: Path, name: str) -> bool:
+    return any((apps / f"{name}{ext}").exists() for ext in (".svg", ".svgz"))
+
+
 def main(papirus: Path, out: Path) -> None:
     source = papirus / "64x64" / "apps"
     apps = out / "scalable" / "apps"
@@ -242,10 +280,24 @@ def main(papirus: Path, out: Path) -> None:
     for link in apps.iterdir():
         if link.is_symlink() and not link.exists():
             link.unlink()
+    # Apps with an icon Papirus draws only as a toolbar symbol, or not at all (KDE's crash and
+    # debugging tools), get a tile too, so no app in Launchpad stands bare. Toolbars still get the
+    # symbol: within a theme, KDE takes the folder of the closest size, and the 16-24 px symbol
+    # folders are linked into Vanguard below.
+    fallbacks = 0
+    for name in sorted(visible_app_icons()):
+        if tiled(apps, name) or (source := fallback_source(name, papirus.parent)) is None:
+            continue
+        wrapped = wrap(source.read_text(errors="replace"))
+        if wrapped is not None:
+            with gzip.open(apps / f"{name}.svgz", "wt", compresslevel=9) as f:
+                f.write(wrapped)
+            fallbacks += 1
     finish_theme(out, "Vanguard", papirus, "Papirus-Light", apps)
     # Dark: the same tiles, with Papirus-Dark for everything else.
     finish_theme(out.parent / f"{out.name}-Dark", "Vanguard Dark", papirus, "Papirus-Dark", apps)
-    print(f"Vanguard icons: {made} tiled, {links} links, {kept} hand-made kept, {skipped} skipped")
+    print(f"Vanguard icons: {made} tiled, {fallbacks} from other sources, {links} links, "
+          f"{kept} hand-made kept, {skipped} skipped")
 
 
 if __name__ == "__main__":

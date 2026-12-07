@@ -1,0 +1,4 @@
+# The item count and free space run along the bottom of the window, as in the Finder, instead
+# of in a small box in the corner.
+[General]
+ShowStatusBar=FullWidth

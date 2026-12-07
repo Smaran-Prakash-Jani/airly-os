@@ -22,10 +22,11 @@ import org.kde.taskmanager as TaskManager
 PlasmoidItem {
     id: root
 
-    readonly property var frontTask: tasks.activeTask
-    readonly property string frontApp: frontTask && frontTask.valid
-        ? (tasks.data(frontTask, TaskManager.AbstractTasksModel.AppName) || "")
-        : ""
+    // The app in front: its name and its row in `tasks`, or "" and -1 when none is.
+    // Read from the rows themselves, never by handing an index back to the model: TasksModel's
+    // active index can be stale while the shell starts, and reading through it crashes.
+    property string frontApp: ""
+    property int frontRow: -1
 
     preferredRepresentation: compactRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
@@ -47,6 +48,31 @@ PlasmoidItem {
         filterByVirtualDesktop: true
         filterByActivity: true
         groupMode: TaskManager.TasksModel.GroupDisabled
+    }
+
+    Instantiator {
+        model: tasks
+        delegate: QtObject {
+            required property int index
+            required property var model
+            readonly property bool active: model.IsActive === true
+            readonly property string name: model.AppName || ""
+
+            function claim() {
+                if (active) {
+                    root.frontRow = index
+                    root.frontApp = name
+                } else if (root.frontRow === index) {
+                    root.frontRow = -1
+                    root.frontApp = ""
+                }
+            }
+            onActiveChanged: claim()
+            onIndexChanged: if (active) claim()
+            onNameChanged: if (active) claim()
+            Component.onCompleted: if (active) claim()
+            Component.onDestruction: if (root.frontRow === index) { root.frontRow = -1; root.frontApp = "" }
+        }
     }
 
     compactRepresentation: RowLayout {
@@ -80,14 +106,14 @@ PlasmoidItem {
         visualParent: root.compactRepresentationItem
         PlasmaExtras.MenuItem {
             text: i18nc("@action:inmenu %1 is an app name", "Hide %1", root.frontApp)
-            enabled: root.frontTask && root.frontTask.valid
-            onClicked: tasks.requestToggleMinimized(root.frontTask)
+            enabled: root.frontRow >= 0
+            onClicked: tasks.requestToggleMinimized(tasks.makeModelIndex(root.frontRow))
         }
         PlasmaExtras.MenuItem {
             text: i18nc("@action:inmenu %1 is an app name", "Quit %1", root.frontApp)
             icon: "application-exit"
-            enabled: root.frontTask && root.frontTask.valid
-            onClicked: tasks.requestClose(root.frontTask)
+            enabled: root.frontRow >= 0
+            onClicked: tasks.requestClose(tasks.makeModelIndex(root.frontRow))
         }
     }
 

@@ -27,9 +27,9 @@ PlasmoidItem {
     id: root
 
     // Wi-Fi and the network in use. NetworkStatus lists active connections as "name: state"
-    // lines; the first name is the one shown.
-    readonly property bool wifiAvailable: enabledConnections.wirelessHwEnabled
-    readonly property bool wifiOn: wifiAvailable && enabledConnections.wirelessEnabled
+    // lines; the first name is the one shown. Without a Wi-Fi card the tile shows the network.
+    readonly property bool wifiAvailable: availableDevices.wirelessDeviceAvailable
+    readonly property bool wifiOn: wifiAvailable && enabledConnections.wirelessEnabled && enabledConnections.wirelessHwEnabled
     readonly property string networkName: {
         const first = (networkStatus.activeConnections || "").split("\n")[0]
         const colon = first.lastIndexOf(":")
@@ -87,6 +87,7 @@ PlasmoidItem {
 
     onExpandedChanged: if (expanded) now = new Date()
 
+    PlasmaNM.AvailableDevices { id: availableDevices }
     PlasmaNM.EnabledConnections { id: enabledConnections }
     PlasmaNM.Handler { id: networkHandler }
     PlasmaNM.NetworkStatus { id: networkStatus }
@@ -170,7 +171,7 @@ PlasmoidItem {
                     Layout.fillHeight: true
                     contentItem: Toggle {
                         title: i18nc("@title", "Dark Mode")
-                        iconName: "contrast-symbolic"
+                        iconName: "vanguard-dark-mode-symbolic"
                         checked: DarkModeControl.darkMode
                         subtitle: DarkModeControl.darkMode ? i18nc("@info", "On") : i18nc("@info", "Off")
                         onToggled: DarkModeControl.darkMode = !DarkModeControl.darkMode

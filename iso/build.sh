@@ -186,15 +186,15 @@ for s in rpm-ostreed-automatic.timer bootc-fetch-apply-updates.timer uupd.timer 
         systemctl disable "$s" || :
     fi
 done
-for s in ublue-flatpak-manager.service ublue-user-setup.service podman-auto-update.timer; do
+for s in ublue-flatpak-manager.service ublue-user-setup.service podman-auto-update.timer vanguard-ai-tools.service; do
     if [[ -e "/usr/lib/systemd/user/$s" || -e "/etc/systemd/user/$s" ]]; then
         systemctl --global disable "$s" || :
     fi
 done
 
 # Put the installer first in the dock, and skip the wallet prompt.
-sed -i 's|"applications:org.kde.dolphin.desktop",|"applications:liveinst.desktop",\n    "applications:org.kde.dolphin.desktop",|' \
-    /usr/share/plasma/look-and-feel/org.vanguard.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+sed -i 's|^Launchers=|Launchers=applications:liveinst.desktop,|' /etc/xdg/vanguarddockrc
+grep -q '^Launchers=applications:liveinst.desktop,' /etc/xdg/vanguarddockrc
 mkdir -p /etc/skel/.config
 printf '[Wallet]\nEnabled=false\n' >/etc/skel/.config/kwalletrc
 

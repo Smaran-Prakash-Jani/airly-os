@@ -22,6 +22,8 @@ dnf5 -y install \
     rsms-inter-fonts \
     jetbrains-mono-fonts-all \
     papirus-icon-theme \
+    nodejs \
+    nodejs-npm \
     plasma-welcome \
     kde-connect \
     plymouth-plugin-two-step \
@@ -105,6 +107,8 @@ chmod 0644 "$policy"
 systemctl disable rpm-ostree-countme.timer || true
 # The Vanguard dock starts with every Plasma session.
 systemctl --global enable vanguard-dock.service
+# The AI coding tools are installed for each user at first login (see ai-tools-setup).
+systemctl --global enable vanguard-ai-tools.service
 
 ### NVIDIA #####################################################################
 if [[ "${VARIANT}" == "nvidia" ]]; then

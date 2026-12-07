@@ -33,6 +33,14 @@ every day from Fedora and [Universal Blue](https://universal-blue.org):
 - Inter for the interface and JetBrains Mono for code.
 - Vanguard Light (the default) and Vanguard Dark colour schemes, with one blue accent.
 
+### AI tools, ready at first login
+
+Claude Code, Codex, Gemini CLI, Qwen Code, Freebuff, OpenCode, Kimi Code and the Antigravity
+CLI are installed for each user at first login, straight from their makers, into `~/.local`.
+They update themselves and need no administrator password. `ai-tools-setup --list` shows
+what is installed; Node.js and npm come with the system (`npm install -g` installs into your
+home folder).
+
 ### Coming in v0.1
 
 - **Vanguard Glass:** one built-in glass effect (blur, edge refraction and a lit rim in a

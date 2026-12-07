@@ -1,0 +1,23 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vanguard OS"
+            }
+        ],
+        "Description": "Traffic-light buttons, centred titles, rounded corners and soft shadows.",
+        "EnabledByDefault": true,
+        "License": "GPL-3.0-or-later",
+        "Name": "Vanguard",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+    },
+    "org.kde.kdecoration3": {
+        "blur": false,
+        "recommendedBorderSize": "None",
+        "styles": [
+            "titled",
+            "shadow"
+        ]
+    }
+}

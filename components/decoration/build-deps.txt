@@ -1,0 +1,7 @@
+cmake
+ninja-build
+gcc-c++
+extra-cmake-modules
+qt6-qtbase-devel
+kdecoration-devel
+kf6-kcoreaddons-devel

@@ -33,6 +33,7 @@ every day from Fedora and [Universal Blue](https://universal-blue.org):
   trash, and **Launchpad** with every app and search.
 - **Window frames** with close, minimise and maximise as traffic lights on the left, a centred
   title (the document, not the app, which the menu bar shows), rounded corners and soft shadows.
+  New windows open in the middle of the screen; more windows of the same app are cascaded.
 - **Icons:** every app on the same rounded tile, with hand-made icons for the core apps.
 - Four 5K wallpapers (Tide, Bloom, Grove, Aurora), each in light and dark.
 - Inter for the interface and JetBrains Mono for code.

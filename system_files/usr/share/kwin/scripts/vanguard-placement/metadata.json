@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "vanguard-placement",
+        "Name": "Vanguard window placement",
+        "Description": "Keeps a new window centred while the app sets its size, so windows open in the middle of the screen",
+        "Authors": [{ "Name": "Vanguard OS" }],
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "javascript",
+    "KPackageStructure": "KWin/Script"
+}

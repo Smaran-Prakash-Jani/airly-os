@@ -5,6 +5,8 @@ contrastEnabled=false
 vanguard_glassEnabled=true
 # Volume, brightness and other on-screen displays appear under the menu bar, at the right.
 vanguard-osdEnabled=true
+# New windows open in the middle of the screen; another window of the same app is cascaded.
+vanguard-placementEnabled=true
 # Minimising pours the window into its dock icon, like the Genie effect on a Mac.
 magiclampEnabled=true
 squashEnabled=false

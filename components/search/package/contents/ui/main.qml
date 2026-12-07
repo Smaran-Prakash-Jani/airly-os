@@ -7,6 +7,8 @@
 // like Command-Space on a Mac.
 
 import QtQuick
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasmoid
 import org.kde.plasma.workspace.dbus as DBus
@@ -42,6 +44,9 @@ PlasmoidItem {
         icon.name: "vanguard-search-symbolic"
         display: PlasmaComponents.AbstractButton.IconOnly
         text: i18nc("@action:button", "Search")
+        // The same room as every status item in the menu bar, so they're evenly spaced.
+        Layout.preferredWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing * 2
+        Layout.fillHeight: true
         onClicked: root.toggleSearch()
         Accessible.description: root.toolTipSubText
     }

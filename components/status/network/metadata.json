@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vanguard OS"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Wi-Fi or Ethernet in the menu bar, like a Mac's: join networks and turn Wi-Fi on or off",
+        "Icon": "network-wireless-symbolic",
+        "Id": "org.vanguard.status.network",
+        "License": "GPL-3.0-or-later",
+        "Name": "Wi-Fi",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

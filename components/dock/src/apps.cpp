@@ -17,8 +17,10 @@ Apps::Apps(QObject *parent)
 
 void Apps::reload()
 {
+    // Launchpad itself stays in the dock and in search, but not in its own grid, like on a Mac.
     m_all = KApplicationTrader::query([](const KService::Ptr &service) {
-        return !service->noDisplay() && service->showOnCurrentPlatform();
+        return !service->noDisplay() && service->showOnCurrentPlatform()
+            && service->desktopEntryName() != QLatin1String("org.vanguard.launchpad");
     });
     QCollator collator;
     collator.setCaseSensitivity(Qt::CaseInsensitive);

@@ -215,7 +215,7 @@ PlasmoidItem {
         // Sound: the default output.
         Tile {
             Layout.fillWidth: true
-            visible: root.sink !== null
+            visible: !!root.sink
 
             contentItem: ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
@@ -244,7 +244,7 @@ PlasmoidItem {
         // What is playing, when anything is.
         Tile {
             Layout.fillWidth: true
-            visible: root.player !== null && root.player !== undefined
+            visible: !!root.player
 
             contentItem: NowPlaying {
                 player: root.player

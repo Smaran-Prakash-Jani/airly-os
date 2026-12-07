@@ -183,13 +183,11 @@ GlassEffect::GlassEffect()
     KSharedConfig::Ptr globals = KSharedConfig::openConfig(QStringLiteral("kdeglobals"));
     readClearColors();
     m_colorWatcher = KConfigWatcher::create(globals);
-    connect(m_colorWatcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
-        if (group.name().startsWith(QLatin1String("Colors:"))) {
-            readClearColors();
-            uploadClearUniforms();
-            effects->addRepaintFull();
-        }
-    });
+    // Switching light and dark does not always mark the colour groups as changed, so any change
+    // to kdeglobals, KDE's palette broadcast and KWin's own reload (reconfigure) all re-read them.
+    connect(m_colorWatcher.data(), &KConfigWatcher::configChanged, this, &GlassEffect::clearColorsChanged);
+    QDBusConnection::sessionBus().connect(QString(), QStringLiteral("/KGlobalSettings"), QStringLiteral("org.kde.KGlobalSettings"),
+                                          QStringLiteral("notifyChange"), this, SLOT(clearColorsChanged()));
 
     initStrengthValues();
     reconfigure(ReconfigureAll);
@@ -285,6 +283,7 @@ void GlassEffect::reconfigure(ReconfigureFlags flags)
 
     m_clarity = std::clamp(GlassConfig::windowClarity(), 0, 100) / 100.0f;
     m_clearExclude = GlassConfig::clearExclude();
+    readClearColors();
     uploadClearUniforms();
     if (m_valid) {
         const auto stackingOrder = effects->stackingOrder();
@@ -1058,6 +1057,24 @@ void GlassEffect::readClearColors()
         add(group.readEntry("BackgroundAlternate", QColor()), group.readEntry("ForegroundNormal", QColor()), set.weight);
     }
     m_clearKeys = keys;
+}
+
+void GlassEffect::clearColorsChanged()
+{
+    const QList<ClearKey> before = m_clearKeys;
+    readClearColors();
+    if (m_clearKeys.size() == before.size()
+        && std::equal(m_clearKeys.cbegin(), m_clearKeys.cend(), before.cbegin(), [](const ClearKey &a, const ClearKey &b) {
+               return a.background == b.background && a.ink == b.ink && a.weight == b.weight;
+           })) {
+        return;
+    }
+    uploadClearUniforms();
+    const auto stackingOrder = effects->stackingOrder();
+    for (EffectWindow *window : stackingOrder) {
+        updateClear(window);
+    }
+    effects->addRepaintFull();
 }
 
 void GlassEffect::uploadClearUniforms()

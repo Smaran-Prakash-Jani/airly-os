@@ -97,6 +97,7 @@ public Q_SLOTS:
 
 private Q_SLOTS:
     void powerProfileChanged(const QString &interface, const QVariantMap &changed, const QStringList &invalidated);
+    void clearColorsChanged();
 
 private:
     void initStrengthValues();

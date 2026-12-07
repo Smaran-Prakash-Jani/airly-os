@@ -6,5 +6,6 @@
   <file>shaders/upsample.frag</file>
   <file>shaders/glass.frag</file>
   <file>shaders/rim.frag</file>
+  <file>shaders/clear.frag</file>
 </qresource>
 </RCC>

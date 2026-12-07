@@ -6,7 +6,7 @@
             }
         ],
         "Category": "Appearance",
-        "Description": "Glass behind panels, the dock, menus and popups: blur, a curved refracting edge and a lit rim. Replaces Blur and Background contrast.",
+        "Description": "Glass behind panels, the dock, menus and popups: blur, a curved refracting edge and a lit rim. Liquid Clear lets app windows show the glass through their own background. Replaces Blur and Background contrast.",
         "EnabledByDefault": true,
         "License": "GPL-3.0-or-later",
         "Name": "Vanguard Glass",

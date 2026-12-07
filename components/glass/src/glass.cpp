@@ -52,6 +52,7 @@
 #include <QWindow>
 
 #include <KConfigGroup>
+#include <KSharedConfig>
 #include <KDecoration3/Decoration>
 
 #include <algorithm>
@@ -163,6 +164,33 @@ GlassEffect::GlassEffect()
     m_rimPass.rimLocation = m_rimPass.shader->uniformLocation("rimStrength");
     m_rimPass.scaleLocation = m_rimPass.shader->uniformLocation("scale");
 
+    // Liquid Clear draws a redirected window through this shader (KWin's own vertex shader).
+    m_clearPass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture, QString(),
+                                                                           QStringLiteral(":/effects/vanguard_glass/shaders/clear.frag"));
+    if (m_clearPass.shader) {
+        m_clearPass.keyCountLocation = m_clearPass.shader->uniformLocation("keyCount");
+        m_clearPass.clarityLocation = m_clearPass.shader->uniformLocation("clarity");
+        for (int i = 0; i < MaxClearKeys; ++i) {
+            m_clearPass.keyLocations[i] = m_clearPass.shader->uniformLocation(QByteArray("keys[" + QByteArray::number(i) + "]").constData());
+            m_clearPass.inkLocations[i] = m_clearPass.shader->uniformLocation(QByteArray("inks[" + QByteArray::number(i) + "]").constData());
+            m_clearPass.weightLocations[i] = m_clearPass.shader->uniformLocation(QByteArray("weights[" + QByteArray::number(i) + "]").constData());
+        }
+    } else {
+        qCWarning(VANGUARD_GLASS) << "Failed to load the Liquid Clear shader; app windows stay solid";
+    }
+
+    // The colour scheme's background colours are what turns see-through; follow light and dark.
+    KSharedConfig::Ptr globals = KSharedConfig::openConfig(QStringLiteral("kdeglobals"));
+    readClearColors();
+    m_colorWatcher = KConfigWatcher::create(globals);
+    connect(m_colorWatcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group) {
+        if (group.name().startsWith(QLatin1String("Colors:"))) {
+            readClearColors();
+            uploadClearUniforms();
+            effects->addRepaintFull();
+        }
+    });
+
     initStrengthValues();
     reconfigure(ReconfigureAll);
 
@@ -254,6 +282,16 @@ void GlassEffect::reconfigure(ReconfigureFlags flags)
     m_colorMatrix = colorTransformMatrix(GlassConfig::saturation() / 100.0, GlassConfig::contrast() / 100.0);
     m_rimStrength = GlassConfig::rimStrength() / 100.0f;
     m_grain = GlassConfig::grain() / 1000.0f;
+
+    m_clarity = std::clamp(GlassConfig::windowClarity(), 0, 100) / 100.0f;
+    m_clearExclude = GlassConfig::clearExclude();
+    uploadClearUniforms();
+    if (m_valid) {
+        const auto stackingOrder = effects->stackingOrder();
+        for (EffectWindow *window : stackingOrder) {
+            updateClear(window);
+        }
+    }
 
     for (auto &[window, data] : m_windows) {
         data.item->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
@@ -366,6 +404,13 @@ void GlassEffect::updateGlassRegion(EffectWindow *w)
         frame = decorationGlassRegion(w);
     }
 
+    if (m_clearWindows.contains(w)) {
+        content = RegionF(); // the whole window
+        if (w->decoration()) {
+            frame = RegionF(w->decoration()->rect()) - w->contentsRect();
+        }
+    }
+
     if (content.has_value() || frame.has_value()) {
         GlassWindowData &data = m_windows[w];
         data.content = content;
@@ -400,12 +445,16 @@ void GlassEffect::slotWindowAdded(EffectWindow *w)
         setupDecorationConnections(w);
         updateGlassRegion(w);
     });
+    connect(w, &EffectWindow::windowFullScreenChanged, this, [this](EffectWindow *window) {
+        updateClear(window);
+    });
 
-    updateGlassRegion(w);
+    updateClear(w); // also works out the glass region
 }
 
 void GlassEffect::slotWindowDeleted(EffectWindow *w)
 {
+    m_clearWindows.erase(w); // OffscreenEffect lets go of its own copy
     if (auto it = m_windows.find(w); it != m_windows.end()) {
         effects->makeOpenGLContextCurrent();
         m_windows.erase(it);
@@ -608,7 +657,13 @@ bool GlassEffect::drawWindow(const RenderTarget &renderTarget, const RenderViewp
         m_pendingQueries.push_back({m_frame, std::move(query)});
     }
 
-    const bool painted = effects->drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
+    bool painted;
+    if (m_clearWindows.contains(w) && shouldDraw(w, mask, data)) {
+        painted = OffscreenEffect::drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
+    } else {
+        // Solid while it opens, closes or minimises: there is no glass behind it then.
+        painted = effects->drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
+    }
 
     if (s_rimJob.draw) {
         if (m_timing) {
@@ -799,7 +854,15 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
     QVector4D box;
     QVector4D radius;
     bool edgeEffects = false;
-    if (const BorderRadius cornerRadius = w->window()->borderRadius(); !cornerRadius.isNull()) {
+    BorderRadius cornerRadius = w->window()->borderRadius();
+    if (m_clearWindows.contains(w) && !w->isFullScreen()) {
+        // The title bar paints its own top corners, so the window may report square ones there;
+        // client-side decorated apps report none. The glass follows the window's rounding.
+        const qreal r = std::max({cornerRadius.topLeft(), cornerRadius.topRight(), cornerRadius.bottomLeft(), cornerRadius.bottomRight()});
+        const bool square = w->window()->maximizeMode() == MaximizeFull || (cornerRadius.isNull() && w->hasDecoration());
+        cornerRadius = square ? BorderRadius() : BorderRadius(r > 0 ? r : 12.0);
+    }
+    if (!cornerRadius.isNull()) {
         // The client told us its corner radius; the shape is the (transformed) window.
         const RectF transformedRect{
             w->frameGeometry().x() + data.xTranslation(),
@@ -909,6 +972,113 @@ void GlassEffect::drawRim(const RenderViewport &viewport, EffectWindow *w, const
 
     ShaderManager::instance()->popShader();
     vbo->unbindArrays();
+}
+
+void GlassEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePaintData &data)
+{
+    if (m_clearWindows.contains(w)) {
+        // Windows below must be drawn, or there is nothing to see through to.
+        data.setTranslucent();
+    }
+    effects->prePaintWindow(view, w, data);
+}
+
+bool GlassEffect::wantsClear(const EffectWindow *w) const
+{
+    if (m_clarity <= 0 || !m_clearPass.shader || m_clearKeys.isEmpty()) {
+        return false;
+    }
+    if (!(w->isNormalWindow() || w->isDialog() || w->isUtility()) || w->isDesktop() || w->isFullScreen()) {
+        return false;
+    }
+    if (isNavigationLayer(w)) {
+        return false; // already glass
+    }
+    const QString windowClass = w->windowClass().toLower();
+    for (const QString &excluded : m_clearExclude) {
+        if (!excluded.isEmpty() && windowClass.contains(excluded.toLower())) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void GlassEffect::updateClear(EffectWindow *w)
+{
+    const bool want = wantsClear(w);
+    const bool has = m_clearWindows.contains(w);
+    if (want && !has) {
+        redirect(w);
+        setShader(w, m_clearPass.shader.get());
+        m_clearWindows.insert(w);
+    } else if (!want && has) {
+        unredirect(w);
+        m_clearWindows.erase(w);
+    }
+    updateGlassRegion(w);
+    if (want != has) {
+        w->addRepaintFull();
+    }
+}
+
+void GlassEffect::readClearColors()
+{
+    KSharedConfig::Ptr globals = KSharedConfig::openConfig(QStringLiteral("kdeglobals"));
+    globals->reparseConfiguration();
+
+    auto vec = [](const QColor &c) {
+        return QVector3D(c.redF(), c.greenF(), c.blueF());
+    };
+    QList<ClearKey> keys;
+    auto add = [&](const QColor &background, const QColor &ink, float weight) {
+        if (!background.isValid() || !ink.isValid() || keys.size() >= MaxClearKeys) {
+            return;
+        }
+        for (const ClearKey &key : std::as_const(keys)) {
+            if (key.background == vec(background) && key.ink == vec(ink)) {
+                return;
+            }
+        }
+        keys.append({vec(background), vec(ink), weight});
+    };
+    // Window and header colours are the frame of an app (sidebars, toolbars, title bar): fully
+    // clear. View colours are content (lists, documents): a little more solid, so text stays easy.
+    const struct {
+        const char *group;
+        float weight;
+    } sets[] = {{"Colors:Window", 1.0f}, {"Colors:Header", 1.0f}, {"Colors:View", 0.75f}};
+    for (const auto &set : sets) {
+        const KConfigGroup group(globals, QString::fromLatin1(set.group));
+        const QColor background = group.readEntry("BackgroundNormal", QColor());
+        add(background, group.readEntry("ForegroundNormal", QColor()), set.weight);
+        add(background, group.readEntry("ForegroundInactive", QColor()), set.weight);
+    }
+    for (const auto &set : sets) {
+        const KConfigGroup group(globals, QString::fromLatin1(set.group));
+        add(group.readEntry("BackgroundAlternate", QColor()), group.readEntry("ForegroundNormal", QColor()), set.weight);
+    }
+    m_clearKeys = keys;
+}
+
+void GlassEffect::uploadClearUniforms()
+{
+    if (!m_clearPass.shader) {
+        return;
+    }
+    if (!EglContext::currentContext()) {
+        (void)effects->openglContext()->makeCurrent();
+    }
+    ShaderBinder binder(m_clearPass.shader.get());
+    GLShader *shader = m_clearPass.shader.get();
+    const int count = std::min<int>(m_clearKeys.size(), MaxClearKeys);
+    shader->setUniform(m_clearPass.keyCountLocation, count);
+    // At the clear end, a fifth of the background colour stays, so windows never vanish.
+    shader->setUniform(m_clearPass.clarityLocation, m_clarity * 0.8f);
+    for (int i = 0; i < count; ++i) {
+        shader->setUniform(m_clearPass.keyLocations[i], m_clearKeys[i].background);
+        shader->setUniform(m_clearPass.inkLocations[i], m_clearKeys[i].ink);
+        shader->setUniform(m_clearPass.weightLocations[i], m_clearKeys[i].weight);
+    }
 }
 
 void GlassEffect::collectTimings()

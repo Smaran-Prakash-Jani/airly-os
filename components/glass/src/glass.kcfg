@@ -35,6 +35,17 @@
         <entry name="FollowPowerSaver" type="Bool">
             <default>true</default>
         </entry>
+        <!-- Liquid Clear: how much of an app window's own background turns to glass, in percent.
+             0 keeps windows solid (and costs nothing); 100 is the clearest. -->
+        <entry name="WindowClarity" type="Int">
+            <default>50</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+        <!-- Windows whose class contains one of these stay solid: video, games, remote screens. -->
+        <entry name="ClearExclude" type="StringList">
+            <default>mpv,vlc,haruna,celluloid,totem,showtime,steam,gamescope,wine,lutris,heroic,virtualbox,virt-manager,remmina,krdc,obs,kdenlive,blender,gimp,krita,inkscape,darktable,org.kde.konsole,kitty,alacritty,wezterm,foot,ghostty</default>
+        </entry>
         <!-- Debug: log the GPU time of the effect per frame to the user journal (kwin_wayland). -->
         <entry name="GpuTiming" type="Bool">
             <default>false</default>

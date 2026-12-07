@@ -12,16 +12,21 @@
 #pragma once
 
 #include "effect/effect.h"
+#include "effect/offscreeneffect.h"
 #include "opengl/glutils.h"
 #include "scene/item.h"
 
+#include <KConfigWatcher>
+
 #include <QList>
+#include <QStringList>
 
 #include <chrono>
 #include <deque>
 #include <memory>
 #include <optional>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace KWin
 {
@@ -50,7 +55,7 @@ struct GlassWindowData
     std::unique_ptr<BackgroundEffectItem> item;
 };
 
-class GlassEffect : public Effect
+class GlassEffect : public OffscreenEffect
 {
     Q_OBJECT
 
@@ -68,6 +73,7 @@ public:
 
     void reconfigure(ReconfigureFlags flags) override;
     void prePaintScreen(ScreenPrePaintData &data) override;
+    void prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePaintData &data) override;
     bool drawWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data) override;
 
     bool provides(Feature feature) override;
@@ -105,6 +111,12 @@ private:
     void drawGlass(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data);
     void drawRim(const RenderViewport &viewport, EffectWindow *w, const WindowPaintData &data);
     void collectTimings();
+
+    // Liquid Clear: app windows show the glass through their own background colour.
+    bool wantsClear(const EffectWindow *w) const;
+    void updateClear(EffectWindow *w);
+    void readClearColors();
+    void uploadClearUniforms();
 
     struct ShapeInfo
     {
@@ -157,6 +169,29 @@ private:
         int rimLocation;
         int scaleLocation;
     } m_rimPass;
+
+    static constexpr int MaxClearKeys = 8;
+    struct
+    {
+        std::unique_ptr<GLShader> shader;
+        int keyCountLocation;
+        int clarityLocation;
+        int keyLocations[MaxClearKeys];
+        int inkLocations[MaxClearKeys];
+        int weightLocations[MaxClearKeys];
+    } m_clearPass;
+
+    struct ClearKey
+    {
+        QVector3D background; ///< a background colour of the colour scheme, 0..1
+        QVector3D ink; ///< the text colour drawn on it, so letter edges can be told apart
+        float weight; ///< how much of the clarity applies (content areas stay a little more solid)
+    };
+    QList<ClearKey> m_clearKeys;
+    float m_clarity = 0; ///< 0 (solid windows) .. 1 (Liquid Clear)
+    QStringList m_clearExclude;
+    std::unordered_set<EffectWindow *> m_clearWindows;
+    KConfigWatcher::Ptr m_colorWatcher;
 
     bool m_valid = false;
 #if KWIN_BUILD_X11

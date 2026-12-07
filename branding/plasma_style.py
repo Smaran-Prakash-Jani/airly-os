@@ -9,6 +9,7 @@ blur, refraction and lit rim behind it, using the "mask-" elements as the glass 
 is used while glass is on; the files beside it are the solid versions for when glass is off.
 Colours come from the active colour scheme, so one set of files serves light and dark.
 """
+import math
 import os
 import sys
 
@@ -122,43 +123,106 @@ def hints(svg, prefix, margins):
     svg.y += max(margins) + 4
 
 
+def clip(poly, x0, y0, x1, y1):
+    """Clips a polygon to the box (x0, y0)-(x1, y1) (Sutherland-Hodgman)."""
+    def cut(points, inside, cross):
+        out = []
+        for i, cur in enumerate(points):
+            prev = points[i - 1]
+            if inside(cur):
+                if not inside(prev):
+                    out.append(cross(prev, cur))
+                out.append(cur)
+            elif inside(prev):
+                out.append(cross(prev, cur))
+        return out
+
+    def at_x(x):
+        return lambda a, b: (x, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]))
+
+    def at_y(y):
+        return lambda a, b: (a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]), y)
+
+    for inside, cross in ((lambda q: q[0] >= x0, at_x(x0)), (lambda q: q[0] <= x1, at_x(x1)),
+                          (lambda q: q[1] >= y0, at_y(y0)), (lambda q: q[1] <= y1, at_y(y1))):
+        poly = cut(poly, inside, cross) if poly else poly
+    return poly
+
+
 def shadow(svg, r, kind):
-    """Shadow tiles for the window behind the frame (used by Plasma's dialog shadows)."""
+    """Shadow tiles for the window behind the frame (used by Plasma's dialog shadows).
+
+    The shadow is the window's shape moved down by the offset and blurred. Its tiles reach r
+    under the window (so the rounded corners are covered), but the frames are see-through, so
+    every part that lies under the window itself is cut out: the shadow only shows outside it.
+    """
     blur, offset, alpha = SHADOWS[kind]
     t = blur + r  # tile size: the blur outside plus the corner radius under the window
     y0 = svg.y
     gid = f"sh{kind}"
-    stops = "".join(f'<stop offset="{f(o)}" stop-color="#000" stop-opacity="{f(alpha * a)}"/>'
-                    for o, a in ((0, 1), (0.35, 0.55), (0.7, 0.15), (1, 0)))
-    # Corner gradient centred where the window's rounded corner would be.
+    falloff = ((0, 1), (0.35, 0.55), (0.7, 0.15), (1, 0))
+
+    def stops(start):
+        """The falloff, starting at `start` (0..1) along the gradient; full strength before it."""
+        return "".join(f'<stop offset="{f(start + o * (1 - start))}" stop-color="#000" stop-opacity="{f(alpha * a)}"/>'
+                       for o, a in falloff)
+
+    # Window distance under each edge tile, from the tile's inner end: the shadow's own edge is r
+    # in, the window's edge lies `offset` higher than the shadow's.
+    under = {"left": r, "right": r, "top": r + offset, "bottom": r - offset}
+    # The bottom corners are `offset` taller, so they start exactly where the window's own lower
+    # corner starts to curve; the stretched side pieces then only ever lie beside a straight edge.
     pos = {"topleft": (0, 0), "top": (t, 0), "topright": (t + 1, 0),
            "left": (0, t), "right": (t + 1, t), "bottomleft": (0, t + 1), "bottom": (t, t + 1), "bottomright": (t + 1, t + 1)}
     for name, (px, py) in pos.items():
         x, y = px, py + y0
         if name in ("top", "bottom"):
             w, h = 1, t
-            vertical = True
         elif name in ("left", "right"):
             w, h = t, 1
-            vertical = False
+        elif name.startswith("bottom"):
+            w, h = t, t + offset
         else:
             w, h = t, t
+        pin = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="none" opacity="0"/>'
         if name in ("topleft", "topright", "bottomleft", "bottomright"):
-            cx = x + (t if "left" in name else 0)
-            cy = y + (t if "top" in name else 0)
-            svg.defs.append(f'<radialGradient id="{gid}{name}" gradientUnits="userSpaceOnUse" cx="{cx}" cy="{cy}" '
-                            f'r="{t}" fx="{cx}" fy="{cy}"><stop offset="{f(r / t)}" stop-color="#000" '
-                            f'stop-opacity="{f(alpha)}"/>{stops.replace("offset=\"0\"", "offset=\"" + f(r / t) + "\"", 1)}'
-                            f'</radialGradient>')
+            ox = -1 if "left" in name else 1   # outwards, away from the window
+            oy = -1 if "top" in name else 1
+            icx = x + (t if ox < 0 else 0)     # centre of the shadow's rounded corner
+            icy = y + (t if oy < 0 else offset)
+            svg.defs.append(f'<radialGradient id="{gid}{name}" gradientUnits="userSpaceOnUse" cx="{icx}" cy="{icy}" '
+                            f'r="{t}" fx="{icx}" fy="{icy}">{stops(r / t)}</radialGradient>')
+            # The window's corner: the same circle, `offset` higher; cut it out of the tile.
+            wcx, wcy = icx, icy - offset
+            big = 4 * t
+            local = [(-big, -big), (r, -big), (r, 0)]
+            local += [(r * math.cos(a * math.pi / 48), r * math.sin(a * math.pi / 48)) for a in range(1, 24)]
+            local += [(0, r), (-big, r)]
+            window = clip([(wcx + u * ox, wcy + v * oy) for u, v in local], x, y, x + w, y + h)
+            d = f"M{x},{y}H{x + w}V{y + h}H{x}Z"
+            if len(window) >= 3:
+                d += "M" + "L".join(f"{f(px_)},{f(py_)}" for px_, py_ in window) + "Z"
+            body = f'<path fill-rule="evenodd" fill="url(#{gid}{name})" d="{d}"/>'
         else:
-            if vertical:
-                x1, y1, x2, y2 = (x, y + t, x, y) if name == "top" else (x, y, x, y + t)
+            depth = max(0, under[name])
+            if name == "left":
+                x1, y1, x2, y2 = x + t - r, y, x, y
+                vis = (x, y, t - depth, h)
+            elif name == "right":
+                x1, y1, x2, y2 = x + r, y, x + t, y
+                vis = (x + depth, y, t - depth, h)
+            elif name == "top":
+                x1, y1, x2, y2 = x, y + t - r, x, y
+                vis = (x, y, w, t - depth)
             else:
-                x1, y1, x2, y2 = (x + t, y, x, y) if name == "left" else (x, y, x + t, y)
+                x1, y1, x2, y2 = x, y + r, x, y + t
+                vis = (x, y + depth, w, t - depth)
             svg.defs.append(f'<linearGradient id="{gid}{name}" gradientUnits="userSpaceOnUse" x1="{x1}" y1="{y1}" '
-                            f'x2="{x2}" y2="{y2}">{stops}</linearGradient>')
-        svg.add(f'<rect id="shadow-{name}" x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#{gid}{name})"/>')
-    svg.y += 2 * t + 6
+                            f'x2="{x2}" y2="{y2}">{stops(0)}</linearGradient>')
+            vx, vy, vw, vh = vis
+            body = f'<rect x="{vx}" y="{vy}" width="{vw}" height="{vh}" fill="url(#{gid}{name})"/>' if vw > 0 and vh > 0 else ""
+        svg.add(f'<g id="shadow-{name}">{pin}{body}</g>')
+    svg.y += 2 * t + offset + 6
     # How far the shadow reaches past each edge of the window; it falls a little lower than it rises.
     y = svg.y
     for name, (w, h) in {"top-margin": (1, max(1, blur - offset)), "bottom-margin": (1, blur + offset),

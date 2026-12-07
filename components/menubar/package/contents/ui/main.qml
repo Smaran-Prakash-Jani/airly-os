@@ -177,6 +177,8 @@ PlasmoidItem {
             visible: text !== ""
             text: root.frontApp || i18nc("@label shown when no app is in front", "Desktop")
             font.weight: Font.Bold
+            leftPadding: Kirigami.Units.smallSpacing + 3
+            rightPadding: Kirigami.Units.smallSpacing + 3
             onClicked: root.frontRow >= 0 ? root.openMenu(appMenu, appName) : root.openMenu(desktopMenu, appName)
         }
 
@@ -186,6 +188,9 @@ PlasmoidItem {
                 id: menuButton
                 required property string modelData
                 Layout.fillHeight: true
+                // The same room around each title as the app's own menus have.
+                leftPadding: Kirigami.Units.smallSpacing + 3
+                rightPadding: Kirigami.Units.smallSpacing + 3
                 text: modelData === "file" ? i18nc("@title:menu", "File")
                     : modelData === "go" ? i18nc("@title:menu", "Go")
                     : modelData === "window" ? i18nc("@title:menu", "Window")

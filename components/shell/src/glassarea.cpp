@@ -4,10 +4,14 @@
 #include "glassarea.h"
 
 #include <QHash>
+#include <QPointer>
 #include <QPainterPath>
 #include <QQuickWindow>
 #include <QRegion>
 #include <QSet>
+
+#include <algorithm>
+#include <utility>
 
 #include <KWindowEffects>
 

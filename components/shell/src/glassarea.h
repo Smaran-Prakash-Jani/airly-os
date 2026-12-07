@@ -5,6 +5,7 @@
 
 #include <QPointer>
 #include <QQuickItem>
+#include <QQuickWindow>
 #include <QtQmlIntegration/qqmlintegration.h>
 
 class GlassRegion;

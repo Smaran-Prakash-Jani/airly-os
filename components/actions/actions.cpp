@@ -16,6 +16,7 @@
 
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QDBusPendingCall>
 #include <QDBusVariant>
 #include <QDateTime>
 #include <QProcess>
@@ -26,7 +27,7 @@ const QString s_lightLook = QStringLiteral("org.vanguard.desktop.light");
 const QString s_darkLook = QStringLiteral("org.vanguard.desktop");
 const QString s_properties = QStringLiteral("org.freedesktop.DBus.Properties");
 
-QVariant property(const QDBusConnection &bus, const QString &service, const QString &path, const QString &interface, const QString &name)
+QVariant dbusGet(const QDBusConnection &bus, const QString &service, const QString &path, const QString &interface, const QString &name)
 {
     QDBusMessage message = QDBusMessage::createMethodCall(service, path, s_properties, QStringLiteral("Get"));
     message << interface << name;
@@ -40,7 +41,7 @@ QVariant property(const QDBusConnection &bus, const QString &service, const QStr
     return reply.arguments().constFirst().value<QDBusVariant>().variant();
 }
 
-void setProperty(const QDBusConnection &bus, const QString &service, const QString &path, const QString &interface, const QString &name, const QVariant &value)
+void dbusSet(const QDBusConnection &bus, const QString &service, const QString &path, const QString &interface, const QString &name, const QVariant &value)
 {
     QDBusMessage message = QDBusMessage::createMethodCall(service, path, s_properties, QStringLiteral("Set"));
     message << interface << name << QVariant::fromValue(QDBusVariant(value));
@@ -146,17 +147,17 @@ public:
             globals.sync();
             start(QStringLiteral("plasma-apply-lookandfeel"), {QStringLiteral("--apply"), dark ? s_lightLook : s_darkLook});
         } else if (id == QLatin1String("wifi")) {
-            const bool on = property(QDBusConnection::systemBus(), QStringLiteral("org.freedesktop.NetworkManager"),
+            const bool on = dbusGet(QDBusConnection::systemBus(), QStringLiteral("org.freedesktop.NetworkManager"),
                                      QStringLiteral("/org/freedesktop/NetworkManager"), QStringLiteral("org.freedesktop.NetworkManager"),
                                      QStringLiteral("WirelessEnabled"))
                                 .toBool();
-            setProperty(QDBusConnection::systemBus(), QStringLiteral("org.freedesktop.NetworkManager"), QStringLiteral("/org/freedesktop/NetworkManager"),
+            dbusSet(QDBusConnection::systemBus(), QStringLiteral("org.freedesktop.NetworkManager"), QStringLiteral("/org/freedesktop/NetworkManager"),
                         QStringLiteral("org.freedesktop.NetworkManager"), QStringLiteral("WirelessEnabled"), !on);
         } else if (id == QLatin1String("bluetooth")) {
-            const bool on = property(QDBusConnection::systemBus(), QStringLiteral("org.bluez"), QStringLiteral("/org/bluez/hci0"),
+            const bool on = dbusGet(QDBusConnection::systemBus(), QStringLiteral("org.bluez"), QStringLiteral("/org/bluez/hci0"),
                                      QStringLiteral("org.bluez.Adapter1"), QStringLiteral("Powered"))
                                 .toBool();
-            setProperty(QDBusConnection::systemBus(), QStringLiteral("org.bluez"), QStringLiteral("/org/bluez/hci0"), QStringLiteral("org.bluez.Adapter1"),
+            dbusSet(QDBusConnection::systemBus(), QStringLiteral("org.bluez"), QStringLiteral("/org/bluez/hci0"), QStringLiteral("org.bluez.Adapter1"),
                         QStringLiteral("Powered"), !on);
         } else if (id == QLatin1String("focus")) {
             shortcut(QStringLiteral("plasmashell"), QStringLiteral("toggle do not disturb"));
@@ -223,26 +224,26 @@ private:
         };
 
         // Switches for what this computer has.
-        const QVariant nightLight = property(QDBusConnection::sessionBus(), QStringLiteral("org.kde.KWin"), QStringLiteral("/org/kde/KWin/NightLight"),
+        const QVariant nightLight = dbusGet(QDBusConnection::sessionBus(), QStringLiteral("org.kde.KWin"), QStringLiteral("/org/kde/KWin/NightLight"),
                                              QStringLiteral("org.kde.KWin.NightLight"), QStringLiteral("enabled"));
         if (nightLight.toBool()) {
-            const bool inhibited = property(QDBusConnection::sessionBus(), QStringLiteral("org.kde.KWin"), QStringLiteral("/org/kde/KWin/NightLight"),
+            const bool inhibited = dbusGet(QDBusConnection::sessionBus(), QStringLiteral("org.kde.KWin"), QStringLiteral("/org/kde/KWin/NightLight"),
                                             QStringLiteral("org.kde.KWin.NightLight"), QStringLiteral("inhibited"))
                                        .toBool();
             list.append({QStringLiteral("nightshift"), inhibited ? i18nc("@action", "Turn Night Shift On") : i18nc("@action", "Turn Night Shift Off"),
                          i18nc("@info", "Display"), QStringLiteral("redshift-status-on"),
                          {QStringLiteral("night"), QStringLiteral("shift"), QStringLiteral("warm"), QStringLiteral("display")}});
         }
-        const QVariant wifi = property(QDBusConnection::systemBus(), QStringLiteral("org.freedesktop.NetworkManager"), QStringLiteral("/org/freedesktop/NetworkManager"),
+        const QVariant wifi = dbusGet(QDBusConnection::systemBus(), QStringLiteral("org.freedesktop.NetworkManager"), QStringLiteral("/org/freedesktop/NetworkManager"),
                                        QStringLiteral("org.freedesktop.NetworkManager"), QStringLiteral("WirelessHardwareEnabled"));
         if (wifi.toBool()) {
-            const bool on = property(QDBusConnection::systemBus(), QStringLiteral("org.freedesktop.NetworkManager"), QStringLiteral("/org/freedesktop/NetworkManager"),
+            const bool on = dbusGet(QDBusConnection::systemBus(), QStringLiteral("org.freedesktop.NetworkManager"), QStringLiteral("/org/freedesktop/NetworkManager"),
                                      QStringLiteral("org.freedesktop.NetworkManager"), QStringLiteral("WirelessEnabled"))
                                 .toBool();
             list.append({QStringLiteral("wifi"), on ? i18nc("@action", "Turn Wi-Fi Off") : i18nc("@action", "Turn Wi-Fi On"), i18nc("@info", "Network"),
                          QStringLiteral("network-wireless-symbolic"), {QStringLiteral("wifi"), QStringLiteral("wi-fi"), QStringLiteral("wireless"), QStringLiteral("network")}});
         }
-        const QVariant bluetooth = property(QDBusConnection::systemBus(), QStringLiteral("org.bluez"), QStringLiteral("/org/bluez/hci0"),
+        const QVariant bluetooth = dbusGet(QDBusConnection::systemBus(), QStringLiteral("org.bluez"), QStringLiteral("/org/bluez/hci0"),
                                             QStringLiteral("org.bluez.Adapter1"), QStringLiteral("Powered"));
         if (bluetooth.isValid()) {
             list.append({QStringLiteral("bluetooth"), bluetooth.toBool() ? i18nc("@action", "Turn Bluetooth Off") : i18nc("@action", "Turn Bluetooth On"),

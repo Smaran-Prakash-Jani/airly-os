@@ -24,6 +24,8 @@ target_sources(vanguardshell PRIVATE
     src/themeoverride.h src/themeoverride.cpp
     src/wallpapertone.h src/wallpapertone.cpp
 )
+# The generated type registrations include each header by its bare name.
+target_include_directories(vanguardshell PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(vanguardshell PRIVATE
     Qt6::Quick KF6::ConfigCore KF6::CoreAddons KF6::WindowSystem KF6::KirigamiPlatform
 )

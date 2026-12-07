@@ -3,6 +3,8 @@
 
 #include "themeoverride.h"
 
+#include <QQmlEngine>
+
 #include <Kirigami/Platform/PlatformTheme>
 
 using Kirigami::Platform::PlatformTheme;

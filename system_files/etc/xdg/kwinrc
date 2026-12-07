@@ -7,6 +7,8 @@ vanguard_glassEnabled=true
 vanguard-osdEnabled=true
 # New windows open in the middle of the screen; another window of the same app is cascaded.
 vanguard-placementEnabled=true
+# Alt+Q quits the app in front, like Command-Q.
+vanguard-quitEnabled=true
 # Minimising pours the window into its dock icon, like the Genie effect on a Mac.
 magiclampEnabled=true
 squashEnabled=false

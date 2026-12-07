@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vanguard OS"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "A cat that runs faster the busier your computer is, with processor, memory, storage and network use in its menu",
+        "Icon": "utilities-system-monitor",
+        "Id": "org.vanguard.runner",
+        "License": "GPL-3.0-or-later",
+        "Name": "Runner",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

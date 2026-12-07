@@ -105,6 +105,7 @@ components/dock/            the dock and Launchpad (C++ and QML)
 components/menubar/         the Vanguard menu and front app name in the menu bar (QML)
 components/controlcentre/   Control Centre (QML)
 components/search/          the search button in the menu bar, which also takes the Meta key (QML)
+components/runner/          the running cat in the menu bar, with processor, memory and storage use (QML)
 components/osd/             the volume, brightness and other on-screen displays (QML)
 components/appearance/      the Appearance page in System Settings
 build_files/mac-icons.py    builds the Vanguard icon themes from MacTahoe, minus Apple look-alikes

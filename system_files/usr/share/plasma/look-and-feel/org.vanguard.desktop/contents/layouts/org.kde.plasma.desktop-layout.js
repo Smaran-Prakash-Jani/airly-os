@@ -20,11 +20,35 @@ bar.addWidget("org.vanguard.menubar");
 
 bar.addWidget("org.kde.plasma.appmenu");
 bar.addWidget("org.kde.plasma.panelspacer");
-// Like a Mac, sound, brightness, Bluetooth and drives stay out of the menu bar: the Control
-// Centre and Dolphin cover them. They keep running, so the volume and brightness keys work.
+
+// Status, like a Mac's menu bar: the running cat, then battery, Wi-Fi and notifications. Only
+// those three are always shown; keyboard layout and the camera light appear while needed. Sound,
+// brightness, Bluetooth, media and drives live in Control Centre instead, and their keys are
+// handled by background services (audio shortcuts, PowerDevil), so nothing waits behind an arrow.
+bar.addWidget("org.vanguard.runner");
 const tray = bar.addWidget("org.kde.plasma.systemtray");
 tray.currentConfigGroup = ["General"];
-tray.writeConfig("hiddenItems", "org.kde.plasma.volume,org.kde.plasma.brightness,org.kde.plasma.bluetooth,org.kde.plasma.devicenotifier");
+// Every widget installed counts as known, so the tray doesn't add new status items by itself
+// (Plasma 6.8 would add weather and dwell clicking, which wait behind an arrow when idle).
+const trayItems = [
+    "org.kde.plasma.battery", "org.kde.plasma.networkmanagement", "org.kde.plasma.notifications",
+    "org.kde.plasma.keyboardlayout", "org.kde.plasma.cameraindicator",
+];
+const notInTray = [
+    "org.kde.plasma.volume", "org.kde.plasma.brightness", "org.kde.plasma.bluetooth",
+    "org.kde.plasma.devicenotifier", "org.kde.plasma.mediacontroller", "org.kde.plasma.clipboard",
+    "org.kde.plasma.keyboardindicator", "org.kde.plasma.printmanager", "org.kde.plasma.vault",
+    "org.kde.plasma.manage-inputmethod", "org.kde.kdeconnect", "org.kde.kscreen",
+    "org.kde.plasma.nightlight",
+];
+tray.writeConfig("knownItems", Array.from(new Set(knownWidgetTypes.concat(trayItems, notInTray))));
+tray.writeConfig("extraItems", trayItems);
+tray.writeConfig("shownItems", ["org.kde.plasma.battery", "org.kde.plasma.networkmanagement", "org.kde.plasma.notifications"]);
+tray.writeConfig("hiddenItems", []);
+// The tray tucks idle ("passive") icons behind an arrow. Xwayland Video Bridge, which lets older
+// apps share Wayland windows, keeps one there; it works the same without its icon.
+tray.writeConfig("disabledStatusNotifiers", ["Xwayland Video Bridge"]);
+
 // Search, like Spotlight; Plasma gives it the Meta key (see components/search).
 bar.addWidget("org.vanguard.search");
 bar.addWidget("org.vanguard.controlcentre");

@@ -15,3 +15,4 @@ branding/package-lock.json
 
 # Python caches
 __pycache__/
+graphify-out/

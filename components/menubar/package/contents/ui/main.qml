@@ -16,6 +16,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.extras as PlasmaExtras
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
+import org.kde.plasma.private.clipboard as Clipboard
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.taskmanager as TaskManager
 
@@ -41,6 +42,9 @@ PlasmoidItem {
         onNewData: sourceName => disconnectSource(sourceName)
     }
     Sessions.SessionManagement { id: session }
+    // Clipboard history (Meta+V) runs inside the shell for as long as something uses it. Its own
+    // widget stays out of the menu bar, like on a Mac, so this always-present widget keeps it on.
+    Clipboard.KlipperInterface { id: clipboardHistory }
     KCoreAddons.KUser { id: user }
 
     TaskManager.TasksModel {
@@ -113,7 +117,8 @@ PlasmoidItem {
             text: i18nc("@action:inmenu %1 is an app name", "Quit %1", root.frontApp)
             icon: "application-exit"
             enabled: root.frontRow >= 0
-            onClicked: tasks.requestClose(tasks.makeModelIndex(root.frontRow))
+            // The same as Alt+Q (KWin script vanguard-quit): every window of the app closes.
+            onClicked: root.run("busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s 'Vanguard Quit App'")
         }
     }
 

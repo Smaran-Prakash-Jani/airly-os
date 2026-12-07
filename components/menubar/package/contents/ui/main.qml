@@ -91,25 +91,27 @@ PlasmoidItem {
         }
     }
 
-    // One row of the Vanguard menu: icon, label and (optional) shortcut.
+    // One row of the Vanguard menu: a label and, optionally, its shortcut. Text only, like a Mac
+    // menu; `icon.name` is kept for screen readers and the accessibility tree.
     component MenuRow: PlasmaComponents.ItemDelegate {
         id: row
         property string shortcut
         Layout.fillWidth: true
+        leftPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+        rightPadding: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+        topPadding: Kirigami.Units.smallSpacing + 1
+        bottomPadding: Kirigami.Units.smallSpacing + 1
         contentItem: RowLayout {
-            spacing: Kirigami.Units.mediumSpacing
-            Kirigami.Icon {
-                source: row.icon.name
-                implicitWidth: Kirigami.Units.iconSizes.small
-                implicitHeight: Kirigami.Units.iconSizes.small
-            }
+            spacing: Kirigami.Units.gridUnit
             PlasmaComponents.Label {
                 text: row.text
+                color: row.highlighted || row.hovered ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                 Layout.fillWidth: true
             }
             PlasmaComponents.Label {
                 text: row.shortcut
                 visible: text !== ""
+                color: row.highlighted || row.hovered ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                 opacity: 0.55
             }
         }

@@ -35,6 +35,9 @@ every day from Fedora and [Universal Blue](https://universal-blue.org):
 - Four 5K wallpapers (Tide, Bloom, Grove, Aurora), each in light and dark.
 - Inter for the interface and JetBrains Mono for code.
 - Vanguard Light (the default) and Vanguard Dark colour schemes, with one blue accent.
+- **Mac keys,** with Meta as Command: tap Meta to search, Meta+Shift+3 / 4 / 5 for screenshots.
+- Minimising pours the window into its dock icon; menus are frosted glass; the Terminal follows
+  the light or dark look.
 
 ### AI tools, ready at first login
 

@@ -40,10 +40,10 @@ void main(void)
 
     vec2 light = normalize(vec2(-0.55, -1.0)); // from the top left; y points down
     float facing = dot(edgeNormal(vertex), light);
-    float lit = 0.06 + 0.38 * max(facing, 0.0) + 0.12 * max(-facing, 0.0);
+    float lit = 0.08 + 0.55 * max(facing, 0.0) + 0.18 * max(-facing, 0.0);
 
     float edge = 1.0 - smoothstep(0.0, line, depth);
-    float glow = (1.0 - smoothstep(0.0, line * 4.0, depth)) * 0.25;
+    float glow = (1.0 - smoothstep(0.0, line * 4.0, depth)) * 0.32;
     float inside = 1.0 - clamp(0.5 + f / max(fwidth(f), 0.0001), 0.0, 1.0);
 
     float a = (edge + glow) * lit * rimStrength * opacity * inside;

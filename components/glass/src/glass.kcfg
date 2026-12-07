@@ -13,7 +13,7 @@
         </entry>
         <!-- Blur strength, 1 to 15, same scale as KWin's blur. -->
         <entry name="Strength" type="Int">
-            <default>12</default>
+            <default>6</default>
             <min>1</min>
             <max>15</max>
         </entry>

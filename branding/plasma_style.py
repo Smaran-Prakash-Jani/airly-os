@@ -14,9 +14,9 @@ import sys
 
 # name: (corner radius, tint opacity translucent, tint opacity solid, content margin, shadow)
 FRAMES = {
-    "dialogs/background": (14, 0.62, 0.98, 8, "menu"),
-    "widgets/tooltip": (10, 0.72, 0.98, 6, "tip"),
-    "widgets/panel-background": (0, 0.34, 0.97, 2, None),
+    "dialogs/background": (14, 0.55, 0.98, 8, "menu"),
+    "widgets/tooltip": (10, 0.66, 0.98, 6, "tip"),
+    "widgets/panel-background": (0, 0.24, 0.97, 2, None),
 }
 EDGE_OPACITY = 0.13  # the hairline around frames, in the text colour
 CENTRE = 8  # size of the stretchable middle pieces

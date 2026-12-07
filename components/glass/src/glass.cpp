@@ -822,7 +822,7 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
 
     const bool full = effectiveLevel() == Level::Full;
     const float shortSide = 2.0f * std::min(box.z(), box.w());
-    const float edgeWidth = edgeEffects && full ? std::clamp(shortSide * 0.22f, 6.0f * scale, 16.0f * scale) : 0.0f;
+    const float edgeWidth = edgeEffects && full ? std::clamp(shortSide * 0.30f, 8.0f * scale, 24.0f * scale) : 0.0f;
 
     {
         ShaderManager::instance()->pushShader(m_glassPass.shader.get());
@@ -842,8 +842,8 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         m_glassPass.shader->setUniform(m_glassPass.radiusLocation, radius);
         m_glassPass.shader->setUniform(m_glassPass.opacityLocation, opacity * opacity);
         m_glassPass.shader->setUniform(m_glassPass.edgeWidthLocation, edgeWidth);
-        m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? 0.45f : 0.0f);
-        m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? 0.12f : 0.0f);
+        m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? 0.65f : 0.0f);
+        m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? 0.20f : 0.0f);
         m_glassPass.shader->setUniform(m_glassPass.grainLocation, m_grain);
         m_glassPass.shader->setUniform(m_glassPass.texSizeLocation, QVector2D(scaledBackgroundRect.width(), scaledBackgroundRect.height()));
 

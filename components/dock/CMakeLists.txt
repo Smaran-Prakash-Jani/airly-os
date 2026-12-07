@@ -30,6 +30,6 @@ target_link_libraries(vanguard-dock PRIVATE
 )
 
 install(TARGETS vanguard-dock ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
-install(FILES org.vanguard.dock.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES org.vanguard.dock.desktop org.vanguard.launchpad.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 install(FILES vanguard-dock.service DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR})
 install(FILES vanguarddockrc DESTINATION ${KDE_INSTALL_CONFDIR})

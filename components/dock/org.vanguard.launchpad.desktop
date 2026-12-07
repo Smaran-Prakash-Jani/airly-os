@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Launchpad
+Comment=See all your apps
+Icon=vanguard-launchpad
+Exec=/usr/bin/vanguard-dock --launchpad
+Categories=System;
+Keywords=apps;applications;launcher;all apps;

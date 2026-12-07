@@ -49,6 +49,8 @@ public:
 Q_SIGNALS:
     void settingsChanged();
     void launchersChanged();
+    /// Launchpad should open, or close if it is open.
+    void launchpadRequested();
 
 private:
     KConfigGroup group() const;

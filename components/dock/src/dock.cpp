@@ -12,6 +12,7 @@
 #include <KWindowEffects>
 #include <QAction>
 #include <QDBusConnection>
+#include <QDBusPendingCall>
 #include <QDBusServiceWatcher>
 #include <QDir>
 #include <QFile>

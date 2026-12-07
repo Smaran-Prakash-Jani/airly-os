@@ -20,9 +20,12 @@ Window {
     readonly property bool vertical: edge !== "bottom"
     readonly property int base: Dock.iconSize
     readonly property int peak: Dock.magnification ? Dock.magnifiedSize : base
-    readonly property int pad: Math.round(base * 0.15)        // glass around the icons
-    readonly property int spacing: Math.round(base * 0.12)    // between icons
-    readonly property int dotRoom: Math.round(base * 0.14)    // room for the open-app dot
+    // Icon artwork has its own margin (about a tenth of its size), so the glass hugs the icons
+    // and they sit close together, like a Mac's dock: about 10 px apart at the standard size.
+    readonly property int pad: Math.round(base * 0.07)        // glass around the icons
+    readonly property int spacing: Math.round(base * 0.03)    // between icons
+    readonly property int dotRoom: Math.round(base * 0.11)    // room for the open-app dot
+    readonly property int separatorRoom: 1 + Math.round(base * 0.24) // around the divider
     readonly property int gap: 6                              // dock to screen edge
     readonly property int thickness: base + dotRoom + 2 * pad // the bar, across the edge
     readonly property int labelRoom: 46                       // for the name bubble
@@ -192,8 +195,8 @@ Window {
                 Item {
                     id: separator
                     readonly property int restSpan: root.vertical ? height : width
-                    width: root.vertical ? root.base : 1 + root.spacing
-                    height: root.vertical ? 1 + root.spacing : root.base + root.dotRoom
+                    width: root.vertical ? root.base : root.separatorRoom
+                    height: root.vertical ? root.separatorRoom : root.base + root.dotRoom
                     Rectangle {
                         anchors.centerIn: parent
                         width: root.vertical ? root.base * 0.7 : 1

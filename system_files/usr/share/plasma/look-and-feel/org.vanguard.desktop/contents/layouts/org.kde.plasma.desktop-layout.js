@@ -12,7 +12,8 @@ for (let i = 0; i < desktops.length; i++) {
 // Menu bar: the Vanguard menu and the front app's name, that app's menus, then status and the clock.
 const bar = new Panel();
 bar.location = "top";
-bar.height = 2 * Math.floor((gridUnit * 1.6) / 2);
+// 28 px at the standard font size: room around the text, like a Mac's menu bar.
+bar.height = 2 * Math.round((gridUnit * 1.75) / 2);
 bar.floating = false;
 bar.hiding = "none";
 
@@ -59,3 +60,13 @@ clock.writeConfig("showDate", true);
 clock.writeConfig("dateDisplayFormat", "BesideTime");
 clock.writeConfig("dateFormat", "custom");
 clock.writeConfig("customDateFormat", "ddd d MMM");
+// The same type as the menus, rather than text stretched to the bar's height.
+clock.writeConfig("autoFontAndSize", false);
+clock.writeConfig("fontFamily", "Inter");
+clock.writeConfig("fontSize", 10);
+clock.writeConfig("fontWeight", 400);
+// A little room after the clock, like the logo's on the left.
+const end = bar.addWidget("org.kde.plasma.panelspacer");
+end.currentConfigGroup = ["General"];
+end.writeConfig("expanding", false);
+end.writeConfig("length", 6);

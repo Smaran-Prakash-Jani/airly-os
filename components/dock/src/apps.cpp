@@ -17,9 +17,10 @@ Apps::Apps(QObject *parent)
 
 void Apps::reload()
 {
-    // Launchpad itself stays in the dock and in search, but not in its own grid, like on a Mac.
+    // Like on a Mac, the grid shows apps with windows: Launchpad itself and tools that run inside
+    // a terminal (htop, nvtop...) stay out of it, though search still finds them.
     m_all = KApplicationTrader::query([](const KService::Ptr &service) {
-        return !service->noDisplay() && service->showOnCurrentPlatform()
+        return !service->noDisplay() && service->showOnCurrentPlatform() && !service->terminal()
             && service->desktopEntryName() != QLatin1String("org.vanguard.launchpad");
     });
     QCollator collator;

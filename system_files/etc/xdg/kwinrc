@@ -21,3 +21,8 @@ BorderSizeAuto=false
 # Tapping Meta opens search, like Command-Space on a Mac.
 [ModifierOnlyShortcuts]
 Meta=org.kde.krunner,/App,,toggleDisplay
+
+# No hot corner: the Vanguard menu sits in the top-left corner, and a Mac has none by default.
+# Overview (like Mission Control) stays on Meta+W and the touchpad swipe up.
+[Effect-overview]
+BorderActivate=9

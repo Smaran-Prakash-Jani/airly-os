@@ -18,5 +18,5 @@ library=org.vanguard.decoration
 theme=
 
 [ksplashrc][KSplash]
-Engine=none
-Theme=None
+Engine=KSplashQML
+Theme=org.vanguard.desktop

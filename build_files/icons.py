@@ -21,7 +21,7 @@ BODY = 52                  # the tile, like the 824/1024 body of a Mac icon
 BODY_X = (CANVAS - BODY) / 2
 BODY_Y = 5
 GLYPH = 38                 # a boxed icon inside the tile
-SMALL_SIZES = ["16x16", "16x16@2x", "22x22", "22x22@2x", "24x24", "24x24@2x"]
+SMALL_SIZES = ["16x16", "16x16@2x", "18x18", "18x18@2x", "22x22", "22x22@2x", "24x24", "24x24@2x"]
 
 
 def squircle_path(x: float, y: float, size: float, exponent: float = 5.0, points: int = 96) -> str:
@@ -49,25 +49,44 @@ LENGTH = re.compile(r"[\d.]+")
 BIG_RECT = re.compile(r"<rect\b[^>]*>", re.S)
 
 
+NAMESPACES = set()  # xmlns declarations the embedded icons need on the outer <svg>
+
+
 def nested(svg: str, x: float, y: float, size: float) -> str | None:
-    """The icon's own <svg> element, re-rooted to draw at (x, y, size, size)."""
+    """The icon's content as a group drawn at (x, y, size, size).
+
+    A group rather than a nested <svg>: Qt's SVG renderer, which KDE uses, skips nested <svg>
+    elements, so the icon would vanish from the tile.
+    """
     svg = re.sub(r"<\?xml[^>]*\?>|<!DOCTYPE[^>]*>|<!--.*?-->", "", svg, flags=re.S).strip()
     match = ROOT.search(svg)
     if not match:
         return None
     attrs = dict(ATTR.findall(match.group(0)))
-    if "viewBox" not in attrs:
+    if "viewBox" in attrs:
         try:
-            w = float(LENGTH.match(attrs.get("width", "64")).group(0))
-            h = float(LENGTH.match(attrs.get("height", "64")).group(0))
+            vx, vy, vw, vh = (float(v) for v in re.split(r"[\s,]+", attrs["viewBox"].strip()))
+        except ValueError:
+            return None
+    else:
+        try:
+            vw = float(LENGTH.match(attrs.get("width", "64")).group(0))
+            vh = float(LENGTH.match(attrs.get("height", "64")).group(0))
         except AttributeError:
             return None
-        attrs["viewBox"] = f"0 0 {w:g} {h:g}"
-    for key in ("x", "y", "width", "height", "style", "class", "version"):
-        attrs.pop(key, None)
-    attrs.update(x=f"{x:g}", y=f"{y:g}", width=f"{size:g}", height=f"{size:g}")
-    head = "<svg " + " ".join(f'{k}="{v}"' for k, v in attrs.items()) + ">"
-    return head + svg[match.end():]
+        vx = vy = 0.0
+    for key, value in attrs.items():
+        if key.startswith("xmlns:"):
+            NAMESPACES.add(f'{key}="{value}"')
+    scale = size / max(vw, vh)
+    # Centre a non-square view box in the square.
+    ox = x + (size - vw * scale) / 2 - vx * scale
+    oy = y + (size - vh * scale) / 2 - vy * scale
+    end = svg.rfind("</svg>")
+    if end < match.end():
+        return None
+    body = svg[match.end():end]
+    return f'<g transform="translate({ox:.3f},{oy:.3f}) scale({scale:.5f})">{body}</g>'
 
 
 def tile_rect(svg: str) -> tuple[float, float, float, float] | None:
@@ -109,7 +128,9 @@ def wrap(svg: str) -> str | None:
                 f'<path d="{TILE}" fill="url(#vg-face)"/>'
                 f'<path d="{TILE}" fill="none" stroke="#000" stroke-opacity="0.09" stroke-width="0.6"/>'
                 f"{inner}")
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+    namespaces = {'xmlns:xlink="http://www.w3.org/1999/xlink"'} | NAMESPACES
+    NAMESPACES.clear()
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" {" ".join(sorted(namespaces))} '
             f'width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}">{shadows}{body}</svg>\n')
 
 

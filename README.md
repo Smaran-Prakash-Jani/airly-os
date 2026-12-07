@@ -21,11 +21,17 @@ every day from Fedora and [Universal Blue](https://universal-blue.org):
 
 ### The desktop
 
-- A menu bar along the top, with the active app's menus (KDE and Qt apps), status and the clock.
-- A floating dock that moves out of the way of windows.
+- **Menu bar** along the top: the Vanguard menu (About, Settings, App Store, Force Quit,
+  Sleep, Restart, Shut Down, Lock, Log Out), the front app's name and its menus (KDE and Qt
+  apps), status and the clock.
+- **Dock**, Vanguard's own: glass, magnification, a dot under open apps, Keep in Dock, the
+  trash, and **Launchpad** with every app and search.
+- **Window frames** with close, minimise and maximise as traffic lights on the left, a centred
+  title, rounded corners and soft shadows.
+- **Icons:** every app on the same rounded tile, with hand-made icons for the core apps.
+- Four 5K wallpapers (Tide, Bloom, Grove, Aurora), each in light and dark.
 - Inter for the interface and JetBrains Mono for code.
-- Vanguard Dark and Vanguard Light colour schemes, with one accent: gel blue, the colour of
-  the rim light in the Studio wallpaper.
+- Vanguard Light (the default) and Vanguard Dark colour schemes, with one blue accent.
 
 ### Coming in v0.1
 
@@ -74,22 +80,29 @@ Containerfile               Fedora 45 KDE (ublue kinoite-main) + our files and s
 build_files/build.sh        packages, branding, signature policy, services, NVIDIA, boot splash
 system_files/               files copied into the image: Plasma look and layout, colours, fonts, wallpapers
 components/glass/           Vanguard Glass, the glass effect (a KWin effect in C++ and GLSL)
-branding/                   sources for the wallpapers, logo and colour schemes, and the scripts that render them
+components/decoration/      window frames with traffic-light buttons (a KWin decoration in C++)
+components/dock/            the dock and Launchpad (C++ and QML)
+components/menubar/         the Vanguard menu and front app name in the menu bar (QML)
+components/appearance/      the Appearance page in System Settings
+build_files/icons.py        builds the Vanguard icon theme from Papirus at image build
+branding/                   sources for the wallpapers, logo, icons and colour schemes, and their scripts
 iso/                        the live session and installer used only to build the ISO
 .github/workflows/          build.yml (signed images, daily), build-iso.yml (ISO on demand)
 ```
 
-To change the wallpapers or logo, edit `branding/src/*.svg` and run
-`npm i --no-save --prefix branding sharp && node branding/render.cjs`.
+To change the logo, edit `branding/src/*.svg` and run
+`npm i --no-save --prefix branding sharp && node branding/render.cjs`. Wallpapers come from
+`python3 branding/wallpapers.py`, the Plasma style from `python3 branding/plasma_style.py` and
+the core icons from `python3 branding/core_icons.py`.
 To change the colours, edit `branding/colors.py` and run `python3 branding/colors.py`.
 
 ## Credits and licences
 
 - Code: [GPL-3.0-or-later](LICENSE).
-- Artwork (wallpapers, logo): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
-- Vanguard Glass is based on KWin's Blur effect (GPL-2.0-or-later). The Vanguard Plasma style is
-  Breeze's translucent backgrounds made more see-through, by the KDE Visual Design Group
-  (LGPL-2.0-or-later).
+- Artwork (wallpapers, logo, core icons): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- Vanguard Glass is based on KWin's Blur effect (GPL-2.0-or-later).
+- App icons other than the core set are [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme)
+  (GPL-3.0) placed on Vanguard tiles.
 - Built on [Fedora](https://fedoraproject.org), [KDE Plasma](https://kde.org/plasma-desktop/)
   and [Universal Blue](https://universal-blue.org). The build setup started from
   [ublue-os/image-template](https://github.com/ublue-os/image-template) and the live ISO from

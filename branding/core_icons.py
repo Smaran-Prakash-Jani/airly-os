@@ -111,14 +111,26 @@ def launchpad() -> str:
     return icon("#5B8CFF", "#3554E0", "\n  ".join(tiles))
 
 
+def installer() -> str:
+    """Install Vanguard OS: the Vanguard mark over a progress bar, on the mark's own dark glass."""
+    w, h = 26, 22
+    x, y = CX - w / 2, CY - 4 - h / 2
+    art = (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="6.5" fill="none" stroke="#fff" stroke-width="3"/>\n'
+           f'  <rect x="{x + 17.6}" y="{y + 6}" width="3.6" height="10" rx="1.8" fill="#fff"/>\n'
+           f'  <rect x="{CX - 12}" y="{CY + 12}" width="24" height="3.4" rx="1.7" fill="#fff" fill-opacity="0.22"/>\n'
+           f'  <rect x="{CX - 12}" y="{CY + 12}" width="15" height="3.4" rx="1.7" fill="#6f97ff"/>')
+    return icon("#3a3a42", "#121216", art)
+
+
 ICONS = {
     "org.kde.dolphin": (files, ["system-file-manager", "dolphin", "file-manager"]),
     "systemsettings": (settings, ["preferences-system", "org.kde.systemsettings"]),
     "org.kde.konsole": (terminal, ["utilities-terminal", "konsole", "terminal"]),
-    "plasmadiscover": (app_store, ["org.kde.discover", "system-software-install"]),
+    "plasmadiscover": (app_store, ["org.kde.discover"]),
     "user-trash": (lambda: trash(False), []),
     "user-trash-full": (lambda: trash(True), []),
     "vanguard-launchpad": (launchpad, []),
+    "org.fedoraproject.AnacondaInstaller": (installer, ["liveinst", "anaconda"]),
 }
 
 if __name__ == "__main__":

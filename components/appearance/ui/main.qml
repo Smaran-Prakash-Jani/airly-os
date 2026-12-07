@@ -252,6 +252,34 @@ KCM.SimpleKCM {
             ][kcm.glass]
         }
 
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Window glass:")
+            enabled: kcm.glass > 0
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.Label {
+                text: i18nc("@item:inrange the solid end of the window glass slider", "Frosted")
+            }
+            QQC2.Slider {
+                id: claritySlider
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+                from: 0
+                to: 100
+                stepSize: 5
+                value: kcm.windowClarity
+                onMoved: kcm.windowClarity = value
+                Accessible.name: i18nc("@label", "Window glass")
+            }
+            QQC2.Label {
+                text: i18nc("@item:inrange the clear end of the window glass slider", "Liquid Clear")
+            }
+        }
+        Caption {
+            text: kcm.glass === 0 ? i18nc("@info", "Turn glass on to see through app windows.")
+                : kcm.windowClarity === 0 ? i18nc("@info", "App windows are solid.")
+                : i18nc("@info", "App windows show the glass through their background; text stays solid. Video, games and terminals stay solid.")
+        }
+
         QQC2.CheckBox {
             Kirigami.FormData.label: i18nc("@label", "Motion:")
             text: i18nc("@option:check", "Reduce motion")

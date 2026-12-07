@@ -62,6 +62,7 @@ void VanguardAppearance::load()
 
     const bool glassOn = m_kwin->group(QStringLiteral("Plugins")).readEntry("vanguard_glassEnabled", true);
     m_glass = glassOn ? std::clamp(m_kwin->group(QStringLiteral("Effect-vanguard_glass")).readEntry("Level", 2), 1, 2) : 0;
+    m_windowClarity = std::clamp(m_kwin->group(QStringLiteral("Effect-vanguard_glass")).readEntry("WindowClarity", 50), 0, 100);
 
     Q_EMIT themeChanged();
     Q_EMIT reducedMotionChanged();
@@ -165,6 +166,26 @@ void VanguardAppearance::setGlass(int level)
     } else {
         callKWinEffects(QStringLiteral("loadEffect"));
         callKWinEffects(QStringLiteral("reconfigureEffect"));
+    }
+    Q_EMIT glassChanged();
+}
+
+int VanguardAppearance::windowClarity() const
+{
+    return m_windowClarity;
+}
+
+void VanguardAppearance::setWindowClarity(int clarity)
+{
+    clarity = std::clamp(clarity, 0, 100);
+    if (clarity == m_windowClarity) {
+        return;
+    }
+    m_windowClarity = clarity;
+    m_kwin->group(QStringLiteral("Effect-vanguard_glass")).writeEntry("WindowClarity", clarity);
+    m_kwin->sync();
+    if (m_glass > 0) {
+        callKWinEffects(QStringLiteral("reconfigureEffect")); // open windows follow at once
     }
     Q_EMIT glassChanged();
 }

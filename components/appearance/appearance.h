@@ -26,6 +26,8 @@ class VanguardAppearance : public KQuickConfigModule
     Q_PROPERTY(bool customAccent READ customAccent NOTIFY accentColorChanged)
     /// 0 off, 1 subtle, 2 full
     Q_PROPERTY(int glass READ glass WRITE setGlass NOTIFY glassChanged)
+    /// Liquid Clear: how much of every app window's own background turns to glass, 0..100.
+    Q_PROPERTY(int windowClarity READ windowClarity WRITE setWindowClarity NOTIFY glassChanged)
     Q_PROPERTY(bool reducedMotion READ reducedMotion WRITE setReducedMotion NOTIFY reducedMotionChanged)
     /// "power-saver", "balanced" or "performance"; empty when the power service isn't running.
     Q_PROPERTY(QString powerProfile READ powerProfile WRITE setPowerProfile NOTIFY powerProfileChanged)
@@ -52,6 +54,8 @@ public:
 
     int glass() const;
     void setGlass(int level);
+    int windowClarity() const;
+    void setWindowClarity(int clarity);
 
     bool reducedMotion() const;
     void setReducedMotion(bool reduced);
@@ -93,6 +97,7 @@ private:
     int m_theme = 1;
     QColor m_accent;
     int m_glass = 2;
+    int m_windowClarity = 50;
     bool m_reducedMotion = false;
     QString m_powerService;
     QString m_powerPath;

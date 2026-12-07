@@ -113,10 +113,19 @@ jobs:
           TAGS: ${{ steps.tags.outputs.tags }}
         run: |
           set -euxo pipefail
+          # GHCR sometimes rejects a layer upload (HTTP 400); try again before failing the build.
+          push() {
+            for attempt in 1 2 3; do
+              podman push --digestfile=/tmp/digestfile "$1" "$2" && return 0
+              echo "push attempt ${attempt} of 3 failed" >&2
+              sleep $((attempt * 30))
+            done
+            return 1
+          }
           # Each push can produce its own manifest digest, so collect them all for signing.
           : > /tmp/digests
           for t in ${TAGS}; do
-            podman push --digestfile=/tmp/digestfile "${IMAGE_NAME}:${t}" "${IMAGE_REGISTRY}/${IMAGE_NAME}:${t}"
+            push "${IMAGE_NAME}:${t}" "${IMAGE_REGISTRY}/${IMAGE_NAME}:${t}"
             echo "$(< /tmp/digestfile)" >> /tmp/digests
           done
           sort -u /tmp/digests

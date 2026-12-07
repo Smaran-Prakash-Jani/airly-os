@@ -126,6 +126,10 @@ private:
         bool simple = false; ///< the region is one rounded rectangle, so edge effects make sense
     };
     ShapeInfo shapeOf(EffectWindow *w, const RegionF &shape) const;
+    static ShapeInfo shapeOfRects(const QList<RectF> &rects);
+    /// A region that falls into separate pieces (say, Control Centre's tiles) gives one shape per
+    /// piece, so each gets its own rim and edge; `owner` tells which piece each rect belongs to.
+    std::vector<ShapeInfo> piecesOf(const QList<RectF> &rects, std::vector<int> &owner) const;
 
     struct
     {

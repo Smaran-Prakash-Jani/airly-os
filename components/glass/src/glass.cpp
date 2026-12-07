@@ -56,6 +56,7 @@
 #include <KDecoration3/Decoration>
 
 #include <algorithm>
+#include <limits>
 #include <cmath>
 #include <span>
 
@@ -572,8 +573,28 @@ RegionF GlassEffect::glassRegion(EffectWindow *w) const
 
 GlassEffect::ShapeInfo GlassEffect::shapeOf(EffectWindow *w, const RegionF &shape) const
 {
+    Q_UNUSED(w)
+    const auto rects = shape.rects();
+    return shapeOfRects(QList<RectF>(rects.begin(), rects.end()));
+}
+
+GlassEffect::ShapeInfo GlassEffect::shapeOfRects(const QList<RectF> &rects)
+{
     ShapeInfo info;
-    info.box = shape.boundingRect();
+    if (rects.isEmpty()) {
+        return info;
+    }
+    float left = rects.first().left();
+    float top = rects.first().top();
+    float right = rects.first().right();
+    float bottom = rects.first().bottom();
+    for (const RectF &rect : rects) {
+        left = std::min<float>(left, rect.left());
+        top = std::min<float>(top, rect.top());
+        right = std::max<float>(right, rect.right());
+        bottom = std::max<float>(bottom, rect.bottom());
+    }
+    info.box = RectF(left, top, right - left, bottom - top);
     const float width = info.box.width();
     const float height = info.box.height();
     if (width < 1 || height < 1) {
@@ -584,7 +605,7 @@ GlassEffect::ShapeInfo GlassEffect::shapeOf(EffectWindow *w, const RegionF &shap
     // The first strip that reaches the left edge tells how far the top-left corner is rounded.
     float firstFullTop = info.box.bottom();
     double area = 0;
-    for (const RectF &rect : shape.rects()) {
+    for (const RectF &rect : rects) {
         area += double(rect.width()) * rect.height();
         if (rect.left() <= info.box.left() + 0.5f) {
             firstFullTop = std::min<float>(firstFullTop, rect.top());
@@ -596,8 +617,65 @@ GlassEffect::ShapeInfo GlassEffect::shapeOf(EffectWindow *w, const RegionF &shap
     const double expected = double(width) * height - (4.0 - M_PI) * radius * radius;
     info.simple = std::abs(area - expected) < 0.03 * double(width) * height;
     info.radius = info.simple ? radius : 0.0f;
-    Q_UNUSED(w)
     return info;
+}
+
+std::vector<GlassEffect::ShapeInfo> GlassEffect::piecesOf(const QList<RectF> &rects, std::vector<int> &owner) const
+{
+    // Rects that touch or overlap belong to the same piece (union-find, rects swept top to bottom).
+    const int count = rects.size();
+    std::vector<int> parent(count);
+    for (int i = 0; i < count; ++i) {
+        parent[i] = i;
+    }
+    const auto find = [&parent](int i) {
+        while (parent[i] != i) {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+        return i;
+    };
+    std::vector<int> order(count);
+    for (int i = 0; i < count; ++i) {
+        order[i] = i;
+    }
+    std::sort(order.begin(), order.end(), [&rects](int a, int b) {
+        return rects[a].top() < rects[b].top();
+    });
+    std::vector<int> active;
+    for (const int i : order) {
+        const RectF &rect = rects[i];
+        std::erase_if(active, [&rects, &rect](int j) {
+            return rects[j].bottom() < rect.top() - 0.5f;
+        });
+        for (const int j : active) {
+            const RectF &other = rects[j];
+            if (other.left() < rect.right() && rect.left() < other.right()) {
+                parent[find(i)] = find(j);
+            }
+        }
+        active.push_back(i);
+    }
+
+    // One shape per piece, worked out the same way as for a whole region.
+    std::vector<int> pieceOfRoot(count, -1);
+    std::vector<QList<RectF>> pieceRects;
+    owner.assign(count, 0);
+    for (int i = 0; i < count; ++i) {
+        const int root = find(i);
+        if (pieceOfRoot[root] < 0) {
+            pieceOfRoot[root] = pieceRects.size();
+            pieceRects.emplace_back();
+        }
+        owner[i] = pieceOfRoot[root];
+        pieceRects[owner[i]].append(rects[i]);
+    }
+    std::vector<ShapeInfo> pieces;
+    pieces.reserve(pieceRects.size());
+    for (const QList<RectF> &piece : pieceRects) {
+        pieces.push_back(shapeOfRects(piece));
+    }
+    return pieces;
 }
 
 void GlassEffect::prePaintScreen(ScreenPrePaintData &data)
@@ -639,12 +717,12 @@ struct RimJob
     float scale = 1;
     float opacity = 1;
 };
-RimJob s_rimJob;
+std::vector<RimJob> s_rimJobs;
 }
 
 bool GlassEffect::drawWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data)
 {
-    s_rimJob.draw = false;
+    s_rimJobs.clear();
 
     std::unique_ptr<GLRenderTimeQuery> query;
     if (m_timing && m_windows.contains(w)) {
@@ -664,7 +742,7 @@ bool GlassEffect::drawWindow(const RenderTarget &renderTarget, const RenderViewp
         painted = effects->drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
     }
 
-    if (s_rimJob.draw) {
+    if (!s_rimJobs.empty()) {
         if (m_timing) {
             query = GLRenderTimeQuery::begin();
         }
@@ -784,7 +862,43 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         render.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport, dirtyRect, dirtyRect.translated(-backgroundRect.topLeft()));
     }
 
-    // Geometry: 6 vertices for the offscreen passes, then the on-screen shape.
+    // A region in separate pieces (no corner radius from the client) is drawn piece by piece, each
+    // with its own shape, so every piece gets its own rim and edge. Otherwise one group: all of it.
+    const float scale = viewport.scale();
+    BorderRadius cornerRadius = w->window()->borderRadius();
+    std::vector<ShapeInfo> pieces;
+    std::vector<QList<RectF>> groups;
+    if (cornerRadius.isNull() && !m_clearWindows.contains(w) && shape.rects().size() > 1) {
+        std::vector<int> owner;
+        const auto rects = shape.rects();
+        pieces = piecesOf(QList<RectF>(rects.begin(), rects.end()), owner);
+    }
+    if (pieces.size() > 1) {
+        groups.resize(pieces.size());
+        for (const RectF &rect : std::as_const(effectiveShape)) {
+            // The piece whose box holds the rect's centre (logical, like the boxes).
+            const QPointF centre((rect.left() + rect.right()) / (2.0 * scale) + backgroundRect.x(),
+                                 (rect.top() + rect.bottom()) / (2.0 * scale) + backgroundRect.y());
+            size_t best = 0;
+            double bestDistance = std::numeric_limits<double>::max();
+            for (size_t p = 0; p < pieces.size(); ++p) {
+                const RectF &pieceBox = pieces[p].box;
+                const double dx = std::max({double(pieceBox.left()) - centre.x(), 0.0, centre.x() - double(pieceBox.right())});
+                const double dy = std::max({double(pieceBox.top()) - centre.y(), 0.0, centre.y() - double(pieceBox.bottom())});
+                const double distance = dx * dx + dy * dy;
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = p;
+                }
+            }
+            groups[best].append(rect);
+        }
+    } else {
+        pieces.clear();
+        groups.push_back(effectiveShape);
+    }
+
+    // Geometry: 6 vertices for the offscreen passes, then the on-screen shape, group by group.
     GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
     vbo->reset();
     vbo->setAttribLayout(std::span(GLVertexBuffer::GLVertex2DLayout), sizeof(GLVertex2D));
@@ -794,8 +908,10 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         auto map = *result;
         size_t index = 0;
         appendQuad(map, index, RectF(0, 0, backgroundRect.width(), backgroundRect.height()), backgroundRect.width(), backgroundRect.height());
-        for (const RectF &rect : std::as_const(effectiveShape)) {
-            appendQuad(map, index, rect, scaledBackgroundRect.width(), scaledBackgroundRect.height());
+        for (const QList<RectF> &group : std::as_const(groups)) {
+            for (const RectF &rect : group) {
+                appendQuad(map, index, rect, scaledBackgroundRect.width(), scaledBackgroundRect.height());
+            }
         }
         vbo->unmap();
     } else {
@@ -849,11 +965,13 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
     }
 
     // The glass pass: final up-sample, shape, saturation, refraction, colour split and grain.
-    const float scale = viewport.scale();
-    QVector4D box;
-    QVector4D radius;
-    bool edgeEffects = false;
-    BorderRadius cornerRadius = w->window()->borderRadius();
+    // Each group is one shape: its box (centre and half size) and corner radii, device pixels.
+    struct GroupShape {
+        QVector4D box;
+        QVector4D radius;
+        bool edgeEffects = false;
+    };
+    std::vector<GroupShape> groupShapes;
     if (m_clearWindows.contains(w) && !w->isFullScreen()) {
         // The title bar paints its own top corners, so the window may report square ones there;
         // client-side decorated apps report none. The glass follows the window's rounding.
@@ -870,22 +988,21 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
             w->frameGeometry().height() * data.yScale(),
         };
         const RectF nativeBox = transformedRect.scaled(scale).rounded().translated(-scaledBackgroundRect.topLeft());
-        box = QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5);
-        radius = cornerRadius.scaled(scale).rounded().toVector();
-        edgeEffects = glass.material;
+        groupShapes.push_back({QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5),
+                               cornerRadius.scaled(scale).rounded().toVector(),
+                               glass.material});
     } else {
-        const ShapeInfo info = shapeOf(w, shape);
-        const RectF nativeBox = info.box.scaled(scale).translated(-scaledBackgroundRect.topLeft());
-        box = QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5);
-        const float r = std::round(info.radius * scale);
-        radius = QVector4D(r, r, r, r);
-        edgeEffects = glass.material && info.simple;
+        const std::vector<ShapeInfo> infos = pieces.empty() ? std::vector<ShapeInfo>{shapeOf(w, shape)} : pieces;
+        for (const ShapeInfo &info : infos) {
+            const RectF nativeBox = info.box.scaled(scale).translated(-scaledBackgroundRect.topLeft());
+            const float r = std::round(info.radius * scale);
+            groupShapes.push_back({QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5),
+                                   QVector4D(r, r, r, r),
+                                   glass.material && info.simple});
+        }
     }
 
     const bool full = effectiveLevel() == Level::Full;
-    const float shortSide = 2.0f * std::min(box.z(), box.w());
-    const float edgeWidth = edgeEffects && full ? std::clamp(shortSide * 0.30f, 8.0f * scale, 24.0f * scale) : 0.0f;
-
     {
         ShaderManager::instance()->pushShader(m_glassPass.shader.get());
 
@@ -900,12 +1017,7 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         m_glassPass.shader->setUniform(m_glassPass.colorMatrixLocation, m_colorMatrix);
         m_glassPass.shader->setUniform(m_glassPass.halfpixelLocation, halfpixel);
         m_glassPass.shader->setUniform(m_glassPass.offsetLocation, float(m_offset));
-        m_glassPass.shader->setUniform(m_glassPass.boxLocation, box);
-        m_glassPass.shader->setUniform(m_glassPass.radiusLocation, radius);
         m_glassPass.shader->setUniform(m_glassPass.opacityLocation, opacity * opacity);
-        m_glassPass.shader->setUniform(m_glassPass.edgeWidthLocation, edgeWidth);
-        m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? 0.65f : 0.0f);
-        m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? 0.20f : 0.0f);
         m_glassPass.shader->setUniform(m_glassPass.grainLocation, m_grain);
         m_glassPass.shader->setUniform(m_glassPass.texSizeLocation, QVector2D(scaledBackgroundRect.width(), scaledBackgroundRect.height()));
 
@@ -913,7 +1025,23 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
 
         glEnable(GL_BLEND);
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-        vbo->draw(GL_TRIANGLES, 6, vertexCount);
+        int first = 6;
+        for (size_t g = 0; g < groups.size() && g < groupShapes.size(); ++g) {
+            const GroupShape &groupShape = groupShapes[g];
+            const int count = groups[g].size() * 6;
+            if (count == 0) {
+                continue;
+            }
+            const float shortSide = 2.0f * std::min(groupShape.box.z(), groupShape.box.w());
+            const float edgeWidth = groupShape.edgeEffects && full ? std::clamp(shortSide * 0.30f, 8.0f * scale, 24.0f * scale) : 0.0f;
+            m_glassPass.shader->setUniform(m_glassPass.boxLocation, groupShape.box);
+            m_glassPass.shader->setUniform(m_glassPass.radiusLocation, groupShape.radius);
+            m_glassPass.shader->setUniform(m_glassPass.edgeWidthLocation, edgeWidth);
+            m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? 0.65f : 0.0f);
+            m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? 0.20f : 0.0f);
+            vbo->draw(GL_TRIANGLES, first, count);
+            first += count;
+        }
         glDisable(GL_BLEND);
 
         ShaderManager::instance()->popShader();
@@ -921,14 +1049,21 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
 
     vbo->unbindArrays();
 
-    if (edgeEffects && m_rimStrength > 0) {
-        s_rimJob.draw = true;
-        s_rimJob.shape = effectiveShape;
-        s_rimJob.scaledBackgroundRect = scaledBackgroundRect;
-        s_rimJob.box = box;
-        s_rimJob.radius = radius;
-        s_rimJob.scale = scale;
-        s_rimJob.opacity = opacity;
+    if (m_rimStrength > 0) {
+        for (size_t g = 0; g < groups.size() && g < groupShapes.size(); ++g) {
+            if (!groupShapes[g].edgeEffects || groups[g].isEmpty()) {
+                continue;
+            }
+            RimJob job;
+            job.draw = true;
+            job.shape = groups[g];
+            job.scaledBackgroundRect = scaledBackgroundRect;
+            job.box = groupShapes[g].box;
+            job.radius = groupShapes[g].radius;
+            job.scale = scale;
+            job.opacity = opacity;
+            s_rimJobs.push_back(std::move(job));
+        }
     }
 }
 
@@ -936,41 +1071,41 @@ void GlassEffect::drawRim(const RenderViewport &viewport, EffectWindow *w, const
 {
     Q_UNUSED(w)
     Q_UNUSED(data)
-    const RimJob &job = s_rimJob;
-
-    GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
-    vbo->reset();
-    vbo->setAttribLayout(std::span(GLVertexBuffer::GLVertex2DLayout), sizeof(GLVertex2D));
-    const int vertexCount = job.shape.size() * 6;
-    if (auto result = vbo->map<GLVertex2D>(vertexCount)) {
-        auto map = *result;
-        size_t index = 0;
-        for (const RectF &rect : job.shape) {
-            appendQuad(map, index, rect, job.scaledBackgroundRect.width(), job.scaledBackgroundRect.height());
+    for (const RimJob &job : s_rimJobs) {
+        GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
+        vbo->reset();
+        vbo->setAttribLayout(std::span(GLVertexBuffer::GLVertex2DLayout), sizeof(GLVertex2D));
+        const int vertexCount = job.shape.size() * 6;
+        if (auto result = vbo->map<GLVertex2D>(vertexCount)) {
+            auto map = *result;
+            size_t index = 0;
+            for (const RectF &rect : job.shape) {
+                appendQuad(map, index, rect, job.scaledBackgroundRect.width(), job.scaledBackgroundRect.height());
+            }
+            vbo->unmap();
+        } else {
+            return;
         }
-        vbo->unmap();
-    } else {
-        return;
+        vbo->bindArrays();
+
+        ShaderManager::instance()->pushShader(m_rimPass.shader.get());
+        QMatrix4x4 projection = viewport.projectionMatrix();
+        projection.translate(job.scaledBackgroundRect.x(), job.scaledBackgroundRect.y());
+        m_rimPass.shader->setUniform(m_rimPass.mvpMatrixLocation, projection);
+        m_rimPass.shader->setUniform(m_rimPass.boxLocation, job.box);
+        m_rimPass.shader->setUniform(m_rimPass.radiusLocation, job.radius);
+        m_rimPass.shader->setUniform(m_rimPass.opacityLocation, job.opacity);
+        m_rimPass.shader->setUniform(m_rimPass.rimLocation, m_rimStrength);
+        m_rimPass.shader->setUniform(m_rimPass.scaleLocation, job.scale);
+
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        vbo->draw(GL_TRIANGLES, 0, vertexCount);
+        glDisable(GL_BLEND);
+
+        ShaderManager::instance()->popShader();
+        vbo->unbindArrays();
     }
-    vbo->bindArrays();
-
-    ShaderManager::instance()->pushShader(m_rimPass.shader.get());
-    QMatrix4x4 projection = viewport.projectionMatrix();
-    projection.translate(job.scaledBackgroundRect.x(), job.scaledBackgroundRect.y());
-    m_rimPass.shader->setUniform(m_rimPass.mvpMatrixLocation, projection);
-    m_rimPass.shader->setUniform(m_rimPass.boxLocation, job.box);
-    m_rimPass.shader->setUniform(m_rimPass.radiusLocation, job.radius);
-    m_rimPass.shader->setUniform(m_rimPass.opacityLocation, job.opacity);
-    m_rimPass.shader->setUniform(m_rimPass.rimLocation, m_rimStrength);
-    m_rimPass.shader->setUniform(m_rimPass.scaleLocation, job.scale);
-
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-    vbo->draw(GL_TRIANGLES, 0, vertexCount);
-    glDisable(GL_BLEND);
-
-    ShaderManager::instance()->popShader();
-    vbo->unbindArrays();
 }
 
 void GlassEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePaintData &data)

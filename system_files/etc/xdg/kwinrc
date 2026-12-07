@@ -24,6 +24,9 @@ slideEnabled=true
 sheetEnabled=true
 windowapertureEnabled=true
 eyeonscreenEnabled=false
+# Windows wobble a little while they're dragged, and turn see-through while moving.
+wobblywindowsEnabled=true
+translucencyEnabled=true
 # No bouncing cursor while an app starts; its dock icon bounces instead.
 startupfeedbackEnabled=false
 

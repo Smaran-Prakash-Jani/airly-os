@@ -82,6 +82,11 @@ grep -q '^WatermarkVerticalAlignment=' "$theme/vanguard.plymouth" ||
 cat "$theme/vanguard.plymouth"
 plymouth-set-default-theme vanguard
 
+# Icons: Papirus app icons on Vanguard squircle tiles (hand-made ones in system_files win).
+python3 /ctx/icons.py /usr/share/icons/Papirus /usr/share/icons/Vanguard
+gtk-update-icon-cache -qf /usr/share/icons/Vanguard || true
+gtk-update-icon-cache -qf /usr/share/icons/Vanguard-Dark || true
+
 ### Signed updates #############################################################
 # Updates are only accepted when they carry our cosign signature.
 install -Dm0644 /ctx/cosign.pub /etc/pki/containers/vanguard-os.pub

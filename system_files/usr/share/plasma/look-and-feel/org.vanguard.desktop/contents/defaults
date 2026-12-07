@@ -5,7 +5,7 @@ widgetStyle=Breeze
 ColorScheme=VanguardDark
 
 [kdeglobals][Icons]
-Theme=Papirus-Dark
+Theme=Vanguard-Dark
 
 [plasmarc][Theme]
 name=vanguard
@@ -14,8 +14,8 @@ name=vanguard
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.vanguard.decoration
+theme=
 
 [ksplashrc][KSplash]
 Engine=none

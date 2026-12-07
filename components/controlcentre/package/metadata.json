@@ -6,7 +6,7 @@
             }
         ],
         "Category": "System Information",
-        "Description": "Wi-Fi, Bluetooth, Focus, Dark Mode, display brightness, sound and what is playing, in one panel.",
+        "Description": "Wi-Fi, Bluetooth, Dark Mode, Focus, Night Shift, Screenshot, display brightness, sound, what is playing, and Mission Control, Launchpad, Lock Screen and System Settings, in one panel of glass tiles.",
         "Icon": "vanguard-control-centre-symbolic",
         "Id": "org.vanguard.controlcentre",
         "License": "GPL-3.0-or-later",

@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Vanguard OS
+
+// A round Control Centre button, like macOS Tahoe's: an icon on glass. A switch fills when on;
+// an action just runs. Its name shows on hover.
+
+import QtQuick
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.core as PlasmaCore
+
+GlassTile {
+    id: button
+
+    property string iconName
+    property string title
+    property bool checkable: false
+    property bool checked: false
+    property bool available: true
+
+    signal clicked()
+
+    lit: checkable && checked && available
+    opacity: available ? 1 : 0.45
+    scale: tap.pressed ? 0.94 : 1
+    Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
+
+    activeFocusOnTab: available
+    Accessible.role: checkable ? Accessible.CheckBox : Accessible.Button
+    Accessible.name: title
+    Accessible.checkable: checkable
+    Accessible.checked: checked
+    Accessible.onPressAction: if (available) button.clicked()
+    Keys.onSpacePressed: if (available) button.clicked()
+    Keys.onReturnPressed: if (available) button.clicked()
+
+    Kirigami.Icon {
+        anchors.centerIn: parent
+        width: Math.round(parent.width * 0.38)
+        height: width
+        source: button.iconName
+        isMask: true
+        color: button.ink
+    }
+    TapHandler {
+        id: tap
+        enabled: button.available
+        onTapped: button.clicked()
+    }
+    PlasmaCore.ToolTipArea {
+        anchors.fill: parent
+        mainText: button.title
+    }
+}

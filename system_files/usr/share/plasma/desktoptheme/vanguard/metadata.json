@@ -3,15 +3,12 @@
         "Authors": [
             {
                 "Name": "Vanguard OS"
-            },
-            {
-                "Name": "KDE Visual Design Group"
             }
         ],
-        "Description": "Breeze with see-through panels, popups and tooltips, made for Vanguard Glass.",
+        "Description": "Glass menus, popups, tooltips and menu bar for Vanguard Glass. Anything it does not draw comes from Breeze.",
         "EnabledByDefault": true,
         "Id": "vanguard",
-        "License": "LGPL-2.0-or-later",
+        "License": "GPL-3.0-or-later",
         "Name": "Vanguard",
         "Version": "0.1",
         "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"

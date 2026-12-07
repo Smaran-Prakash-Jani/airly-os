@@ -100,6 +100,7 @@ Containerfile               Fedora 45 KDE (ublue kinoite-main) + our files and s
 build_files/build.sh        packages, branding, signature policy, services, NVIDIA, boot splash
 system_files/               files copied into the image: Plasma look and layout, colours, fonts, wallpapers
 components/glass/           Vanguard Glass, the glass effect (a KWin effect in C++ and GLSL)
+components/corners/         rounded screen corners, like a MacBook's display (a KWin effect)
 components/decoration/      window frames with traffic-light buttons (a KWin decoration in C++)
 components/dock/            the dock and Launchpad (C++ and QML)
 components/menubar/         the Vanguard menu and front app name in the menu bar (QML)

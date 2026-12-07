@@ -6,16 +6,14 @@
 ARG FEDORA_VERSION=45
 
 # Vanguard's own parts, compiled against the exact KDE versions in the base image.
-# A KWin plugin built for another KWin version can crash the session, so the versions are pinned.
+# A plugin built for another KWin or Qt version can fail to load, so install-build-deps.sh pins them.
 FROM ghcr.io/ublue-os/kinoite-main:${FEDORA_VERSION} AS components
 COPY components /src
 RUN --mount=type=cache,dst=/var/cache/libdnf5 \
     set -eux; \
-    kwin="$(rpm -q --queryformat='%{VERSION}-%{RELEASE}' --whatprovides 'libkwin.so.6()(64bit)')"; \
-    dnf5 -y install --setopt=install_weak_deps=0 "kwin-devel-${kwin}" \
-        $(cat /src/glass/build-deps.txt /src/appearance/build-deps.txt | grep -v '^kwin-devel$' | sort -u); \
-    test "$(rpm -q --queryformat='%{VERSION}-%{RELEASE}' --whatprovides 'libkwin.so.6()(64bit)')" = "${kwin}"; \
-    for part in glass appearance; do \
+    parts="glass appearance decoration dock menubar"; \
+    /src/install-build-deps.sh ${parts}; \
+    for part in ${parts}; do \
         cmake -S "/src/${part}" -B "/build/${part}" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr; \
         cmake --build "/build/${part}"; \
         DESTDIR=/out cmake --install "/build/${part}"; \

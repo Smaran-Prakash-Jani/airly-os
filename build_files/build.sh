@@ -98,6 +98,8 @@ chmod 0644 "$policy"
 ### Services ###################################################################
 # No usage counting.
 systemctl disable rpm-ostree-countme.timer || true
+# The Vanguard dock starts with every Plasma session.
+systemctl --global enable vanguard-dock.service
 
 ### NVIDIA #####################################################################
 if [[ "${VARIANT}" == "nvidia" ]]; then

@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vanguard OS"
+            }
+        ],
+        "Category": "Application Launchers",
+        "Description": "The left side of the menu bar: the Vanguard menu and the name of the app in front.",
+        "Icon": "vanguard-os",
+        "Id": "org.vanguard.menubar",
+        "License": "GPL-3.0-or-later",
+        "Name": "Vanguard Menu",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

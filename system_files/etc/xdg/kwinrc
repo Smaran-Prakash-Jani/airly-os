@@ -3,3 +3,16 @@
 blurEnabled=false
 contrastEnabled=false
 vanguard_glassEnabled=true
+
+# Vanguard window frames: traffic lights on the left (close, minimise, maximise), no side borders.
+[org.kde.kdecoration2]
+library=org.vanguard.decoration
+theme=
+ButtonsOnLeft=XIA
+ButtonsOnRight=
+BorderSize=None
+BorderSizeAuto=false
+
+# Tapping Meta opens search, like Command-Space on a Mac.
+[ModifierOnlyShortcuts]
+Meta=org.kde.krunner,/App,,toggleDisplay

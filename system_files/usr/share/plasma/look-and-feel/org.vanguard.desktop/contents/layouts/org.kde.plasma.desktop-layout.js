@@ -16,9 +16,7 @@ bar.height = 2 * Math.floor((gridUnit * 1.6) / 2);
 bar.floating = false;
 bar.hiding = "none";
 
-const menu = bar.addWidget("org.vanguard.menubar");
-menu.currentConfigGroup = ["Shortcuts"];
-menu.writeConfig("global", "Alt+F1");
+bar.addWidget("org.vanguard.menubar");
 
 bar.addWidget("org.kde.plasma.appmenu");
 bar.addWidget("org.kde.plasma.panelspacer");
@@ -27,6 +25,8 @@ bar.addWidget("org.kde.plasma.panelspacer");
 const tray = bar.addWidget("org.kde.plasma.systemtray");
 tray.currentConfigGroup = ["General"];
 tray.writeConfig("hiddenItems", "org.kde.plasma.volume,org.kde.plasma.brightness,org.kde.plasma.bluetooth,org.kde.plasma.devicenotifier");
+// Search, like Spotlight; Plasma gives it the Meta key (see components/search).
+bar.addWidget("org.vanguard.search");
 bar.addWidget("org.vanguard.controlcentre");
 
 const clock = bar.addWidget("org.kde.plasma.digitalclock");

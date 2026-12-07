@@ -5,7 +5,7 @@
                 "Name": "Vanguard OS"
             }
         ],
-        "Category": "Application Launchers",
+        "Category": "Windows and Tasks",
         "Description": "The left side of the menu bar: the Vanguard menu and the name of the app in front.",
         "Icon": "vanguard-os",
         "Id": "org.vanguard.menubar",
@@ -15,8 +15,5 @@
         "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
     },
     "KPackageStructure": "Plasma/Applet",
-    "X-Plasma-API-Minimum-Version": "6.0",
-    "X-Plasma-Provides": [
-        "org.kde.plasma.launchermenu"
-    ]
+    "X-Plasma-API-Minimum-Version": "6.0"
 }

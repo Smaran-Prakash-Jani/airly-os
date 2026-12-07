@@ -1,0 +1,22 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vanguard OS"
+            }
+        ],
+        "Category": "Application Launchers",
+        "Description": "The magnifier in the menu bar: opens search, like Spotlight. Tapping Meta opens it too.",
+        "Icon": "vanguard-search-symbolic",
+        "Id": "org.vanguard.search",
+        "License": "GPL-3.0-or-later",
+        "Name": "Search",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu"
+    ]
+}

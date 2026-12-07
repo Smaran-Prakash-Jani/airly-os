@@ -296,7 +296,6 @@ KCM.SimpleKCM {
 
         RowLayout {
             Kirigami.FormData.label: i18nc("@label", "Dock size:")
-            visible: kcm.dockPosition !== ""
             spacing: Kirigami.Units.largeSpacing
 
             QQC2.RadioButton {
@@ -317,7 +316,6 @@ KCM.SimpleKCM {
         }
         RowLayout {
             Kirigami.FormData.label: i18nc("@label", "Dock position:")
-            visible: kcm.dockPosition !== ""
             spacing: Kirigami.Units.largeSpacing
 
             QQC2.RadioButton {
@@ -336,10 +334,16 @@ KCM.SimpleKCM {
                 onToggled: kcm.dockPosition = "right"
             }
         }
-        QQC2.Label {
+        QQC2.CheckBox {
             Kirigami.FormData.label: i18nc("@label", "Dock:")
-            visible: kcm.dockPosition === ""
-            text: i18nc("@info", "No dock on this desktop.")
+            text: i18nc("@option:check", "Magnify icons under the pointer")
+            checked: kcm.dockMagnification
+            onToggled: kcm.dockMagnification = checked
+        }
+        QQC2.CheckBox {
+            text: i18nc("@option:check", "Hide the dock until the pointer reaches it")
+            checked: kcm.dockAutoHide
+            onToggled: kcm.dockAutoHide = checked
         }
     }
 }

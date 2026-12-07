@@ -28,24 +28,17 @@ const QString s_darkLook = QStringLiteral("org.vanguard.desktop");
 const QString s_glassEffect = QStringLiteral("vanguard_glass");
 const QString s_properties = QStringLiteral("org.freedesktop.DBus.Properties");
 
-// Dock thickness in logical pixels for Small, Medium and Large.
-constexpr int s_dockSizes[] = {48, 56, 72};
-
-// Finds the dock: the panel that holds the icon task manager.
-const QString s_findDock = QStringLiteral(
-    "function vanguardDock() {"
-    "  var all = panels();"
-    "  for (var i = 0; i < all.length; ++i) {"
-    "    if (all[i].widgets('org.kde.plasma.icontasks').length > 0) return all[i];"
-    "  }"
-    "  return null;"
-    "}");
+// Dock icon sizes in logical pixels for Small, Medium and Large, and the size each grows to
+// under the pointer. The dock reads these from vanguarddockrc and follows every change.
+constexpr int s_dockSizes[] = {44, 56, 72};
+constexpr int s_dockMagnified[] = {72, 88, 112};
 }
 
 VanguardAppearance::VanguardAppearance(QObject *parent, const KPluginMetaData &data)
     : KQuickConfigModule(parent, data)
     , m_globals(KSharedConfig::openConfig(QStringLiteral("kdeglobals")))
     , m_kwin(KSharedConfig::openConfig(QStringLiteral("kwinrc")))
+    , m_dock(KSharedConfig::openConfig(QStringLiteral("vanguarddockrc")))
 {
     // Like the rest of Vanguard: changes apply as soon as they are made.
     setButtons(NoAdditionalButton);
@@ -276,63 +269,82 @@ QString VanguardAppearance::dockPosition() const
     return m_dockPosition;
 }
 
-void VanguardAppearance::evaluateShellScript(const QString &script, std::function<void(const QString &)> done)
+bool VanguardAppearance::dockMagnification() const
 {
-    QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.plasmashell"), QStringLiteral("/PlasmaShell"),
-                                                          QStringLiteral("org.kde.PlasmaShell"), QStringLiteral("evaluateScript"));
-    message << script;
-    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [done](QDBusPendingCallWatcher *self) {
-        QDBusPendingReply<QString> reply = *self;
-        self->deleteLater();
-        if (done) {
-            done(reply.isError() ? QString() : reply.value());
-        }
-    });
+    return m_dockMagnification;
+}
+
+bool VanguardAppearance::dockAutoHide() const
+{
+    return m_dockAutoHide;
 }
 
 void VanguardAppearance::readDock()
 {
-    evaluateShellScript(s_findDock + QStringLiteral("var d = vanguardDock(); if (d) print(d.location + ' ' + d.height);"),
-                        [this](const QString &output) {
-                            const QStringList parts = output.trimmed().split(QLatin1Char(' '));
-                            if (parts.size() != 2) {
-                                m_dockPosition.clear();
-                                m_dockSize = -1;
-                            } else {
-                                m_dockPosition = parts.at(0);
-                                const int height = parts.at(1).toInt();
-                                int nearest = 0;
-                                for (int i = 1; i < 3; ++i) {
-                                    if (std::abs(s_dockSizes[i] - height) < std::abs(s_dockSizes[nearest] - height)) {
-                                        nearest = i;
-                                    }
-                                }
-                                m_dockSize = nearest;
-                            }
-                            Q_EMIT dockChanged();
-                        });
+    m_dock->reparseConfiguration();
+    const KConfigGroup general = m_dock->group(QStringLiteral("General"));
+
+    const int iconSize = general.readEntry("IconSize", s_dockSizes[1]);
+    m_dockSize = 0;
+    for (int i = 1; i < 3; ++i) {
+        if (std::abs(s_dockSizes[i] - iconSize) < std::abs(s_dockSizes[m_dockSize] - iconSize)) {
+            m_dockSize = i;
+        }
+    }
+    static const QStringList positions = {QStringLiteral("bottom"), QStringLiteral("left"), QStringLiteral("right")};
+    const QString position = general.readEntry("Position", positions.first());
+    m_dockPosition = positions.contains(position) ? position : positions.first();
+    m_dockMagnification = general.readEntry("Magnification", true);
+    m_dockAutoHide = general.readEntry("AutoHide", false);
+    Q_EMIT dockChanged();
+}
+
+void VanguardAppearance::writeDock(const char *key, const QVariant &value)
+{
+    // Notify: the running dock watches this file and changes at once.
+    KConfigGroup general = m_dock->group(QStringLiteral("General"));
+    general.writeEntry(key, value, KConfig::Notify);
+    m_dock->sync();
+    Q_EMIT dockChanged();
 }
 
 void VanguardAppearance::setDockSize(int size)
 {
-    if (size == m_dockSize || size < 0 || size > 2 || m_dockPosition.isEmpty()) {
+    if (size == m_dockSize || size < 0 || size > 2) {
         return;
     }
     m_dockSize = size;
-    evaluateShellScript(s_findDock + QStringLiteral("var d = vanguardDock(); if (d) d.height = %1;").arg(s_dockSizes[size]));
-    Q_EMIT dockChanged();
+    KConfigGroup general = m_dock->group(QStringLiteral("General"));
+    general.writeEntry("MagnifiedSize", s_dockMagnified[size], KConfig::Notify);
+    writeDock("IconSize", s_dockSizes[size]);
 }
 
 void VanguardAppearance::setDockPosition(const QString &position)
 {
     static const QStringList allowed = {QStringLiteral("bottom"), QStringLiteral("left"), QStringLiteral("right")};
-    if (position == m_dockPosition || !allowed.contains(position) || m_dockPosition.isEmpty()) {
+    if (position == m_dockPosition || !allowed.contains(position)) {
         return;
     }
     m_dockPosition = position;
-    evaluateShellScript(s_findDock + QStringLiteral("var d = vanguardDock(); if (d) d.location = '%1';").arg(position));
-    Q_EMIT dockChanged();
+    writeDock("Position", position);
+}
+
+void VanguardAppearance::setDockMagnification(bool on)
+{
+    if (on == m_dockMagnification) {
+        return;
+    }
+    m_dockMagnification = on;
+    writeDock("Magnification", on);
+}
+
+void VanguardAppearance::setDockAutoHide(bool on)
+{
+    if (on == m_dockAutoHide) {
+        return;
+    }
+    m_dockAutoHide = on;
+    writeDock("AutoHide", on);
 }
 
 #include "appearance.moc"

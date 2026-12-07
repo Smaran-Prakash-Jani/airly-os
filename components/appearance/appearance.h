@@ -14,7 +14,6 @@
 #include <QColor>
 #include <QStringList>
 
-#include <functional>
 
 class VanguardAppearance : public KQuickConfigModule
 {
@@ -31,10 +30,14 @@ class VanguardAppearance : public KQuickConfigModule
     /// "power-saver", "balanced" or "performance"; empty when the power service isn't running.
     Q_PROPERTY(QString powerProfile READ powerProfile WRITE setPowerProfile NOTIFY powerProfileChanged)
     Q_PROPERTY(QStringList powerProfiles READ powerProfiles NOTIFY powerProfileChanged)
-    /// 0 small, 1 medium, 2 large; -1 while unknown
+    /// 0 small, 1 medium, 2 large
     Q_PROPERTY(int dockSize READ dockSize WRITE setDockSize NOTIFY dockChanged)
-    /// "bottom", "left" or "right"; empty when there is no dock
+    /// "bottom", "left" or "right"
     Q_PROPERTY(QString dockPosition READ dockPosition WRITE setDockPosition NOTIFY dockChanged)
+    /// Icons grow under the pointer.
+    Q_PROPERTY(bool dockMagnification READ dockMagnification WRITE setDockMagnification NOTIFY dockChanged)
+    /// The dock hides until the pointer reaches its screen edge.
+    Q_PROPERTY(bool dockAutoHide READ dockAutoHide WRITE setDockAutoHide NOTIFY dockChanged)
 
 public:
     VanguardAppearance(QObject *parent, const KPluginMetaData &data);
@@ -61,6 +64,10 @@ public:
     void setDockSize(int size);
     QString dockPosition() const;
     void setDockPosition(const QString &position);
+    bool dockMagnification() const;
+    void setDockMagnification(bool on);
+    bool dockAutoHide() const;
+    void setDockAutoHide(bool on);
 
 public Q_SLOTS:
     void load() override;
@@ -76,11 +83,12 @@ Q_SIGNALS:
 private:
     void readPower();
     void readDock();
-    void evaluateShellScript(const QString &script, std::function<void(const QString &)> done = {});
+    void writeDock(const char *key, const QVariant &value);
     void callKWinEffects(const QString &method);
 
     KSharedConfigPtr m_globals;
     KSharedConfigPtr m_kwin;
+    KSharedConfigPtr m_dock;
 
     int m_theme = 1;
     QColor m_accent;
@@ -90,6 +98,8 @@ private:
     QString m_powerPath;
     QString m_powerProfile;
     QStringList m_powerProfiles;
-    int m_dockSize = -1;
-    QString m_dockPosition;
+    int m_dockSize = 1;
+    QString m_dockPosition = QStringLiteral("bottom");
+    bool m_dockMagnification = true;
+    bool m_dockAutoHide = false;
 };

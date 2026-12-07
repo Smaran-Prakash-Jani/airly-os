@@ -3,7 +3,7 @@
 
 // Left side of the Vanguard menu bar: the Vanguard menu (about, settings, store, force quit,
 // sleep, restart, shut down, lock, log out) and the bold name of the app in front, which opens
-// that app's own menu (hide, quit).
+// that app's own menu (hide, full screen, quit).
 
 pragma ComponentBehavior: Bound
 
@@ -28,6 +28,7 @@ PlasmoidItem {
     // active index can be stale while the shell starts, and reading through it crashes.
     property string frontApp: ""
     property int frontRow: -1
+    property bool frontFullScreen: false
 
     preferredRepresentation: compactRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
@@ -61,19 +62,23 @@ PlasmoidItem {
             required property var model
             readonly property bool active: model.IsActive === true
             readonly property string name: model.AppName || ""
+            readonly property bool fullScreen: model.IsFullScreen === true
 
             function claim() {
                 if (active) {
                     root.frontRow = index
                     root.frontApp = name
+                    root.frontFullScreen = fullScreen
                 } else if (root.frontRow === index) {
                     root.frontRow = -1
                     root.frontApp = ""
+                    root.frontFullScreen = false
                 }
             }
             onActiveChanged: claim()
             onIndexChanged: if (active) claim()
             onNameChanged: if (active) claim()
+            onFullScreenChanged: if (active) claim()
             Component.onCompleted: if (active) claim()
             Component.onDestruction: if (root.frontRow === index) { root.frontRow = -1; root.frontApp = "" }
         }
@@ -112,6 +117,13 @@ PlasmoidItem {
             text: i18nc("@action:inmenu %1 is an app name", "Hide %1", root.frontApp)
             enabled: root.frontRow >= 0
             onClicked: tasks.requestToggleMinimized(tasks.makeModelIndex(root.frontRow))
+        }
+        PlasmaExtras.MenuItem {
+            text: root.frontFullScreen ? i18nc("@action:inmenu", "Exit Full Screen") : i18nc("@action:inmenu", "Enter Full Screen")
+            icon: root.frontFullScreen ? "view-restore" : "view-fullscreen"
+            enabled: root.frontRow >= 0
+            // The same as Ctrl+Meta+F and the green button (KWin script vanguard-fullscreen).
+            onClicked: root.run("busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s 'Vanguard Full Screen'")
         }
         PlasmaExtras.MenuItem {
             text: i18nc("@action:inmenu %1 is an app name", "Quit %1", root.frontApp)

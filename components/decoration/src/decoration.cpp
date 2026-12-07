@@ -143,6 +143,11 @@ bool Decoration::buttonsHovered() const
     return m_buttonsHovered;
 }
 
+bool Decoration::altHeld() const
+{
+    return m_altHeld;
+}
+
 void Decoration::updateLayout()
 {
     const qreal top = titled() ? titleBarHeight() : 0;
@@ -220,11 +225,22 @@ void Decoration::hoverMoveEvent(QHoverEvent *event)
     KDecoration3::Decoration::hoverMoveEvent(event);
     const QPointF pos = event->position();
     setButtonsHovered((m_left && m_left->geometry().contains(pos)) || (m_right && m_right->geometry().contains(pos)));
+    const bool alt = event->modifiers() & Qt::AltModifier;
+    if (alt != m_altHeld) {
+        m_altHeld = alt; // the green button shows a plus: Alt-click fills instead of full screen
+        if (m_left) {
+            update(m_left->geometry());
+        }
+        if (m_right) {
+            update(m_right->geometry());
+        }
+    }
 }
 
 void Decoration::hoverLeaveEvent(QHoverEvent *event)
 {
     KDecoration3::Decoration::hoverLeaveEvent(event);
+    m_altHeld = false;
     setButtonsHovered(false);
 }
 

@@ -9,9 +9,23 @@ vanguard-osdEnabled=true
 vanguard-placementEnabled=true
 # Alt+Q quits the app in front, like Command-Q.
 vanguard-quitEnabled=true
-# Minimising pours the window into its dock icon, like the Genie effect on a Mac.
+# Full screen like a Mac: a Space of its own per full-screen window, menu bar at the top edge.
+vanguard-fullscreenEnabled=true
+# Minimising pours the window into the dock, like the Genie effect on a Mac.
 magiclampEnabled=true
 squashEnabled=false
+# Mac animations: windows zoom open and closed, windows grow into full screen and Fill, Spaces
+# slide, dialogs drop from their window like sheets, Show Desktop pushes windows to the edges.
+scaleEnabled=true
+fadeEnabled=false
+maximizeEnabled=true
+fullscreenEnabled=true
+slideEnabled=true
+sheetEnabled=true
+windowapertureEnabled=true
+eyeonscreenEnabled=false
+# No bouncing cursor while an app starts; its dock icon bounces instead.
+startupfeedbackEnabled=false
 
 # Vanguard window frames: traffic lights on the left (close, minimise, maximise), no side borders.
 [org.kde.kdecoration2]
@@ -32,3 +46,11 @@ BorderActivate=9
 [TabBox]
 LayoutName=big_icons
 ApplicationsMode=1
+
+# Spaces in one row, so moving between them (and into a full-screen Space) slides sideways.
+[Desktops]
+Rows=1
+
+# Double-clicking a title bar fills the screen between the menu bar and the dock, like a Mac.
+[Windows]
+TitlebarDoubleClickCommand=Maximize

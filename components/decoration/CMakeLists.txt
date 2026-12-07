@@ -12,7 +12,7 @@ include(KDEInstallDirs)
 include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui DBus)
 find_package(KF6 6.0 REQUIRED COMPONENTS CoreAddons)
 find_package(KDecoration3 REQUIRED)
 
@@ -23,6 +23,6 @@ add_library(vanguarddecoration MODULE
     src/shadow.cpp
 )
 set_target_properties(vanguarddecoration PROPERTIES OUTPUT_NAME org.vanguard.decoration)
-target_link_libraries(vanguarddecoration PRIVATE Qt6::Gui KF6::CoreAddons KDecoration3::KDecoration)
+target_link_libraries(vanguarddecoration PRIVATE Qt6::Gui Qt6::DBus KF6::CoreAddons KDecoration3::KDecoration)
 
 install(TARGETS vanguarddecoration DESTINATION ${KDE_INSTALL_PLUGINDIR}/org.kde.kdecoration3)

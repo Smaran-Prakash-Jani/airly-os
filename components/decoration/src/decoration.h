@@ -32,6 +32,8 @@ public:
 
     /// True while the pointer is over the buttons; all three then show their symbols, as on a Mac.
     bool buttonsHovered() const;
+    /// True while Alt is held over the frame: the green button then fills instead of full screen.
+    bool altHeld() const;
     /// Light or dark, judged from the title bar colour.
     bool isDark() const;
     QColor titleBarColor() const;
@@ -53,5 +55,6 @@ private:
     KDecoration3::DecorationButtonGroup *m_left = nullptr;
     KDecoration3::DecorationButtonGroup *m_right = nullptr;
     bool m_buttonsHovered = false;
+    bool m_altHeld = false;
 };
 }

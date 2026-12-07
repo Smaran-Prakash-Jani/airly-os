@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "vanguard-fullscreen",
+        "Name": "Vanguard Full Screen",
+        "Description": "Full screen like a Mac: each full-screen window gets a Space of its own, and the menu bar comes down when the pointer touches the top edge",
+        "Authors": [{ "Name": "Vanguard OS" }],
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "javascript",
+    "KPackageStructure": "KWin/Script"
+}

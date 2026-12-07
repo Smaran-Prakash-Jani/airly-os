@@ -7,8 +7,13 @@
 #include "metrics.h"
 
 #include <KDecoration3/DecoratedWindow>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPointer>
+#include <QTimer>
 
 namespace Vanguard
 {
@@ -23,6 +28,45 @@ Button::Button(DecorationButtonType type, Decoration *decoration, QObject *paren
     });
     connect(this, &DecorationButton::pressedChanged, this, [this] {
         update();
+    });
+
+    if (type == DecorationButtonType::Maximize) {
+        // Like a Mac, the green button takes the window full screen (KWin script vanguard-fullscreen
+        // gives it a Space of its own); Alt-click fills the screen between the menu bar and the
+        // dock instead, as double-clicking the title bar does. Replaces KDecoration's own
+        // connection, which would maximise.
+        disconnect(this, &DecorationButton::clicked, decoration, &KDecoration3::Decoration::requestToggleMaximization);
+        connect(this, &DecorationButton::clicked, this, &Button::zoom, Qt::QueuedConnection);
+    }
+}
+
+void Button::mouseReleaseEvent(QMouseEvent *event)
+{
+    m_altClick = event->modifiers() & Qt::AltModifier;
+    KDecoration3::DecorationButton::mouseReleaseEvent(event);
+}
+
+void Button::zoom(Qt::MouseButton button)
+{
+    auto *deco = decoration();
+    if (!deco) {
+        return;
+    }
+    if (button != Qt::LeftButton || m_altClick) {
+        // Middle and right click keep KDE's maximise vertically and horizontally.
+        deco->requestToggleMaximization(Qt::MouseButtons(button));
+        return;
+    }
+    // KWin owns full screen; its script's shortcut acts on the active window, which this one is
+    // after the click. Sent on the next turn of the event loop and without waiting for a reply:
+    // the shortcut daemon runs inside KWin itself, and going full screen removes this frame.
+    QTimer::singleShot(0, [] {
+        QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.kde.kglobalaccel"),
+                                                           QStringLiteral("/component/kwin"),
+                                                           QStringLiteral("org.kde.kglobalaccel.Component"),
+                                                           QStringLiteral("invokeShortcut"));
+        call << QStringLiteral("Vanguard Full Screen");
+        QDBusConnection::sessionBus().send(call);
     });
 }
 
@@ -130,20 +174,26 @@ void Button::paintGlyph(QPainter *painter, const QPointF &centre, const QColor &
         break;
     }
     case DecorationButtonType::Maximize: {
-        // Two right triangles on the diagonal. Their square corner points outwards, or towards
-        // the middle once the window is maximised.
-        const bool inward = decoration() && decoration()->window()->isMaximized();
-        const qreal reach = inward ? 0.7 : 3.5; // middle to the square corner
-        const qreal leg = inward ? 4.0 : 5.0;
-        const qreal toward = inward ? 1.0 : -1.0; // legs run away from, or back towards, the middle
+        auto *deco = qobject_cast<Decoration *>(decoration());
+        if (deco && deco->altHeld()) {
+            // With Alt the button fills the screen instead, and shows a plus, as on a Mac.
+            const qreal a = 3.4;
+            painter->setPen(pen);
+            painter->drawLine(centre + QPointF(-a, 0), centre + QPointF(a, 0));
+            painter->drawLine(centre + QPointF(0, -a), centre + QPointF(0, a));
+            break;
+        }
+        // Two right triangles on the diagonal, square corners pointing outwards: full screen.
+        const qreal reach = 3.5; // middle to the square corner
+        const qreal leg = 5.0;
         painter->setPen(Qt::NoPen);
         painter->setBrush(color);
         for (const qreal side : {-1.0, 1.0}) {
             const QPointF corner = centre + QPointF(side * reach, side * reach);
             QPainterPath triangle;
             triangle.moveTo(corner);
-            triangle.lineTo(corner + QPointF(toward * side * leg, 0));
-            triangle.lineTo(corner + QPointF(0, toward * side * leg));
+            triangle.lineTo(corner + QPointF(-side * leg, 0));
+            triangle.lineTo(corner + QPointF(0, -side * leg));
             triangle.closeSubpath();
             painter->drawPath(triangle);
         }

@@ -25,7 +25,14 @@ public:
 
     void paint(QPainter *painter, const QRectF &repaintArea) override;
 
+protected:
+    void mouseReleaseEvent(QMouseEvent *event) override;
+
 private:
     void paintGlyph(QPainter *painter, const QPointF &centre, const QColor &color) const;
+    /// The green button: full screen, or with Alt (and with the other mouse buttons) KDE's maximise.
+    void zoom(Qt::MouseButton button);
+
+    bool m_altClick = false;
 };
 }

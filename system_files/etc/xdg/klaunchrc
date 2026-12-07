@@ -1,0 +1,8 @@
+# No busy cursor while an app starts, like a Mac: the app's icon bounces in the dock instead
+# (the dock follows the same start-up notices, so they stay on).
+[BusyCursorSettings]
+Bouncing=false
+
+[FeedbackStyle]
+BusyCursor=false
+TaskbarButton=true

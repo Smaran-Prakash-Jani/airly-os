@@ -1,0 +1,8 @@
+# Like the Mac's Terminal, Konsole is light in the light look and dark in the dark look.
+[Desktop Entry]
+DefaultProfile=Vanguard-Light.profile
+
+[LightDarkTheme]
+SyncProfileWithSystemTheme=true
+LightThemeProfile=Vanguard Light
+DarkThemeProfile=Vanguard Dark

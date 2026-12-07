@@ -46,6 +46,10 @@
         <entry name="ClearExclude" type="StringList">
             <default>mpv,vlc,haruna,celluloid,totem,showtime,steam,gamescope,wine,lutris,heroic,virtualbox,virt-manager,remmina,krdc,obs,kdenlive,blender,gimp,krita,inkscape,darktable,org.kde.konsole,kitty,alacritty,wezterm,foot,ghostty</default>
         </entry>
+        <!-- Glass behind the menu bar. Off, like macOS Tahoe: the menu bar is see-through. -->
+        <entry name="MenuBarBackground" type="Bool">
+            <default>false</default>
+        </entry>
         <!-- Debug: log the GPU time of the effect per frame to the user journal (kwin_wayland). -->
         <entry name="GpuTiming" type="Bool">
             <default>false</default>

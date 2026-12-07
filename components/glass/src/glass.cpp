@@ -284,6 +284,7 @@ void GlassEffect::reconfigure(ReconfigureFlags flags)
 
     m_clarity = std::clamp(GlassConfig::windowClarity(), 0, 100) / 100.0f;
     m_clearExclude = GlassConfig::clearExclude();
+    m_menuBarBackground = GlassConfig::menuBarBackground();
     readClearColors();
     uploadClearUniforms();
     if (m_valid) {
@@ -346,6 +347,18 @@ GlassEffect::Level GlassEffect::effectiveLevel() const
         return Level::Subtle;
     }
     return m_level;
+}
+
+bool GlassEffect::isMenuBar(const EffectWindow *w)
+{
+    // Plasma's panel along the top edge of its screen: the menu bar.
+    if (!w->isDock() || !w->windowClass().contains(QLatin1String("plasmashell"))) {
+        return false;
+    }
+    const RectF frame = w->frameGeometry();
+    const auto *output = w->screen();
+    return output && frame.height() < 80 && std::abs(frame.top() - output->geometry().top()) < 1
+        && frame.width() >= output->geometry().width() - 1;
 }
 
 bool GlassEffect::isNavigationLayer(const EffectWindow *w)
@@ -694,6 +707,9 @@ bool GlassEffect::shouldDraw(const EffectWindow *w, int mask, const WindowPaintD
         return false;
     }
     if (w->isDesktop()) {
+        return false;
+    }
+    if (!m_menuBarBackground && isMenuBar(w)) {
         return false;
     }
     const bool scaled = !qFuzzyCompare(data.xScale(), 1.0) && !qFuzzyCompare(data.yScale(), 1.0);

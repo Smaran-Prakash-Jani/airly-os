@@ -33,7 +33,7 @@ GlassTile {
         slider.moved(Math.max(from, Math.min(to, newValue)))
     }
 
-    radius: Math.round(height * 0.3)
+    radius: Math.round(height * 0.34)
     activeFocusOnTab: true
     Accessible.role: Accessible.Slider
     Accessible.name: title
@@ -78,7 +78,7 @@ GlassTile {
                     id: line
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
-                    height: 5
+                    height: 4
                     radius: height / 2
                     color: Qt.alpha(Kirigami.Theme.textColor, slider.dark ? 0.22 : 0.16)
                     Rectangle {
@@ -111,8 +111,8 @@ GlassTile {
             }
             Item {
                 id: end
-                implicitWidth: childrenRect.width
-                implicitHeight: childrenRect.height
+                Layout.preferredWidth: childrenRect.width
+                Layout.preferredHeight: childrenRect.height
                 visible: children.length > 0
             }
         }

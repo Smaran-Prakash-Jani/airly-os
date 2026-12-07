@@ -163,6 +163,14 @@ PlasmoidItem {
 
     compactRepresentation: PlasmaComponents.ToolButton {
         id: button
+        // A capsule behind the symbol while its menu is open (and a fainter one on hover), like a Mac's.
+        topInset: 3
+        bottomInset: 3
+        background: Rectangle {
+            radius: height / 2
+            color: Qt.alpha(Kirigami.Theme.textColor, button.checked || button.down ? 0.2 : button.hovered ? 0.1 : 0)
+            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+        }
         display: PlasmaComponents.AbstractButton.IconOnly
         text: root.toolTipMainText
         checkable: true

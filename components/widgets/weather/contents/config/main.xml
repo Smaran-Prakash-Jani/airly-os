@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <!-- The place, as chosen in the settings: its name and where it is. -->
+    <entry name="city" type="String"><default></default></entry>
+    <entry name="latitude" type="Double"><default>0</default></entry>
+    <entry name="longitude" type="Double"><default>0</default></entry>
+    <!-- auto (by the region's measurement system), celsius or fahrenheit. -->
+    <entry name="unit" type="String"><default>auto</default></entry>
+  </group>
+</kcfg>

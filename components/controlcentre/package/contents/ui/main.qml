@@ -1,20 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Vanguard OS
 
-// Control Centre: the menu-bar button with two switches. It opens one panel of glass tiles laid
-// out like macOS Tahoe's: Wi-Fi and what is playing at the top; Bluetooth and Dark Mode; Focus
-// (do not disturb), Night Shift and Screenshot; display brightness; sound; then Mission Control,
-// Launchpad, Lock Screen and System Settings. Every control drives Plasma's own service, so it
-// stays in step with System Settings and the rest of the desktop; the words beside a switch open
-// its page in System Settings.
+// Control Centre, like macOS Tahoe's: the menu-bar button with two switches opens panes of glass
+// that float over the desktop on their own, with no panel around them. The default set and order
+// are Tahoe's: Wi-Fi and what is playing; Bluetooth and KDE Connect (for AirDrop); Focus, Mission
+// Control and Screen Mirroring; Display; Sound; Dark Mode, Calculator, Timer and Screenshot.
+// "Edit Controls" removes controls and adds others (Night Shift, Launchpad, Lock Screen, ...).
+// Panes take a four-column grid in order, each in the first place it fits, as on a Mac.
+// Every control drives Plasma's own service, so it stays in step with System Settings; the words
+// beside a switch open its page in System Settings.
 
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Window
 import org.kde.bluezqt as BluezQt
 import org.kde.kcmutils as KCMUtils
 import org.kde.kirigami as Kirigami
+import org.kde.layershell as LayerShell
 import org.kde.notificationmanager as NotificationManager
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.core as PlasmaCore
@@ -29,7 +33,7 @@ PlasmoidItem {
     id: root
 
     // Wi-Fi and the network in use. NetworkStatus lists active connections as "name: state"
-    // lines; the first name is the one shown. Without a Wi-Fi card the tile shows the network.
+    // lines; the first name is the one shown. Without a Wi-Fi card the pane shows the network.
     readonly property bool wifiAvailable: availableDevices.wirelessDeviceAvailable
     readonly property bool wifiOn: wifiAvailable && enabledConnections.wirelessEnabled && enabledConnections.wirelessHwEnabled
     readonly property string networkName: {
@@ -55,14 +59,129 @@ PlasmoidItem {
     readonly property var player: mpris.currentPlayer
 
     // Night Shift (KDE's Night Light). KWin reports whether it is switched on in the settings
-    // and whether it is tinting the screen now; read each time the panel opens.
+    // and whether it is tinting the screen now; read each time Control Centre opens.
     property bool nightLightEnabled: false
     property bool nightLightRunning: false
     readonly property bool nightShiftOn: nightLightRunning && !NightLightInhibitor.inhibited
 
-    // Runs a command line (through the shell); used for the actions at the bottom.
+    // Open, and whether its controls are being edited. The menu-bar button (for the screen and
+    // the menu bar's height) is kept once it exists.
+    property bool open: false
+    property bool editing: false
+    property Item button: null
+    // When Control Centre last closed because another window took the focus: a click on its
+    // menu-bar button right then (which took the focus) shouldn't open it again.
+    property double closedAt: 0
+    onOpenChanged: {
+        if (open) {
+            now = new Date()
+            readNightLight()
+        } else {
+            editing = false
+        }
+    }
+
+    // Every control there is. `size`: pill (two cells wide), circle (one cell), square (two by
+    // two) or slider (the full width). `section` groups them in Edit Controls.
+    readonly property var catalogue: ({
+        "wifi": { size: "pill", section: i18nc("@title", "Connectivity"), title: root.wifiAvailable ? i18nc("@title", "Wi-Fi") : i18nc("@title", "Network"), icon: "network-wireless-symbolic" },
+        "bluetooth": { size: "circle", section: i18nc("@title", "Connectivity"), title: i18nc("@title", "Bluetooth"), icon: "bluetooth-symbolic" },
+        "kdeconnect": { size: "circle", section: i18nc("@title", "Connectivity"), title: i18nc("@title", "KDE Connect"), icon: "kdeconnect-symbolic" },
+        "nowplaying": { size: "square", section: i18nc("@title", "Now Playing"), title: i18nc("@title", "Now Playing"), icon: "media-playback-start-symbolic" },
+        "focus": { size: "pill", section: i18nc("@title", "Focus"), title: i18nc("@title do not disturb", "Focus"), icon: "weather-clear-night-symbolic" },
+        "missioncontrol": { size: "circle", section: i18nc("@title", "Windows"), title: i18nc("@title", "Mission Control"), icon: "view-grid-symbolic" },
+        "mirroring": { size: "circle", section: i18nc("@title", "Windows"), title: i18nc("@title", "Screen Mirroring"), icon: "window-duplicate-symbolic" },
+        "launchpad": { size: "circle", section: i18nc("@title", "Windows"), title: i18nc("@title", "Launchpad"), icon: "view-app-grid-symbolic" },
+        "display": { size: "slider", section: i18nc("@title", "Display"), title: i18nc("@title", "Display"), icon: "display-brightness-symbolic" },
+        "darkmode": { size: "circle", section: i18nc("@title", "Display"), title: i18nc("@title", "Dark Mode"), icon: "vanguard-dark-mode-symbolic" },
+        "nightshift": { size: "circle", section: i18nc("@title", "Display"), title: i18nc("@title", "Night Shift"), icon: "redshift-status-on" },
+        "sound": { size: "slider", section: i18nc("@title", "Sound"), title: i18nc("@title", "Sound"), icon: "audio-volume-high-symbolic" },
+        "timer": { size: "circle", section: i18nc("@title", "Clock"), title: i18nc("@title", "Timer"), icon: "timer-symbolic" },
+        "stopwatch": { size: "circle", section: i18nc("@title", "Clock"), title: i18nc("@title", "Stopwatch"), icon: "chronometer-symbolic" },
+        "alarm": { size: "circle", section: i18nc("@title", "Clock"), title: i18nc("@title", "Alarm"), icon: "alarm-symbolic" },
+        "calculator": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Calculator"), icon: "accessories-calculator-symbolic" },
+        "screenshot": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Screenshot"), icon: "camera-photo-symbolic" },
+        "recording": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Screen Recording"), icon: "media-record-symbolic" },
+        "lock": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Lock Screen"), icon: "system-lock-screen-symbolic" },
+        "settings": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "System Settings"), icon: "preferences-system-symbolic" }
+    })
+    readonly property var sizes: ({ pill: [2, 1], circle: [1, 1], square: [2, 2], slider: [4, 1] })
+    // macOS Tahoe's own set and order (also the default in config/main.xml).
+    readonly property var defaultControls: ["wifi", "nowplaying", "bluetooth", "kdeconnect", "focus", "missioncontrol",
+        "mirroring", "display", "sound", "darkmode", "calculator", "timer", "screenshot"]
+    readonly property var sectionOrder: [i18nc("@title", "Connectivity"), i18nc("@title", "Now Playing"), i18nc("@title", "Focus"),
+        i18nc("@title", "Windows"), i18nc("@title", "Display"), i18nc("@title", "Sound"), i18nc("@title", "Clock"), i18nc("@title", "Utilities")]
+
+    // The controls shown: the chosen ones this computer can use, in order.
+    readonly property var chosen: (Plasmoid.configuration.controls || []).filter(id => id in catalogue)
+    readonly property var shown: chosen.filter(id => available(id))
+    function available(id) {
+        if (id === "display") {
+            return screenBrightness.isBrightnessAvailable
+        }
+        if (id === "sound") {
+            return !!root.sink
+        }
+        return true
+    }
+
+    // Places each control in the first free spot of a four-column grid, row by row.
+    readonly property var placements: {
+        const taken = []
+        const isFree = (column, row, width, height) => {
+            for (let y = row; y < row + height; ++y) {
+                for (let x = column; x < column + width; ++x) {
+                    if (taken[y] && taken[y][x]) {
+                        return false
+                    }
+                }
+            }
+            return true
+        }
+        const result = []
+        for (const id of shown) {
+            const [width, height] = sizes[catalogue[id].size]
+            let placed = false
+            for (let row = 0; !placed; ++row) {
+                for (let column = 0; column + width <= 4 && !placed; ++column) {
+                    if (isFree(column, row, width, height)) {
+                        for (let y = row; y < row + height; ++y) {
+                            taken[y] = taken[y] || []
+                            for (let x = column; x < column + width; ++x) {
+                                taken[y][x] = true
+                            }
+                        }
+                        result.push({ id: id, column: column, row: row, width: width, height: height })
+                        placed = true
+                    }
+                }
+            }
+        }
+        return result
+    }
+    readonly property int rows: placements.reduce((most, place) => Math.max(most, place.row + place.height), 0)
+
+    function setControls(list) {
+        Plasmoid.configuration.controls = list
+    }
+    function removeControl(id) {
+        setControls(chosen.filter(other => other !== id))
+    }
+    function addControl(id) {
+        setControls(chosen.concat([id]))
+    }
+
+    // Runs a command line (through the shell).
     function run(command) {
         executable.connectSource(command)
+    }
+    function act(command) {
+        root.open = false
+        run(command)
+    }
+    function openSettings(module) {
+        root.open = false
+        KCMUtils.KCMLauncher.openSystemSettings(module)
     }
     function readNightLight() {
         nightLightProbe.connectSource("busctl --user get-property org.kde.KWin /org/kde/KWin/NightLight"
@@ -81,16 +200,6 @@ PlasmoidItem {
         }
         nightLightRecheck.restart()
     }
-    function act(command) {
-        root.expanded = false
-        run(command)
-    }
-
-    function openSettings(module) {
-        root.expanded = false
-        KCMUtils.KCMLauncher.openSystemSettings(module)
-    }
-
     function toggleBluetooth() {
         const enable = !bluetoothOn
         bluetooth.bluetoothBlocked = !enable
@@ -98,7 +207,6 @@ PlasmoidItem {
             adapter.powered = enable
         }
     }
-
     function toggleFocus() {
         if (focusOn) {
             notificationSettings.notificationsInhibitedUntil = undefined
@@ -114,15 +222,17 @@ PlasmoidItem {
     }
 
     preferredRepresentation: compactRepresentation
+    // The global shortcut opens and closes the floating panes, not a Plasma popup.
+    activationTogglesExpanded: false
     Plasmoid.icon: "vanguard-control-centre-symbolic"
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
     toolTipMainText: i18nc("@info:tooltip", "Control Centre")
     toolTipSubText: ""
 
-    onExpandedChanged: {
-        if (root.expanded) {
-            now = new Date()
-            readNightLight()
+    Connections {
+        target: Plasmoid
+        function onActivated() {
+            root.open = !root.open
         }
     }
 
@@ -131,7 +241,7 @@ PlasmoidItem {
     PlasmaNM.Handler { id: networkHandler }
     PlasmaNM.NetworkStatus { id: networkStatus }
     NotificationManager.Settings { id: notificationSettings; live: true }
-    ScreenBrightnessControl { id: screenBrightness; isSilent: root.expanded }
+    ScreenBrightnessControl { id: screenBrightness; isSilent: root.open }
     Mpris.Mpris2Model { id: mpris }
 
     P5Support.DataSource {
@@ -155,133 +265,322 @@ PlasmoidItem {
         onTriggered: root.readNightLight()
     }
 
-    compactRepresentation: PlasmaComponents.ToolButton {
-        icon.name: "vanguard-control-centre-symbolic"
-        display: PlasmaComponents.AbstractButton.IconOnly
-        text: i18nc("@action:button", "Control Centre")
-        // The same room as every status item in the menu bar, so they're evenly spaced.
+    // The menu-bar button: the symbol on a capsule of glass while Control Centre is open, as on a Mac.
+    compactRepresentation: MouseArea {
+        id: compact
         Layout.preferredWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing * 2
         Layout.fillHeight: true
-        checkable: true
-        checked: root.expanded
-        onClicked: root.expanded = !root.expanded
+        hoverEnabled: true
+        onClicked: {
+            if (!root.open && Date.now() - root.closedAt < 400) {
+                return
+            }
+            root.open = !root.open
+        }
+        Component.onCompleted: root.button = compact
+        Accessible.role: Accessible.Button
+        Accessible.name: root.toolTipMainText
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin: 3
+            anchors.bottomMargin: 3
+            radius: height / 2
+            color: Qt.alpha(Kirigami.Theme.textColor, root.open || compact.pressed ? 0.2 : compact.containsMouse ? 0.1 : 0)
+            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+        }
+        Kirigami.Icon {
+            anchors.centerIn: parent
+            width: Kirigami.Units.iconSizes.small
+            height: width
+            source: "vanguard-control-centre-symbolic"
+            isMask: true
+            color: Kirigami.Theme.textColor
+        }
     }
+    fullRepresentation: Item {}
 
-    // Four columns of square cells, like Tahoe's; a tile spans one or more of them.
-    fullRepresentation: ColumnLayout {
-        id: panel
+    // The floating panes: a see-through window over the screen, below the menu bar. A click
+    // outside the panes, or Escape, closes it, like on a Mac.
+    Window {
+        id: overlay
 
-        readonly property real cell: Math.round(Kirigami.Units.gridUnit * 3.5)
-        readonly property real gap: Math.round(Kirigami.Units.largeSpacing * 1.5)
+        readonly property real barHeight: root.button && root.button.Window.window ? root.button.Window.window.height : Kirigami.Units.gridUnit * 1.75
+        readonly property real cell: Math.round(Kirigami.Units.gridUnit * 3.6)
+        readonly property real gap: Math.round(Kirigami.Units.gridUnit * 0.75)
+        readonly property real margin: Math.round(Kirigami.Units.gridUnit * 0.6)
         function span(cells) {
             return cells * cell + (cells - 1) * gap
         }
 
-        Layout.preferredWidth: span(4)
-        Layout.minimumWidth: span(4)
-        Layout.maximumWidth: span(4)
-        spacing: gap
+        visible: root.open || fadeOut.running
+        color: "transparent"
+        screen: root.button && root.button.Window.window ? root.button.Window.window.screen : Qt.application.screens[0]
+        width: screen ? screen.width : 1280
+        height: screen ? screen.height - barHeight : 800
+        LayerShell.Window.scope: "vanguard-controlcentre"
+        LayerShell.Window.layer: LayerShell.Window.LayerTop
+        LayerShell.Window.anchors: LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
+        LayerShell.Window.exclusionZone: -1
+        LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
 
-        GridLayout {
-            columns: 4
-            rowSpacing: panel.gap
-            columnSpacing: panel.gap
-
-            PillToggle {
-                Layout.columnSpan: 2
-                Layout.preferredWidth: panel.span(2)
-                Layout.preferredHeight: panel.cell
-                title: root.wifiAvailable ? i18nc("@title", "Wi-Fi") : i18nc("@title", "Network")
-                iconName: root.wifiAvailable ? "network-wireless-symbolic" : "network-wired-symbolic"
-                checked: root.wifiAvailable ? root.wifiOn : root.networkName !== ""
-                subtitle: root.networkName !== "" ? root.networkName
-                    : (root.wifiOn ? i18nc("@info", "Not Connected") : i18nc("@info", "Off"))
-                onToggled: if (root.wifiAvailable) networkHandler.enableWireless(!root.wifiOn)
-                onDetailsRequested: root.openSettings("kcm_networkmanagement")
-            }
-            NowPlayingTile {
-                Layout.columnSpan: 2
-                Layout.rowSpan: 2
-                Layout.preferredWidth: panel.span(2)
-                Layout.preferredHeight: panel.span(2)
-                player: root.player
-            }
-            CircleButton {
-                Layout.preferredWidth: panel.cell
-                Layout.preferredHeight: panel.cell
-                title: i18nc("@title", "Bluetooth")
-                iconName: "bluetooth-symbolic"
-                checkable: true
-                checked: root.bluetoothOn
-                available: root.bluetoothAvailable
-                onClicked: root.toggleBluetooth()
-            }
-            CircleButton {
-                Layout.preferredWidth: panel.cell
-                Layout.preferredHeight: panel.cell
-                title: i18nc("@title", "Dark Mode")
-                iconName: "vanguard-dark-mode-symbolic"
-                checkable: true
-                checked: DarkModeControl.darkMode
-                onClicked: DarkModeControl.darkMode = !DarkModeControl.darkMode
-            }
-            PillToggle {
-                Layout.columnSpan: 2
-                Layout.preferredWidth: panel.span(2)
-                Layout.preferredHeight: panel.cell
-                title: i18nc("@title do not disturb", "Focus")
-                iconName: "weather-clear-night-symbolic"
-                checked: root.focusOn
-                subtitle: root.focusOn ? i18nc("@info", "Do Not Disturb") : ""
-                onToggled: root.toggleFocus()
-                onDetailsRequested: root.openSettings("kcm_notifications")
-            }
-            CircleButton {
-                Layout.preferredWidth: panel.cell
-                Layout.preferredHeight: panel.cell
-                title: i18nc("@title", "Night Shift")
-                iconName: "redshift-status-on"
-                checkable: true
-                checked: root.nightShiftOn
-                onClicked: root.toggleNightShift()
-            }
-            CircleButton {
-                Layout.preferredWidth: panel.cell
-                Layout.preferredHeight: panel.cell
-                title: i18nc("@title", "Screenshot")
-                iconName: "camera-photo-symbolic"
-                onClicked: root.act("spectacle")
+        onVisibleChanged: if (visible) requestActivate()
+        onActiveChanged: {
+            if (!active && root.open && !root.editing) {
+                root.closedAt = Date.now()
+                root.open = false
             }
         }
 
-        // Display brightness, one slider per screen that can change it.
-        Repeater {
-            model: screenBrightness.isBrightnessAvailable ? screenBrightness.displays : null
-            delegate: LevelSlider {
-                required property string displayName
-                required property string label
-                required property int brightness
-                required property int maxBrightness
-                required property int index
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.open = false
+        }
 
-                Layout.preferredWidth: panel.span(4)
-                Layout.preferredHeight: Math.round(panel.cell * 1.1)
-                title: index === 0 ? i18nc("@title", "Display") : label
+        Item {
+            id: content
+            anchors.fill: parent
+            focus: true
+            Keys.onEscapePressed: {
+                if (root.editing) {
+                    root.editing = false
+                } else {
+                    root.open = false
+                }
+            }
+
+            opacity: root.open ? 1 : 0
+            Behavior on opacity {
+                NumberAnimation { id: fadeOut; duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
+            }
+
+            // The controls, right-aligned under the menu bar's right end.
+            Item {
+                id: panes
+                x: overlay.width - width - overlay.margin
+                y: overlay.margin
+                width: overlay.span(4)
+                height: overlay.span(Math.max(1, root.rows))
+                transformOrigin: Item.TopRight
+                scale: root.open ? 1 : 0.96
+                Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
+
+                // Clicks between the panes don't close Control Centre.
+                MouseArea { anchors.fill: parent }
+
+                Repeater {
+                    model: root.placements
+                    delegate: Item {
+                        id: place
+                        required property var modelData
+                        x: modelData.column * (overlay.cell + overlay.gap)
+                        y: modelData.row * (overlay.cell + overlay.gap)
+                        width: overlay.span(modelData.width)
+                        height: overlay.span(modelData.height)
+                        Behavior on x { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+
+                        Loader {
+                            anchors.fill: parent
+                            enabled: !root.editing
+                            sourceComponent: root.controls[place.modelData.id] || null
+                        }
+                        // In Edit Controls: a button to take the control out, at its top-left.
+                        GlassTile {
+                            visible: root.editing
+                            x: -width / 3
+                            y: -height / 3
+                            width: Kirigami.Units.iconSizes.smallMedium + 2
+                            height: width
+                            glass: false
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: parent.width * 0.45
+                                height: 2
+                                radius: 1
+                                color: Kirigami.Theme.textColor
+                            }
+                            TapHandler { onTapped: root.removeControl(place.modelData.id) }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: i18nc("@action:button %1 is a control", "Remove %1", root.catalogue[place.modelData.id].title)
+                        }
+                    }
+                }
+            }
+
+            // Edit Controls, under the panes; "Done" while editing.
+            GlassTile {
+                id: editButton
+                anchors.top: panes.bottom
+                anchors.topMargin: overlay.gap
+                anchors.horizontalCenter: panes.horizontalCenter
+                width: editLabel.implicitWidth + Kirigami.Units.largeSpacing * 3
+                height: editLabel.implicitHeight + Kirigami.Units.smallSpacing * 3
+                PlasmaComponents.Label {
+                    id: editLabel
+                    anchors.centerIn: parent
+                    text: root.editing ? i18nc("@action:button", "Done") : i18nc("@action:button", "Edit Controls")
+                }
+                TapHandler { onTapped: root.editing = !root.editing }
+                Accessible.role: Accessible.Button
+                Accessible.name: editLabel.text
+            }
+
+            // The controls not shown, to add, beside the panes while editing.
+            Gallery {
+                visible: root.editing
+                anchors.top: panes.top
+                anchors.right: panes.left
+                anchors.rightMargin: overlay.gap * 2
+                width: Kirigami.Units.gridUnit * 16
+                height: Math.max(panes.height, Kirigami.Units.gridUnit * 18)
+                catalogue: root.catalogue
+                sectionOrder: root.sectionOrder
+                chosen: root.chosen
+                onAddRequested: id => root.addControl(id)
+                onResetRequested: root.setControls(root.defaultControls)
+            }
+        }
+    }
+
+    // What each control is, by name.
+    readonly property var controls: ({
+        "wifi": wifiControl, "bluetooth": bluetoothControl, "kdeconnect": kdeconnectControl,
+        "nowplaying": nowPlayingControl, "focus": focusControl, "missioncontrol": missionControl,
+        "mirroring": mirroringControl, "launchpad": launchpadControl, "display": displayControl,
+        "darkmode": darkModeControl, "nightshift": nightShiftControl, "sound": soundControl,
+        "timer": timerControl, "stopwatch": stopwatchControl, "alarm": alarmControl,
+        "calculator": calculatorControl, "screenshot": screenshotControl, "recording": recordingControl,
+        "lock": lockControl, "settings": settingsControl
+    })
+
+    Component {
+        id: wifiControl
+        PillToggle {
+            title: root.catalogue.wifi.title
+            iconName: root.wifiAvailable ? "network-wireless-symbolic" : "network-wired-symbolic"
+            checked: root.wifiAvailable ? root.wifiOn : root.networkName !== ""
+            subtitle: root.networkName !== "" ? root.networkName
+                : (root.wifiOn ? i18nc("@info", "Not Connected") : i18nc("@info", "Off"))
+            onToggled: if (root.wifiAvailable) networkHandler.enableWireless(!root.wifiOn)
+            onDetailsRequested: root.openSettings("kcm_networkmanagement")
+        }
+    }
+    Component {
+        id: bluetoothControl
+        CircleButton {
+            title: root.catalogue.bluetooth.title
+            iconName: root.catalogue.bluetooth.icon
+            checkable: true
+            checked: root.bluetoothOn
+            available: root.bluetoothAvailable
+            onClicked: root.toggleBluetooth()
+        }
+    }
+    Component {
+        id: kdeconnectControl
+        CircleButton {
+            title: root.catalogue.kdeconnect.title
+            iconName: root.catalogue.kdeconnect.icon
+            onClicked: root.act("kdeconnect-app")
+        }
+    }
+    Component {
+        id: nowPlayingControl
+        NowPlayingTile {
+            player: root.player
+        }
+    }
+    Component {
+        id: focusControl
+        PillToggle {
+            title: root.catalogue.focus.title
+            iconName: root.catalogue.focus.icon
+            checked: root.focusOn
+            subtitle: root.focusOn ? i18nc("@info", "Do Not Disturb") : ""
+            onToggled: root.toggleFocus()
+            onDetailsRequested: root.openSettings("kcm_notifications")
+        }
+    }
+    Component {
+        id: missionControl
+        CircleButton {
+            title: root.catalogue.missioncontrol.title
+            iconName: root.catalogue.missioncontrol.icon
+            onClicked: root.act("busctl --user call org.kde.kglobalaccel /component/kwin"
+                + " org.kde.kglobalaccel.Component invokeShortcut s Overview")
+        }
+    }
+    Component {
+        id: mirroringControl
+        CircleButton {
+            title: root.catalogue.mirroring.title
+            iconName: root.catalogue.mirroring.icon
+            onClicked: root.openSettings("kcm_kscreen")
+        }
+    }
+    Component {
+        id: launchpadControl
+        CircleButton {
+            title: root.catalogue.launchpad.title
+            iconName: root.catalogue.launchpad.icon
+            onClicked: root.act("busctl --user call org.vanguard.Dock /Dock org.vanguard.Dock toggleLaunchpad")
+        }
+    }
+    Component {
+        id: displayControl
+        // The first screen that can change its brightness (a laptop's own, usually).
+        Item {
+            LevelSlider {
+                anchors.fill: parent
+                title: root.catalogue.display.title
                 lowIcon: "display-brightness-low-symbolic"
                 highIcon: "display-brightness-symbolic"
                 from: 0
-                to: maxBrightness
-                value: brightness
-                onMoved: value => screenBrightness.setBrightness(displayName, Math.round(value))
+                to: displays.count > 0 ? displays.itemAt(0).maxBrightness : 1
+                value: displays.count > 0 ? displays.itemAt(0).brightness : 0
+                onMoved: value => {
+                    if (displays.count > 0) {
+                        screenBrightness.setBrightness(displays.itemAt(0).displayName, Math.round(value))
+                    }
+                }
+            }
+            Repeater {
+                id: displays
+                model: screenBrightness.displays
+                delegate: Item {
+                    required property string displayName
+                    required property int brightness
+                    required property int maxBrightness
+                    visible: false
+                }
             }
         }
-
-        // Sound: the default output; the button at the end picks another.
+    }
+    Component {
+        id: darkModeControl
+        CircleButton {
+            title: root.catalogue.darkmode.title
+            iconName: root.catalogue.darkmode.icon
+            checkable: true
+            checked: DarkModeControl.darkMode
+            onClicked: DarkModeControl.darkMode = !DarkModeControl.darkMode
+        }
+    }
+    Component {
+        id: nightShiftControl
+        CircleButton {
+            title: root.catalogue.nightshift.title
+            iconName: root.catalogue.nightshift.icon
+            checkable: true
+            checked: root.nightShiftOn
+            onClicked: root.toggleNightShift()
+        }
+    }
+    Component {
+        id: soundControl
         LevelSlider {
-            Layout.preferredWidth: panel.span(4)
-            Layout.preferredHeight: Math.round(panel.cell * 1.1)
-            visible: !!root.sink
-            title: i18nc("@title", "Sound")
+            title: root.catalogue.sound.title
             lowIcon: root.sink && (root.sink.muted || root.sink.volume === 0)
                 ? "audio-volume-muted-symbolic" : "audio-volume-low-symbolic"
             highIcon: "audio-volume-high-symbolic"
@@ -294,48 +593,80 @@ PlasmoidItem {
             }
             onLowIconClicked: root.sink.muted = !root.sink.muted
 
+            // The output: speakers, headphones... picked in System Settings.
             CircleButton {
                 width: Kirigami.Units.iconSizes.medium + Kirigami.Units.smallSpacing
                 height: width
+                glass: false
+                iconShare: 0.5
                 title: i18nc("@action:button", "Sound Output")
                 iconName: "audio-speakers-symbolic"
                 onClicked: root.openSettings("kcm_pulseaudio")
             }
         }
-
-        // Everyday actions, one press each.
-        RowLayout {
-            spacing: panel.gap
-
-            CircleButton {
-                Layout.preferredWidth: panel.cell
-                Layout.preferredHeight: panel.cell
-                title: i18nc("@action:button", "Mission Control")
-                iconName: "window-duplicate-symbolic"
-                onClicked: root.act("busctl --user call org.kde.kglobalaccel /component/kwin"
-                    + " org.kde.kglobalaccel.Component invokeShortcut s Overview")
-            }
-            CircleButton {
-                Layout.preferredWidth: panel.cell
-                Layout.preferredHeight: panel.cell
-                title: i18nc("@action:button", "Launchpad")
-                iconName: "view-app-grid-symbolic"
-                onClicked: root.act("busctl --user call org.vanguard.Dock /Dock org.vanguard.Dock toggleLaunchpad")
-            }
-            CircleButton {
-                Layout.preferredWidth: panel.cell
-                Layout.preferredHeight: panel.cell
-                title: i18nc("@action:button", "Lock Screen")
-                iconName: "system-lock-screen-symbolic"
-                onClicked: root.act("loginctl lock-session")
-            }
-            CircleButton {
-                Layout.preferredWidth: panel.cell
-                Layout.preferredHeight: panel.cell
-                title: i18nc("@action:button", "System Settings")
-                iconName: "preferences-system-symbolic"
-                onClicked: root.act("systemsettings")
-            }
+    }
+    Component {
+        id: timerControl
+        CircleButton {
+            title: root.catalogue.timer.title
+            iconName: root.catalogue.timer.icon
+            onClicked: root.act("kclock --page Timers")
+        }
+    }
+    Component {
+        id: stopwatchControl
+        CircleButton {
+            title: root.catalogue.stopwatch.title
+            iconName: root.catalogue.stopwatch.icon
+            onClicked: root.act("kclock --page Stopwatch")
+        }
+    }
+    Component {
+        id: alarmControl
+        CircleButton {
+            title: root.catalogue.alarm.title
+            iconName: root.catalogue.alarm.icon
+            onClicked: root.act("kclock --page Alarms")
+        }
+    }
+    Component {
+        id: calculatorControl
+        CircleButton {
+            title: root.catalogue.calculator.title
+            iconName: root.catalogue.calculator.icon
+            onClicked: root.act("kcalc")
+        }
+    }
+    Component {
+        id: screenshotControl
+        CircleButton {
+            title: root.catalogue.screenshot.title
+            iconName: root.catalogue.screenshot.icon
+            onClicked: root.act("spectacle")
+        }
+    }
+    Component {
+        id: recordingControl
+        CircleButton {
+            title: root.catalogue.recording.title
+            iconName: root.catalogue.recording.icon
+            onClicked: root.act("spectacle --record region")
+        }
+    }
+    Component {
+        id: lockControl
+        CircleButton {
+            title: root.catalogue.lock.title
+            iconName: root.catalogue.lock.icon
+            onClicked: root.act("loginctl lock-session")
+        }
+    }
+    Component {
+        id: settingsControl
+        CircleButton {
+            title: root.catalogue.settings.title
+            iconName: root.catalogue.settings.icon
+            onClicked: root.act("systemsettings")
         }
     }
 }

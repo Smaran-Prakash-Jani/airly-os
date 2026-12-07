@@ -281,6 +281,18 @@ KCM.SimpleKCM {
         }
 
         QQC2.CheckBox {
+            Kirigami.FormData.label: i18nc("@label", "Menu bar:")
+            text: i18nc("@option:check", "Show menu bar background")
+            enabled: kcm.glass > 0
+            checked: kcm.menuBarBackground
+            onToggled: kcm.menuBarBackground = checked
+        }
+        Caption {
+            text: kcm.menuBarBackground ? i18nc("@info", "The menu bar sits on a strip of glass.")
+                : i18nc("@info", "The menu bar is see-through; its text turns black or white to suit the picture behind it.")
+        }
+
+        QQC2.CheckBox {
             Kirigami.FormData.label: i18nc("@label", "Motion:")
             text: i18nc("@option:check", "Reduce motion")
             checked: kcm.reducedMotion

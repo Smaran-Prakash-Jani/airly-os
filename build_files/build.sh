@@ -43,6 +43,8 @@ dnf5 -y install \
     nodejs-npm \
     plasma-welcome \
     kde-connect \
+    kcalc \
+    kclock \
     plymouth-plugin-two-step \
     plymouth-theme-spinner
 

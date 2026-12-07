@@ -21,6 +21,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.private.clipboard as Clipboard
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.taskmanager as TaskManager
+import org.vanguard.shell as Shell
 
 PlasmoidItem {
     id: root
@@ -91,6 +92,26 @@ PlasmoidItem {
     function openMenu(menu, button) {
         menu.visualParent = button
         menu.open(0, button.height)
+    }
+
+    // The menu bar is see-through, so like a Mac's its words and symbols are black over a light
+    // picture and white over a dark one, whatever light or dark mode says. Set here for the whole
+    // bar (every widget in it follows its panel's text colour).
+    Shell.WallpaperTone { id: wallpaperTone }
+    Shell.ThemeOverride {
+        id: barTheme
+        active: wallpaperTone.brightness >= 0
+        textColor: wallpaperTone.bright ? "#1d1d1f" : "#ffffff"
+    }
+    // The bar's top item, found once this widget sits in the panel (and again if it moves).
+    function findBar() {
+        barTheme.target = barTheme.topOf(root)
+    }
+    onParentChanged: Qt.callLater(findBar)
+    Timer {
+        interval: 1000
+        running: true
+        onTriggered: root.findBar()
     }
 
     preferredRepresentation: compactRepresentation

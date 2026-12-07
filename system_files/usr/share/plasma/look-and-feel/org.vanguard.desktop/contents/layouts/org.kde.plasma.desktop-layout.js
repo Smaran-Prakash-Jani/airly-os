@@ -9,23 +9,23 @@ for (let i = 0; i < desktops.length; i++) {
     desktops[i].writeConfig("Image", wallpaper);
 }
 
-// Widgets on the desktop, like a Mac's: the clock and the system rings side by side, the calendar
-// under them, in the top right corner below the menu bar. Plasma snaps them to its grid, so the
-// gaps are generous enough that none is pushed elsewhere. Right-click the desktop to add more.
+// Widgets on the desktop, like macOS Tahoe's: in the top left corner below the menu bar (Control
+// Centre opens on the right), the weather across the top, the clock and the system rings side by
+// side under it, then the calendar. Plasma snaps them to its grid, so the gaps are generous enough
+// that none is pushed elsewhere. Right-click the desktop to add more.
 for (let i = 0; i < desktops.length; i++) {
     const desktop = desktops[i];
     if (desktop.screen < 0) {
         continue;
     }
-    const screen = screenGeometry(desktop.screen);
     const unit = Math.round(gridUnit * 9); // a small widget, square
     const gap = Math.round(gridUnit * 2);
-    const right = screen.width - Math.round(gridUnit * 1.2);
+    const left = Math.round(gridUnit * 1.2);
     const top = Math.round(gridUnit * 2.6);
-    const left = right - (2 * unit + gap);
-    desktop.addWidget("org.vanguard.widget.clock", left, top, unit, unit);
-    desktop.addWidget("org.vanguard.widget.system", left + unit + gap, top, unit, unit);
-    desktop.addWidget("org.vanguard.widget.calendar", left, top + unit + gap, 2 * unit + gap, unit);
+    desktop.addWidget("org.vanguard.widget.weather", left, top, 2 * unit + gap, unit);
+    desktop.addWidget("org.vanguard.widget.clock", left, top + unit + gap, unit, unit);
+    desktop.addWidget("org.vanguard.widget.system", left + unit + gap, top + unit + gap, unit, unit);
+    desktop.addWidget("org.vanguard.widget.calendar", left, top + 2 * (unit + gap), 2 * unit + gap, unit);
 }
 
 // Menu bar: the Vanguard menu and the front app's name, that app's menus, then status and the clock.
@@ -35,6 +35,10 @@ bar.location = "top";
 bar.height = 2 * Math.round((gridUnit * 1.75) / 2);
 bar.floating = false;
 bar.hiding = "none";
+// See-through, like macOS Tahoe's menu bar, even while a window is maximised (Plasma would turn
+// it solid then). The theme draws no fill and the glass effect no glass behind it (an option in
+// Appearance brings the glass back); the text takes black or white from the picture behind it.
+bar.opacity = "translucent";
 
 bar.addWidget("org.vanguard.menubar");
 

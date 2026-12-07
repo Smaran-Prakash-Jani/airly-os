@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Vanguard OS
 
-// One piece of Control Centre glass, like macOS Tahoe's: see-through, with a lit rim along its
-// top edge. `lit` fills it (white in dark mode, the accent colour in light mode) for a control
-// that is on. Round by default; set `radius` for other shapes.
+// One pane of Control Centre glass, like macOS Tahoe's: real glass behind it (KWin's glass effect,
+// through GlassArea), a light tint and a rim lit from above. `lit` makes it a white disc, as Tahoe
+// shows a control that is on (its symbol then takes the accent colour, see `ink`). Round by
+// default; set `radius` for other shapes. `glass: false` for panes inside another pane.
 
 import QtQuick
 import org.kde.kirigami as Kirigami
+import org.vanguard.shell as Shell
 
 Item {
     id: tile
@@ -14,20 +16,24 @@ Item {
     default property alias content: inside.data
     property real radius: height / 2
     property bool lit: false
+    property bool glass: true
     readonly property bool hovered: hover.hovered
     readonly property bool dark: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
-    // What goes on the glass: dark on a lit light-mode tile is white; otherwise the text colour,
-    // or the accent colour on a lit dark-mode tile.
-    readonly property color ink: lit ? (dark ? Kirigami.Theme.highlightColor : "white") : Kirigami.Theme.textColor
+    readonly property color ink: lit ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
 
+    Shell.GlassArea {
+        anchors.fill: parent
+        radius: tile.radius
+        visible: tile.glass && !tile.lit
+    }
     Rectangle {
         anchors.fill: parent
         radius: tile.radius
-        color: tile.lit ? (tile.dark ? "white" : Kirigami.Theme.highlightColor)
-             : tile.dark ? Qt.rgba(1, 1, 1, tile.hovered ? 0.17 : 0.11)
-             : Qt.rgba(1, 1, 1, tile.hovered ? 0.66 : 0.5)
+        color: tile.lit ? "white"
+             : tile.dark ? Qt.rgba(1, 1, 1, tile.hovered ? 0.15 : 0.08)
+             : Qt.rgba(1, 1, 1, tile.hovered ? 0.48 : 0.34)
         border.width: 1
-        border.color: tile.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.06)
+        border.color: tile.lit ? "transparent" : tile.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.05)
         Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
     }
     // The lit rim: the border's upper half, brighter, as if light falls on the glass from above;
@@ -48,7 +54,7 @@ Item {
                 radius: tile.radius
                 color: "transparent"
                 border.width: 1
-                border.color: Qt.alpha("white", (tile.dark ? 0.3 : 0.9) * (1 - band.index / 8))
+                border.color: Qt.alpha("white", (tile.dark ? 0.26 : 0.85) * (1 - band.index / 8))
             }
         }
     }

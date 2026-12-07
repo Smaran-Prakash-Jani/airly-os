@@ -63,6 +63,7 @@ void VanguardAppearance::load()
     const bool glassOn = m_kwin->group(QStringLiteral("Plugins")).readEntry("vanguard_glassEnabled", true);
     m_glass = glassOn ? std::clamp(m_kwin->group(QStringLiteral("Effect-vanguard_glass")).readEntry("Level", 2), 1, 2) : 0;
     m_windowClarity = std::clamp(m_kwin->group(QStringLiteral("Effect-vanguard_glass")).readEntry("WindowClarity", 50), 0, 100);
+    m_menuBarBackground = m_kwin->group(QStringLiteral("Effect-vanguard_glass")).readEntry("MenuBarBackground", false);
 
     Q_EMIT themeChanged();
     Q_EMIT reducedMotionChanged();
@@ -186,6 +187,25 @@ void VanguardAppearance::setWindowClarity(int clarity)
     m_kwin->sync();
     if (m_glass > 0) {
         callKWinEffects(QStringLiteral("reconfigureEffect")); // open windows follow at once
+    }
+    Q_EMIT glassChanged();
+}
+
+bool VanguardAppearance::menuBarBackground() const
+{
+    return m_menuBarBackground;
+}
+
+void VanguardAppearance::setMenuBarBackground(bool shown)
+{
+    if (shown == m_menuBarBackground) {
+        return;
+    }
+    m_menuBarBackground = shown;
+    m_kwin->group(QStringLiteral("Effect-vanguard_glass")).writeEntry("MenuBarBackground", shown);
+    m_kwin->sync();
+    if (m_glass > 0) {
+        callKWinEffects(QStringLiteral("reconfigureEffect"));
     }
     Q_EMIT glassChanged();
 }

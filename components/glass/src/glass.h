@@ -107,6 +107,7 @@ private:
     RegionF decorationGlassRegion(const EffectWindow *w) const;
     bool decorationSupportsBlurBehind(const EffectWindow *w) const;
     bool shouldDraw(const EffectWindow *w, int mask, const WindowPaintData &data) const;
+    static bool isMenuBar(const EffectWindow *w);
     static bool isNavigationLayer(const EffectWindow *w);
     void updateGlassRegion(EffectWindow *w);
     void drawGlass(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data);
@@ -194,6 +195,7 @@ private:
     };
     QList<ClearKey> m_clearKeys;
     float m_clarity = 0; ///< 0 (solid windows) .. 1 (Liquid Clear)
+    bool m_menuBarBackground = false;
     QStringList m_clearExclude;
     std::unordered_set<EffectWindow *> m_clearWindows;
     KConfigWatcher::Ptr m_colorWatcher;

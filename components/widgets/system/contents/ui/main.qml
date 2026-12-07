@@ -116,15 +116,15 @@ PlasmoidItem {
                 spacing: card.width * 0.08
                 Ring {
                     size: card.width * 0.36
-                    dark: card.dark
-                    tint: card.dark ? "#0a84ff" : "#007aff"
+                    dark: !card.lightBehind
+                    tint: !card.lightBehind ? "#0a84ff" : "#007aff"
                     value: cpu.value || 0
                     label: i18nc("@label short for processor", "CPU")
                 }
                 Ring {
                     size: card.width * 0.36
-                    dark: card.dark
-                    tint: card.dark ? "#30d158" : "#34c759"
+                    dark: !card.lightBehind
+                    tint: !card.lightBehind ? "#30d158" : "#34c759"
                     value: memory.value || 0
                     label: i18nc("@label", "Memory")
                 }

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Vanguard OS
 
-// A round Control Centre button, like macOS Tahoe's: an icon on glass. A switch fills when on;
-// an action just runs. Its name shows on hover.
+// A round Control Centre button, like macOS Tahoe's: a symbol on glass. A switch turns into a
+// white disc with an accent-coloured symbol when on; an action just runs. Its name shows on hover.
 
 import QtQuick
 import org.kde.kirigami as Kirigami
@@ -16,12 +16,13 @@ GlassTile {
     property bool checkable: false
     property bool checked: false
     property bool available: true
+    property real iconShare: 0.36
 
     signal clicked()
 
     lit: checkable && checked && available
     opacity: available ? 1 : 0.45
-    scale: tap.pressed ? 0.94 : 1
+    scale: tap.pressed ? 0.93 : 1
     Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
 
     activeFocusOnTab: available
@@ -35,7 +36,7 @@ GlassTile {
 
     Kirigami.Icon {
         anchors.centerIn: parent
-        width: Math.round(parent.width * 0.38)
+        width: Math.round(parent.width * button.iconShare)
         height: width
         source: button.iconName
         isMask: true

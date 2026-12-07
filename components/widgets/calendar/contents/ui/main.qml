@@ -42,9 +42,9 @@ PlasmoidItem {
             anchors.fill: parent
             anchors.margins: Kirigami.Units.smallSpacing
 
-            readonly property color red: card.dark ? "#ff453a" : "#ff3b30"
-            readonly property color ink: card.dark ? "#f2f2f7" : "#1c1c1e"
-            readonly property color faint: card.dark ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.42)
+            readonly property color red: !card.lightBehind ? "#ff453a" : "#ff3b30"
+            readonly property color ink: !card.lightBehind ? "#f2f2f7" : "#1c1c1e"
+            readonly property color faint: !card.lightBehind ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.42)
             readonly property real unit: height / 9 // the text sizes follow the card's height
 
             RowLayout {

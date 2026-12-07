@@ -41,7 +41,16 @@ PlasmoidItem {
     }
 
     fullRepresentation: PlasmaComponents.ToolButton {
+        id: button
         icon.name: "vanguard-search-symbolic"
+        // A capsule behind the symbol on hover and press, like the menu bar's other items.
+        topInset: 3
+        bottomInset: 3
+        background: Rectangle {
+            radius: height / 2
+            color: Qt.alpha(Kirigami.Theme.textColor, button.down ? 0.2 : button.hovered ? 0.1 : 0)
+            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+        }
         display: PlasmaComponents.AbstractButton.IconOnly
         text: i18nc("@action:button", "Search")
         // The same room as every status item in the menu bar, so they're evenly spaced.

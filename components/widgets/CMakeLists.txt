@@ -5,8 +5,8 @@ find_package(ECM 6.0 REQUIRED NO_MODULE)
 set(CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 include(KDEInstallDirs)
 
-# Desktop widgets like a Mac's: a clock, a calendar and a system monitor, each on a rounded
+# Desktop widgets like a Mac's: a clock, a calendar, a system monitor and the weather, each on a
 # glass card. Plain QML packages; each has its own copy of Card.qml.
-foreach(widget clock calendar system)
+foreach(widget clock calendar system weather)
     install(DIRECTORY ${widget}/ DESTINATION ${KDE_INSTALL_DATADIR}/plasma/plasmoids/org.vanguard.widget.${widget})
 endforeach()

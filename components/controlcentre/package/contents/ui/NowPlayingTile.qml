@@ -22,7 +22,7 @@ GlassTile {
         id: control
         property bool usable: true
         signal activated()
-        Layout.preferredWidth: Math.round(tile.width * 0.17)
+        Layout.preferredWidth: Math.round(tile.width * 0.19)
         Layout.preferredHeight: Layout.preferredWidth
         isMask: true
         color: Kirigami.Theme.textColor
@@ -40,7 +40,7 @@ GlassTile {
         spacing: 0
 
         Item {
-            Layout.preferredWidth: Math.round(tile.width * 0.34)
+            Layout.preferredWidth: Math.round(tile.width * 0.3)
             Layout.preferredHeight: Layout.preferredWidth
 
             Kirigami.ShadowedImage {
@@ -85,7 +85,7 @@ GlassTile {
             Layout.fillWidth: true
             Layout.topMargin: Math.round(tile.width * 0.05)
             Control {
-                source: "media-skip-backward-symbolic"
+                source: "media-seek-backward-symbolic"
                 usable: !!tile.player && tile.player.canGoPrevious
                 onActivated: tile.player.Previous()
                 Accessible.name: i18nc("@action:button", "Previous")
@@ -99,7 +99,7 @@ GlassTile {
             }
             Item { Layout.fillWidth: true }
             Control {
-                source: "media-skip-forward-symbolic"
+                source: "media-seek-forward-symbolic"
                 usable: !!tile.player && tile.player.canGoNext
                 onActivated: tile.player.Next()
                 Accessible.name: i18nc("@action:button", "Next")

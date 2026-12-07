@@ -186,7 +186,9 @@ for s in rpm-ostreed-automatic.timer bootc-fetch-apply-updates.timer uupd.timer 
         systemctl disable "$s" || :
     fi
 done
-for s in ublue-flatpak-manager.service ublue-user-setup.service podman-auto-update.timer vanguard-ai-tools.service; do
+# grub-boot-success marks a boot as good in the boot menu, which a live USB does not have.
+for s in ublue-flatpak-manager.service ublue-user-setup.service podman-auto-update.timer vanguard-ai-tools.service \
+    grub-boot-success.timer; do
     if [[ -e "/usr/lib/systemd/user/$s" || -e "/etc/systemd/user/$s" ]]; then
         systemctl --global disable "$s" || :
     fi

@@ -22,7 +22,11 @@ menu.writeConfig("global", "Alt+F1");
 
 bar.addWidget("org.kde.plasma.appmenu");
 bar.addWidget("org.kde.plasma.panelspacer");
-bar.addWidget("org.kde.plasma.systemtray");
+// Like a Mac, sound, brightness, Bluetooth and drives stay out of the menu bar: the Control
+// Centre and Dolphin cover them. They keep running, so the volume and brightness keys work.
+const tray = bar.addWidget("org.kde.plasma.systemtray");
+tray.currentConfigGroup = ["General"];
+tray.writeConfig("hiddenItems", "org.kde.plasma.volume,org.kde.plasma.brightness,org.kde.plasma.bluetooth,org.kde.plasma.devicenotifier");
 bar.addWidget("org.vanguard.controlcentre");
 
 const clock = bar.addWidget("org.kde.plasma.digitalclock");

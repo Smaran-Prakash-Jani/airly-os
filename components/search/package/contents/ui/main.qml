@@ -8,21 +8,20 @@
 
 import QtQuick
 import org.kde.plasma.components as PlasmaComponents
-import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
+import org.kde.plasma.workspace.dbus as DBus
 
 PlasmoidItem {
     id: root
 
-    // Opens search if it is closed and closes it if it is open. KRunner starts on first use.
+    // Opens search if it is closed and closes it if it is open. D-Bus starts KRunner on first use.
     function toggleSearch() {
-        executable.connectSource("gdbus call --session --dest org.kde.krunner --object-path /App --method org.kde.krunner.App.toggleDisplay")
-    }
-
-    P5Support.DataSource {
-        id: executable
-        engine: "executable"
-        onNewData: sourceName => disconnectSource(sourceName)
+        DBus.SessionBus.asyncCall({
+            "service": "org.kde.krunner",
+            "path": "/App",
+            "iface": "org.kde.krunner.App",
+            "member": "toggleDisplay"
+        })
     }
 
     // A plain button with no popup, so it is the widget's whole view (like Show Desktop's).

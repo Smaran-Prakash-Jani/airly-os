@@ -11,6 +11,8 @@ vanguard-placementEnabled=true
 vanguard-quitEnabled=true
 # Full screen like a Mac: a Space of its own per full-screen window, menu bar at the top edge.
 vanguard-fullscreenEnabled=true
+# Trackpad gestures like a Mac's (System Settings > Trackpad Gestures).
+vanguard-gesturesEnabled=true
 # Minimising pours the window into the dock, like the Genie effect on a Mac.
 magiclampEnabled=true
 squashEnabled=false

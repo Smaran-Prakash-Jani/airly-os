@@ -22,6 +22,16 @@ for part in layouts splash; do
 done
 # Vanguard's own compiled parts (see the components stage in the Containerfile).
 cp -a /ctx/components/. /
+# The on-screen display (components/osd) replaces Osd.qml and OsdItem.qml in Plasma's module,
+# which otherwise loads its own compiled copy ("prefer" in qmldir). If Plasma renames or moves
+# them, stop here rather than ship a display that fails to load.
+osd=/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd
+grep -qx 'Osd [0-9.]* Osd.qml' "${osd}/qmldir"
+grep -qx 'OsdItem [0-9.]* OsdItem.qml' "${osd}/qmldir"
+for file in Osd.qml OsdItem.qml; do
+    grep -q 'SPDX-FileCopyrightText: 2026 Vanguard OS' "${osd}/${file}"
+done
+sed -i '/^prefer /d' "${osd}/qmldir"
 
 ### Packages ###################################################################
 dnf5 -y install \

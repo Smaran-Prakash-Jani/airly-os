@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "vanguard-osd",
+        "Name": "Vanguard on-screen display",
+        "Description": "Shows volume, brightness and similar changes under the menu bar, at the right edge of the screen",
+        "Authors": [{ "Name": "Vanguard OS" }],
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "javascript",
+    "KPackageStructure": "KWin/Script"
+}

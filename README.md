@@ -25,7 +25,8 @@ every day from Fedora and [Universal Blue](https://universal-blue.org):
   Sleep, Restart, Shut Down, Lock, Log Out), the front app's name and its menus (KDE and Qt
   apps), status, Control Centre and the clock.
 - **Control Centre** in the menu bar: Wi-Fi, Bluetooth, Focus (do not disturb), Dark Mode,
-  display brightness, sound and what is playing, in one panel.
+  display brightness, sound and what is playing, in one panel. Volume, brightness and other
+  changes show in a small glass panel under the menu bar, at the right.
 - **Dock**, Vanguard's own: glass, magnification, a dot under open apps, Keep in Dock, the
   trash, and **Launchpad** with every app and search.
 - **Window frames** with close, minimise and maximise as traffic lights on the left, a centred
@@ -94,6 +95,7 @@ components/decoration/      window frames with traffic-light buttons (a KWin dec
 components/dock/            the dock and Launchpad (C++ and QML)
 components/menubar/         the Vanguard menu and front app name in the menu bar (QML)
 components/controlcentre/   Control Centre (QML)
+components/osd/             the volume, brightness and other on-screen displays (QML)
 components/appearance/      the Appearance page in System Settings
 build_files/icons.py        builds the Vanguard icon theme from Papirus at image build
 branding/                   sources for the wallpapers, logo, icons and colour schemes, and their scripts

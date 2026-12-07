@@ -3,6 +3,8 @@
 blurEnabled=false
 contrastEnabled=false
 vanguard_glassEnabled=true
+# Volume, brightness and other on-screen displays appear under the menu bar, at the right.
+vanguard-osdEnabled=true
 
 # Vanguard window frames: traffic lights on the left (close, minimise, maximise), no side borders.
 [org.kde.kdecoration2]

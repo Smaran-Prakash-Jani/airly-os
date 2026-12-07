@@ -148,15 +148,34 @@ def index_theme(name: str, inherits: str) -> str:
     return "\n".join(lines)
 
 
+def small_symbols(papirus: Path) -> set[str]:
+    """Names Papirus draws as small symbols outside its app folders (tray, menus, devices).
+
+    A tile of the same name would win over these, since a theme is searched before the themes
+    it inherits from; so those names are left to Papirus at every size.
+    """
+    names = set()
+    for size in ("16x16", "18x18", "22x22", "24x24"):
+        for context in ("actions", "devices", "emblems", "mimetypes", "panel", "places", "status"):
+            folder = papirus / size / context
+            if folder.is_dir() and not folder.is_symlink():
+                names.update(entry.stem for entry in folder.iterdir())
+    return names
+
+
 def main(papirus: Path, out: Path) -> None:
     source = papirus / "64x64" / "apps"
     apps = out / "scalable" / "apps"
     apps.mkdir(parents=True, exist_ok=True)
+    symbols = small_symbols(papirus)
     made = kept = links = skipped = 0
     for entry in sorted(source.iterdir()):
         if entry.suffix != ".svg":
             continue
         name = entry.stem
+        if name in symbols:
+            skipped += 1
+            continue
         if any((apps / f"{name}{ext}").exists() or (apps / f"{name}{ext}").is_symlink() for ext in (".svg", ".svgz")):
             kept += 1
             continue

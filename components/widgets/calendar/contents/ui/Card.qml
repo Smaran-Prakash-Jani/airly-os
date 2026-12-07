@@ -81,32 +81,38 @@ Item {
             asynchronous: true
         }
     }
-    // ...cut to the card's rounded shape...
+    // ...blurred, a little brighter and more colourful, like glass, and cut to the card's
+    // rounded shape.
     Item {
-        id: shape
-        anchors.fill: behind
-        visible: false
+        anchors.fill: parent
+        clip: true
         layer.enabled: true
-        Rectangle {
-            x: card.bleed
-            y: card.bleed
-            width: card.width
-            height: card.height
-            radius: card.radius
-            color: "black"
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: shape
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+        }
+        MultiEffect {
+            x: -card.bleed
+            y: -card.bleed
+            width: behind.width
+            height: behind.height
+            source: behind
+            blurEnabled: true
+            blur: 1.0
+            blurMax: 48
+            saturation: 0.3
+            brightness: card.lightBehind ? 0.06 : 0.02
         }
     }
-    // ...and blurred, a little brighter and more colourful, like glass.
-    MultiEffect {
-        anchors.fill: behind
-        source: behind
-        blurEnabled: true
-        blur: 1.0
-        blurMax: 48
-        saturation: 0.3
-        brightness: card.lightBehind ? 0.06 : 0.02
-        maskEnabled: true
-        maskSource: shape
+    Rectangle {
+        id: shape
+        anchors.fill: parent
+        radius: card.radius
+        color: "black"
+        visible: false
+        layer.enabled: true
     }
     // A light tint, then the rim.
     Rectangle {

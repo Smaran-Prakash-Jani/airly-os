@@ -216,30 +216,36 @@ PlasmoidItem {
                     spacing: 0
                     Repeater {
                         model: root.hours
-                        delegate: ColumnLayout {
+                        // Each hour takes an equal share of the row, its column centred in it.
+                        delegate: Item {
                             id: hour
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            spacing: Kirigami.Units.smallSpacing
-                            PlasmaComponents.Label {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: hour.modelData.time
-                                font.weight: Font.DemiBold
-                                opacity: 0.75
-                            }
-                            Kirigami.Icon {
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                                Layout.preferredHeight: Layout.preferredWidth
-                                source: root.describe(hour.modelData.code, hour.modelData.day)[1]
-                                isMask: true
-                                color: Kirigami.Theme.textColor
-                            }
-                            PlasmaComponents.Label {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: root.degrees(hour.modelData.temperature)
-                                font.weight: Font.DemiBold
+                            implicitHeight: column.implicitHeight
+                            ColumnLayout {
+                                id: column
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: Kirigami.Units.smallSpacing
+                                PlasmaComponents.Label {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: hour.modelData.time
+                                    font.weight: Font.DemiBold
+                                    opacity: 0.75
+                                }
+                                Kirigami.Icon {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                    Layout.preferredHeight: Layout.preferredWidth
+                                    source: root.describe(hour.modelData.code, hour.modelData.day)[1]
+                                    isMask: true
+                                    color: Kirigami.Theme.textColor
+                                }
+                                PlasmaComponents.Label {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: root.degrees(hour.modelData.temperature)
+                                    font.weight: Font.DemiBold
+                                }
                             }
                         }
                     }

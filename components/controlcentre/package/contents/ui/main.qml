@@ -68,7 +68,7 @@ PlasmoidItem {
     // the menu bar's height) is kept once it exists.
     property bool open: false
     property bool editing: false
-    property Item button: null
+    property var button: null
     // When Control Centre last closed because another window took the focus: a click on its
     // menu-bar button right then (which took the focus) shouldn't open it again.
     property double closedAt: 0
@@ -222,16 +222,19 @@ PlasmoidItem {
     }
 
     preferredRepresentation: compactRepresentation
-    // The global shortcut opens and closes the floating panes, not a Plasma popup.
-    activationTogglesExpanded: false
     Plasmoid.icon: "vanguard-control-centre-symbolic"
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
     toolTipMainText: i18nc("@info:tooltip", "Control Centre")
     toolTipSubText: ""
 
-    Connections {
-        target: Plasmoid
-        function onActivated() {
+    // Plasma's own popup is never shown (Plasma needs one to show the button at all): asked to
+    // expand (its shortcut, say), it opens the panes instead.
+    fullRepresentation: Item {}
+    onExpandedChanged: {
+        if (root.expanded) {
+            // Closed again on the next turn: Plasma ignores a change made while it is still
+            // handling this one.
+            Qt.callLater(() => root.expanded = false)
             root.open = !root.open
         }
     }
@@ -270,6 +273,9 @@ PlasmoidItem {
         id: compact
         Layout.preferredWidth: Kirigami.Units.iconSizes.small + Kirigami.Units.largeSpacing * 2
         Layout.fillHeight: true
+        // Where Control Centre opens: this button's screen, below its bar.
+        readonly property string screenName: Screen.name
+        readonly property real barHeight: Window.height
         hoverEnabled: true
         onClicked: {
             if (!root.open && Date.now() - root.closedAt < 400) {
@@ -298,14 +304,13 @@ PlasmoidItem {
             color: Kirigami.Theme.textColor
         }
     }
-    fullRepresentation: Item {}
 
     // The floating panes: a see-through window over the screen, below the menu bar. A click
     // outside the panes, or Escape, closes it, like on a Mac.
     Window {
         id: overlay
 
-        readonly property real barHeight: root.button && root.button.Window.window ? root.button.Window.window.height : Kirigami.Units.gridUnit * 1.75
+        readonly property real barHeight: root.button && root.button.barHeight > 0 ? root.button.barHeight : Kirigami.Units.gridUnit * 1.75
         readonly property real cell: Math.round(Kirigami.Units.gridUnit * 3.6)
         readonly property real gap: Math.round(Kirigami.Units.gridUnit * 0.75)
         readonly property real margin: Math.round(Kirigami.Units.gridUnit * 0.6)
@@ -315,7 +320,16 @@ PlasmoidItem {
 
         visible: root.open || fadeOut.running
         color: "transparent"
-        screen: root.button && root.button.Window.window ? root.button.Window.window.screen : Qt.application.screens[0]
+        screen: {
+            const screens = Qt.application.screens
+            const name = root.button ? root.button.screenName : ""
+            for (let i = 0; i < screens.length; ++i) {
+                if (screens[i].name === name) {
+                    return screens[i]
+                }
+            }
+            return screens[0]
+        }
         width: screen ? screen.width : 1280
         height: screen ? screen.height - barHeight : 800
         LayerShell.Window.scope: "vanguard-controlcentre"

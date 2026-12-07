@@ -1,0 +1,5 @@
+# Input defaults. A device's own settings (System Settings, Mouse & Touchpad) win over these.
+
+[Libinput][Defaults][Touchpad]
+# Content follows your fingers on the touchpad, like a Mac ("natural" scrolling).
+NaturalScroll=true

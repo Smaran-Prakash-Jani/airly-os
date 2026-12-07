@@ -41,7 +41,7 @@ every day from Fedora and [Universal Blue](https://universal-blue.org):
 - **Mac keys,** with Meta as Command: tap Meta to search, Meta+Tab to switch apps (one large icon
   per app), Meta+` for the windows of one app, Meta+Shift+3 / 4 / 5 for screenshots.
 - Minimising pours the window into its dock icon; menus are frosted glass; the Terminal follows
-  the light or dark look.
+  the light or dark look; touchpads scroll the natural way, like a Mac.
 
 ### AI tools, ready at first login
 

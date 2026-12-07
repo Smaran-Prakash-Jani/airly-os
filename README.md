@@ -34,7 +34,9 @@ every day from Fedora and [Universal Blue](https://universal-blue.org):
 - **Window frames** with close, minimise and maximise as traffic lights on the left, a centred
   title (the document, not the app, which the menu bar shows), rounded corners and soft shadows.
   New windows open in the middle of the screen; more windows of the same app are cascaded.
-- **Icons:** every app on the same rounded tile, with hand-made icons for the core apps.
+- **Icons:** every app on the same rounded tile, with hand-made icons for the core apps, which
+  have plain names: Files, Terminal and App Store (searching for Dolphin, Konsole or Discover
+  still finds them).
 - Four 5K wallpapers (Tide, Bloom, Grove, Aurora), each in light and dark.
 - Inter for the interface and JetBrains Mono for code.
 - Vanguard Light (the default) and Vanguard Dark colour schemes, with one blue accent.

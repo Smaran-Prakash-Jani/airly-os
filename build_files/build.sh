@@ -108,6 +108,9 @@ gtk-update-icon-cache -qf /usr/share/icons/Vanguard-Dark || true
 # Screenshots with the Mac's keys: Meta+Shift+3 the screen, 4 an area, 5 Spectacle's window.
 python3 /ctx/mac-shortcuts.py /usr/share/applications/org.kde.spectacle.desktop
 
+# Plain names for the core apps, like a Mac: Files, Terminal and App Store.
+python3 /ctx/app-names.py /usr/share/applications
+
 ### Signed updates #############################################################
 # Updates are only accepted when they carry our cosign signature.
 install -Dm0644 /ctx/cosign.pub /etc/pki/containers/vanguard-os.pub

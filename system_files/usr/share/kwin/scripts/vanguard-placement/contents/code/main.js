@@ -81,9 +81,12 @@ function place(window) {
     }
     function stop() {
         timer.stop();
-        window.frameGeometryChanged.disconnect(settle);
-        window.interactiveMoveResizeStarted.disconnect(stop);
         timer.timeout.disconnect(stop);
+        // A window closed while settling has no signals left to disconnect.
+        if (window.frameGeometryChanged) {
+            window.frameGeometryChanged.disconnect(settle);
+            window.interactiveMoveResizeStarted.disconnect(stop);
+        }
     }
     window.frameGeometryChanged.connect(settle);
     window.interactiveMoveResizeStarted.connect(stop);

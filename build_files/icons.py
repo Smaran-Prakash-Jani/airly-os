@@ -7,8 +7,15 @@ to the squircle instead of being boxed twice. Small sizes (menus, tabs, the tray
 Papirus, where a tile would make the symbol too small to read. Hand-made icons already present in
 the output folder are kept.
 
+Every other kind of icon (actions, status, panel, places, symbolic...) is linked in from Papirus-Light
+(or Papirus-Dark for Vanguard Dark), folder by folder. KDE looks for a name, and then for shorter
+forms of it ("display-brightness-symbolic", "display-brightness", ...), inside one theme before it
+tries the themes that theme inherits from; without those folders, a shorter name that matches an
+app tile would win over the exact symbol from Papirus.
+
     icons.py /usr/share/icons/Papirus /usr/share/icons/Vanguard
 """
+import configparser
 import gzip
 import math
 import os
@@ -134,18 +141,57 @@ def wrap(svg: str) -> str | None:
             f'width="{CANVAS}" height="{CANVAS}" viewBox="0 0 {CANVAS} {CANVAS}">{shadows}{body}</svg>\n')
 
 
-def index_theme(name: str, inherits: str) -> str:
-    dirs = ["scalable/apps"] + [f"{s}/apps" for s in SMALL_SIZES]
+def other_folders(variant: Path) -> list[tuple[str, dict]]:
+    """Every folder of a Papirus variant except its app folders, with its index.theme section."""
+    index = configparser.ConfigParser(interpolation=None, strict=False)
+    index.optionxform = str
+    index.read(variant / "index.theme")
+    head = index["Icon Theme"]
+    folders, seen = [], set()
+    for key in ("Directories", "ScaledDirectories"):
+        for folder in filter(None, head.get(key, "").split(",")):
+            parts = folder.split("/")
+            if folder in seen or ("symbolic" not in parts and parts[-1] in ("apps", "categories")):
+                continue
+            seen.add(folder)
+            if index.has_section(folder) and (variant / folder).exists():
+                folders.append((folder, dict(index[folder])))
+    return folders
+
+
+def index_theme(name: str, inherits: str, folders: list[tuple[str, dict]]) -> str:
+    own = ["scalable/apps"] + [f"{s}/apps" for s in SMALL_SIZES]
     lines = ["[Icon Theme]", f"Name={name}",
              "Comment=Vanguard OS: app icons on rounded tiles, everything else from Papirus",
              f"Inherits={inherits},breeze,hicolor", "Example=folder", "",
-             "DisplayDepth=32", "FollowsColorScheme=true", f"Directories={','.join(dirs)}", "",
+             "DisplayDepth=32", "FollowsColorScheme=true",
+             f"Directories={','.join(own + [f for f, _ in folders])}", "",
              "[scalable/apps]", "Size=64", "MinSize=32", "MaxSize=1024", "Context=Applications", "Type=Scalable", ""]
     for s in SMALL_SIZES:
         size = int(s.split("x")[0])
         lines += [f"[{s}/apps]", f"Size={size}"] + (["Scale=2"] if s.endswith("@2x") else []) + \
                  ["Context=Applications", "Type=Fixed", ""]
+    for folder, section in folders:
+        lines += [f"[{folder}]"] + [f"{k}={v}" for k, v in section.items()] + [""]
     return "\n".join(lines)
+
+
+def link(target: Path, source: Path) -> None:
+    """Makes `target` a relative link to the folder `source`, unless it already exists."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.exists() and not target.is_symlink():
+        os.symlink(os.path.relpath(source, target.parent), target)
+
+
+def finish_theme(out: Path, name: str, papirus: Path, variant: str, tiles: Path) -> None:
+    """Links the tiles, the small Papirus app icons and the variant's other folders into `out`."""
+    link(out / "scalable" / "apps", tiles)
+    for s in SMALL_SIZES:
+        link(out / s / "apps", papirus / s / "apps")
+    folders = other_folders(papirus.parent / variant)
+    for folder, _ in folders:
+        link(out / folder, papirus.parent / variant / folder)
+    (out / "index.theme").write_text(index_theme(name, variant, folders))
 
 
 def small_symbols(papirus: Path) -> set[str]:
@@ -196,21 +242,9 @@ def main(papirus: Path, out: Path) -> None:
     for link in apps.iterdir():
         if link.is_symlink() and not link.exists():
             link.unlink()
-    for s in SMALL_SIZES:
-        small = out / s / "apps"
-        small.parent.mkdir(parents=True, exist_ok=True)
-        if not small.exists():
-            os.symlink(os.path.relpath(papirus / s / "apps", small.parent), small)
-    (out / "index.theme").write_text(index_theme("Vanguard", "Papirus-Light"))
-
+    finish_theme(out, "Vanguard", papirus, "Papirus-Light", apps)
     # Dark: the same tiles, with Papirus-Dark for everything else.
-    dark = out.parent / f"{out.name}-Dark"
-    dark.mkdir(exist_ok=True)
-    for d in ["scalable"] + SMALL_SIZES:
-        link = dark / d
-        if not link.exists():
-            os.symlink(os.path.relpath(out / d, dark), link)
-    (dark / "index.theme").write_text(index_theme("Vanguard Dark", "Papirus-Dark"))
+    finish_theme(out.parent / f"{out.name}-Dark", "Vanguard Dark", papirus, "Papirus-Dark", apps)
     print(f"Vanguard icons: {made} tiled, {links} links, {kept} hand-made kept, {skipped} skipped")
 
 

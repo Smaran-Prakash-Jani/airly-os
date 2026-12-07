@@ -5,6 +5,9 @@ contrastEnabled=false
 vanguard_glassEnabled=true
 # Volume, brightness and other on-screen displays appear under the menu bar, at the right.
 vanguard-osdEnabled=true
+# Minimising pours the window into its dock icon, like the Genie effect on a Mac.
+magiclampEnabled=true
+squashEnabled=false
 
 # Vanguard window frames: traffic lights on the left (close, minimise, maximise), no side borders.
 [org.kde.kdecoration2]

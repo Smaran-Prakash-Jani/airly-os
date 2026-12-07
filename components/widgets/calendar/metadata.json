@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vanguard OS"
+            }
+        ],
+        "Category": "Date and Time",
+        "Description": "Today's date and the month at a glance, like a Mac's",
+        "Icon": "view-calendar",
+        "Id": "org.vanguard.widget.calendar",
+        "License": "GPL-3.0-or-later",
+        "Name": "Calendar",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

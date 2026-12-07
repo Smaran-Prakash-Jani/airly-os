@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vanguard OS"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "How busy the processor is and how much memory is in use, as rings",
+        "Icon": "utilities-system-monitor",
+        "Id": "org.vanguard.widget.system",
+        "License": "GPL-3.0-or-later",
+        "Name": "System",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

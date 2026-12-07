@@ -70,6 +70,10 @@ def main(source: Path, schemes: Path, out: Path) -> None:
         # The glass effect makes windows see-through; Kvantum's own translucency would hide it.
         text = set_key(text, "%General", "translucent_windows", "false")
         text = set_key(text, "%General", "reduce_window_opacity", "0")
+        if mactahoe == "MacTahoeDark":
+            # MacTahoe's dark menu artwork is nearly solid (its light one is already see-through),
+            # so the glass KWin draws behind menus barely showed: let 70 % of it through.
+            text = set_key(text, "%General", "reduce_menu_opacity", "70")
         for section in ("Window", "Dialog", "Toolbar"):
             text = set_key(text, section, "interior", "false")
         for key, value in scheme_colours(schemes / f"{scheme}.colors").items():

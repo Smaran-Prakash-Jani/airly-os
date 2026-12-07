@@ -22,10 +22,8 @@ Window {
     flags: Qt.Dialog
     width: 460
     height: body.implicitHeight + 2 * Kirigami.Units.largeSpacing * 2
-    minimumWidth: width
-    maximumWidth: width
-    minimumHeight: height
-    maximumHeight: height
+    minimumWidth: 460
+    maximumWidth: 460
     color: Kirigami.Theme.backgroundColor
     visible: false
 

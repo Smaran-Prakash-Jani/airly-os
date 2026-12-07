@@ -88,6 +88,9 @@ Dock::Dock(QObject *parent)
     // The Trash shows full or empty. Only the home Trash is watched; that is where nearly
     // everything goes.
     m_trashFiles = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/Trash/files"_L1;
+    // Made now if missing (as the Trash itself would), so the watch sees the first file go in.
+    QDir().mkpath(m_trashFiles);
+    QDir().mkpath(QFileInfo(m_trashFiles).absolutePath() + "/info"_L1);
     m_trashWatch = new KDirWatch(this);
     m_trashWatch->addDir(m_trashFiles);
     connect(m_trashWatch, &KDirWatch::dirty, this, &Dock::updateTrash);

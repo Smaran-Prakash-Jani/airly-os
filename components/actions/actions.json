@@ -8,7 +8,6 @@
         "Description": "Quick actions, like Spotlight's: timers, screenshots, Dark Mode, Wi-Fi, Do Not Disturb and more",
         "EnabledByDefault": true,
         "Icon": "system-run",
-        "Id": "krunner_vanguard_actions",
         "License": "GPL-3.0-or-later",
         "Name": "Actions",
         "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"

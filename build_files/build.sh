@@ -38,6 +38,7 @@ dnf5 -y install \
     rsms-inter-fonts \
     jetbrains-mono-fonts-all \
     papirus-icon-theme \
+    kvantum \
     nodejs \
     nodejs-npm \
     plasma-welcome \
@@ -100,10 +101,46 @@ grep -q '^WatermarkVerticalAlignment=' "$theme/vanguard.plymouth" ||
 cat "$theme/vanguard.plymouth"
 plymouth-set-default-theme vanguard
 
-# Icons: Papirus app icons on Vanguard squircle tiles (hand-made ones in system_files win).
-python3 /ctx/icons.py /usr/share/icons/Papirus /usr/share/icons/Vanguard
-gtk-update-icon-cache -qf /usr/share/icons/Vanguard || true
-gtk-update-icon-cache -qf /usr/share/icons/Vanguard-Dark || true
+# Icons and app style from MacTahoe by Vince Liuice: icons GPL-3.0, Kvantum style LGPL-3.0.
+# Fetched at fixed commits and checked, so every build gets the same files.
+mactahoe=/tmp/mactahoe
+fetch_mactahoe() { # <repository> <commit> <sha256> <folder>
+    mkdir -p "$4"
+    curl -fsSL --retry 3 -o "$4.tar.gz" "https://github.com/vinceliuice/$1/archive/$2.tar.gz"
+    echo "$3  $4.tar.gz" | sha256sum -c -
+    tar xzf "$4.tar.gz" -C "$4" --strip-components=1
+}
+fetch_mactahoe MacTahoe-icon-theme 839848b9a8a38a92a6936e30c4abe35cc6f2546d \
+    00cb36a3883e40687ade9f57a0c1dd3e14fda84b73efc69aa86e2be67f32ab0a "${mactahoe}/icons"
+fetch_mactahoe MacTahoe-kde cbf6a1f71b591d143184855d62f6272ce533e7c3 \
+    b8b427a036438100faeaf2204cde3e5b4e09efc1a06e7b620a072167bd6b4256 "${mactahoe}/kde"
+
+# Vanguard Tiles: every Papirus app icon on a Vanguard squircle tile (hand-made ones in
+# system_files win). Hidden; Vanguard and Vanguard Dark fall back to it.
+python3 /ctx/icons.py /usr/share/icons/Papirus /usr/share/icons/Vanguard-Tiles
+# Vanguard and Vanguard Dark: MacTahoe, without the icons that copy Apple's (mac-icons.py).
+# MacTahoe's installer makes Vanguard, Vanguard-light and Vanguard-dark; the light variant, its
+# Mac cursors and its icon cache step are left out.
+mkdir -p "${mactahoe}/bin" "${mactahoe}/out"
+printf '#!/bin/sh\nexit 0\n' >"${mactahoe}/bin/gtk-update-icon-cache"
+chmod +x "${mactahoe}/bin/gtk-update-icon-cache"
+PATH="${mactahoe}/bin:${PATH}" bash "${mactahoe}/icons/install.sh" -d "${mactahoe}/out" -n Vanguard
+rm -rf "${mactahoe}/out/Vanguard-light" "${mactahoe}"/out/*/cursors "${mactahoe}"/out/*/cursors_scalable
+mv -T "${mactahoe}/out/Vanguard" /usr/share/icons/Vanguard
+mv -T "${mactahoe}/out/Vanguard-dark" /usr/share/icons/Vanguard-Dark
+python3 /ctx/mac-icons.py /usr/share/icons/Vanguard /usr/share/icons/Vanguard-Dark \
+    /usr/share/icons/Vanguard-Tiles /usr/share/icons/Papirus \
+    /ctx/system_files/usr/share/icons/Vanguard-Tiles/scalable/apps
+test -z "$(find /usr/share/icons/Vanguard /usr/share/icons/Vanguard-Dark -xtype l -print -quit)"
+for theme in Vanguard Vanguard-Dark Vanguard-Tiles Vanguard-Tiles-Dark; do
+    gtk-update-icon-cache -qf "/usr/share/icons/${theme}" || true
+done
+# Kvantum draws the Mac-style controls of Qt apps; the light and dark looks pick its variant.
+python3 /ctx/kvantum.py "${mactahoe}/kde/Kvantum/MacTahoe" /usr/share/color-schemes /usr/share/Kvantum
+for style in Vanguard VanguardDark; do
+    cp "${mactahoe}/kde/LICENSE" "${mactahoe}/kde/AUTHORS" "/usr/share/Kvantum/${style}/"
+done
+rm -rf "${mactahoe}"
 
 # Screenshots with the Mac's keys: Meta+Shift+3 the screen, 4 an area, 5 Spectacle's window.
 python3 /ctx/mac-shortcuts.py /usr/share/applications/org.kde.spectacle.desktop

@@ -150,7 +150,7 @@ shadeSortColumn=true
 LookAndFeelPackage=org.vanguard.desktop.light
 DefaultDarkLookAndFeel=org.vanguard.desktop
 DefaultLightLookAndFeel=org.vanguard.desktop.light
-widgetStyle=Breeze
+widgetStyle=kvantum
 contrast=4
 
 [WM]

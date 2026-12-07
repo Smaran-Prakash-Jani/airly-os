@@ -107,7 +107,9 @@ components/controlcentre/   Control Centre (QML)
 components/search/          the search button in the menu bar, which also takes the Meta key (QML)
 components/osd/             the volume, brightness and other on-screen displays (QML)
 components/appearance/      the Appearance page in System Settings
-build_files/icons.py        builds the Vanguard icon theme from Papirus at image build
+build_files/mac-icons.py    builds the Vanguard icon themes from MacTahoe, minus Apple look-alikes
+build_files/icons.py        builds Vanguard Tiles: Papirus app icons on Vanguard tiles, the fallback
+build_files/kvantum.py      builds the Vanguard Kvantum styles (Mac-style controls) from MacTahoe
 branding/                   sources for the wallpapers, logo, icons and colour schemes, and their scripts
 iso/                        the live session and installer used only to build the ISO
 .github/workflows/          build.yml (signed images, daily), build-iso.yml (ISO on demand)
@@ -124,8 +126,12 @@ To change the colours, edit `branding/colors.py` and run `python3 branding/color
 - Code: [GPL-3.0-or-later](LICENSE).
 - Artwork (wallpapers, logo, core icons): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - Vanguard Glass is based on KWin's Blur effect (GPL-2.0-or-later).
-- App icons other than the core set are [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme)
-  (GPL-3.0) placed on Vanguard tiles.
+- Icons: [MacTahoe](https://github.com/vinceliuice/MacTahoe-icon-theme) by Vince Liuice (GPL-3.0),
+  without the icons that copy Apple's apps, hardware or logo. Those, and apps MacTahoe has no icon
+  for, get [Papirus](https://github.com/PapirusDevelopmentTeam/papirus-icon-theme) icons (GPL-3.0)
+  placed on Vanguard tiles.
+- Controls: the [MacTahoe KDE](https://github.com/vinceliuice/MacTahoe-kde) Kvantum theme by Vince
+  Liuice (LGPL-3.0) in Vanguard's colours, drawn by [Kvantum](https://github.com/tsujan/Kvantum).
 - Built on [Fedora](https://fedoraproject.org), [KDE Plasma](https://kde.org/plasma-desktop/)
   and [Universal Blue](https://universal-blue.org). The build setup started from
   [ublue-os/image-template](https://github.com/ublue-os/image-template) and the live ISO from

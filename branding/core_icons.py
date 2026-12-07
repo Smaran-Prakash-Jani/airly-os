@@ -1,8 +1,9 @@
 #!/usr/bin/python3
 """Hand-made Vanguard icons for the core apps, on the same squircle tile as every other icon.
 
-Writes system_files/usr/share/icons/Vanguard/scalable/apps/*.svg (plus a copy of Launchpad in
-hicolor, for other icon themes). The image build tiles every other Papirus icon around these.
+Writes system_files/usr/share/icons/Vanguard-Tiles/scalable/apps/*.svg (plus a copy of Launchpad in
+hicolor, for other icon themes). The image build tiles every other Papirus icon around these, and
+they take the place of MacTahoe's icons of the same name in Vanguard and Vanguard Dark.
 """
 import math
 import os
@@ -13,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "build_files"))
 from icons import BODY, BODY_X, BODY_Y, CANVAS, SHADOW_FAR, SHADOW_NEAR, TILE  # noqa: E402
 
-OUT = ROOT / "system_files/usr/share/icons/Vanguard/scalable/apps"
+OUT = ROOT / "system_files/usr/share/icons/Vanguard-Tiles/scalable/apps"
 HICOLOR = ROOT / "system_files/usr/share/icons/hicolor/scalable/apps"
 CX = CANVAS / 2
 CY = BODY_Y + BODY / 2

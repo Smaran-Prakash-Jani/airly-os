@@ -29,7 +29,7 @@ KDEGLOBALS_EXTRA = {
         "LookAndFeelPackage=org.vanguard.desktop.light",
         "DefaultDarkLookAndFeel=org.vanguard.desktop",
         "DefaultLightLookAndFeel=org.vanguard.desktop.light",
-        "widgetStyle=Breeze",
+        "widgetStyle=kvantum",  # Vanguard (Kvantum); the dark look uses kvantum-dark
     ],
     "Icons": ["Theme=Vanguard"],
 }

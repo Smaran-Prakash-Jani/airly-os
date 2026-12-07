@@ -1,0 +1,4 @@
+# Kvantum draws the Mac-style controls. The look picks the variant: widget style "kvantum"
+# uses Vanguard, "kvantum-dark" uses VanguardDark (both built by build_files/kvantum.py).
+[General]
+theme=Vanguard

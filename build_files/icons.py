@@ -1,19 +1,20 @@
 #!/usr/bin/python3
-"""Builds the Vanguard icon theme from Papirus at image build time.
+"""Builds the Vanguard Tiles icon themes from Papirus at image build time.
 
-Every Papirus app icon is placed on the Vanguard squircle tile, so the dock, Launchpad and app
+Vanguard and Vanguard Dark (mac-icons.py) start from MacTahoe and fall back to these themes for
+every app MacTahoe has no icon for, and for the MacTahoe icons that copy Apple's. Every Papirus app icon is placed on the Vanguard squircle tile, so the dock, Launchpad and app
 lists show one consistent shape, like a Mac. Icons that already are a full square tile are clipped
 to the squircle instead of being boxed twice. Small sizes (menus, tabs, the tray) stay plain
 Papirus, where a tile would make the symbol too small to read. Hand-made icons already present in
 the output folder are kept.
 
 Every other kind of icon (actions, status, panel, places, symbolic...) is linked in from Papirus-Light
-(or Papirus-Dark for Vanguard Dark), folder by folder. KDE looks for a name, and then for shorter
+(or Papirus-Dark for Vanguard Tiles Dark), folder by folder. KDE looks for a name, and then for shorter
 forms of it ("display-brightness-symbolic", "display-brightness", ...), inside one theme before it
 tries the themes that theme inherits from; without those folders, a shorter name that matches an
 app tile would win over the exact symbol from Papirus.
 
-    icons.py /usr/share/icons/Papirus /usr/share/icons/Vanguard
+    icons.py /usr/share/icons/Papirus /usr/share/icons/Vanguard-Tiles
 """
 import configparser
 import gzip
@@ -164,7 +165,9 @@ def index_theme(name: str, inherits: str, folders: list[tuple[str, dict]]) -> st
     own = ["scalable/apps"] + [f"{s}/apps" for s in SMALL_SIZES]
     lines = ["[Icon Theme]", f"Name={name}",
              "Comment=Vanguard OS: app icons on rounded tiles, everything else from Papirus",
-             f"Inherits={inherits},breeze,hicolor", "Example=folder", "",
+             f"Inherits={inherits},breeze,hicolor", "Example=folder",
+             "Hidden=true",  # a fallback for Vanguard and Vanguard Dark, not a choice of its own
+             "",
              "DisplayDepth=32", "FollowsColorScheme=true",
              f"Directories={','.join(own + [f for f, _ in folders])}", "",
              "[scalable/apps]", "Size=64", "MinSize=32", "MaxSize=1024", "Context=Applications", "Type=Scalable", ""]
@@ -293,10 +296,10 @@ def main(papirus: Path, out: Path) -> None:
             with gzip.open(apps / f"{name}.svgz", "wt", compresslevel=9) as f:
                 f.write(wrapped)
             fallbacks += 1
-    finish_theme(out, "Vanguard", papirus, "Papirus-Light", apps)
+    finish_theme(out, "Vanguard Tiles", papirus, "Papirus-Light", apps)
     # Dark: the same tiles, with Papirus-Dark for everything else.
-    finish_theme(out.parent / f"{out.name}-Dark", "Vanguard Dark", papirus, "Papirus-Dark", apps)
-    print(f"Vanguard icons: {made} tiled, {fallbacks} from other sources, {links} links, "
+    finish_theme(out.parent / f"{out.name}-Dark", "Vanguard Tiles Dark", papirus, "Papirus-Dark", apps)
+    print(f"Vanguard tiles: {made} tiled, {fallbacks} from other sources, {links} links, "
           f"{kept} hand-made kept, {skipped} skipped")
 
 

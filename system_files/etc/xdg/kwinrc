@@ -22,3 +22,9 @@ BorderSizeAuto=false
 # Overview (like Mission Control) stays on Meta+W and the touchpad swipe up.
 [Effect-overview]
 BorderActivate=9
+
+# Alt+Tab and Meta+Tab switch apps like Command-Tab: one large icon per app on glass.
+# Meta+` goes through the windows of the app in front, like Command-`.
+[TabBox]
+LayoutName=big_icons
+ApplicationsMode=1

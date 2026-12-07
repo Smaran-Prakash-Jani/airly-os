@@ -20,7 +20,7 @@ const QString s_script = QStringLiteral("vanguard-gestures");
 const QString s_group = QStringLiteral("Script-vanguard-gestures");
 
 // The same defaults as KWin script vanguard-gestures; change both together.
-const QHash<QString, QString> &defaults()
+const QHash<QString, QString> &gestureDefaults()
 {
     static const QHash<QString, QString> table = {
         {QStringLiteral("Swipe3Up"), QStringLiteral("overview")},
@@ -65,7 +65,7 @@ int VanguardGestures::revision() const
 bool VanguardGestures::atDefaults() const
 {
     const KConfigGroup group = m_kwin->group(s_group);
-    for (auto it = defaults().cbegin(); it != defaults().cend(); ++it) {
+    for (auto it = gestureDefaults().cbegin(); it != gestureDefaults().cend(); ++it) {
         if (group.readEntry(it.key(), it.value()) != it.value()) {
             return false;
         }
@@ -75,16 +75,16 @@ bool VanguardGestures::atDefaults() const
 
 QString VanguardGestures::choice(const QString &key) const
 {
-    return m_kwin->group(s_group).readEntry(key, defaults().value(key, QStringLiteral("none")));
+    return m_kwin->group(s_group).readEntry(key, gestureDefaults().value(key, QStringLiteral("none")));
 }
 
 void VanguardGestures::setChoice(const QString &key, const QString &action)
 {
-    if (!defaults().contains(key) || action.isEmpty() || choice(key) == action) {
+    if (!gestureDefaults().contains(key) || action.isEmpty() || choice(key) == action) {
         return;
     }
     KConfigGroup group = m_kwin->group(s_group);
-    if (action == defaults().value(key)) {
+    if (action == gestureDefaults().value(key)) {
         group.deleteEntry(key);
     } else {
         group.writeEntry(key, action);

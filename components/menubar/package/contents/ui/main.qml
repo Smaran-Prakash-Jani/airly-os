@@ -3,7 +3,9 @@
 
 // Left side of the Vanguard menu bar: the Vanguard menu (about, settings, store, force quit,
 // sleep, restart, shut down, lock, log out) and the bold name of the app in front, which opens
-// that app's own menu (hide, full screen, quit).
+// that app's own menu (hide, hide others, show all, full screen, quit). Apps that don't publish
+// menus of their own get File, Window and Help, like every app on a Mac; with no app in front,
+// the desktop gets File, Go, Window and Help, like the Finder's.
 
 pragma ComponentBehavior: Bound
 
@@ -29,6 +31,67 @@ PlasmoidItem {
     property string frontApp: ""
     property int frontRow: -1
     property bool frontFullScreen: false
+    property bool frontHasMenu: false
+    // Menus shown after the app's name when it has none of its own.
+    readonly property var standardMenus: frontRow < 0 ? ["file", "go", "window", "help"]
+                                       : frontHasMenu ? [] : ["file", "window", "help"]
+
+    function shortcut(component, name) {
+        run("busctl --user call org.kde.kglobalaccel /component/" + component
+            + " org.kde.kglobalaccel.Component invokeShortcut s '" + name + "'")
+    }
+    function frontIndex() {
+        return tasks.makeModelIndex(frontRow)
+    }
+    // Hide Others and Show All: minimise or bring back every other window on this Space.
+    function hideOthers(hide) {
+        for (let i = 0; i < rows.count; ++i) {
+            const row = rows.objectAt(i)
+            if (row && !row.active && row.minimized !== hide) {
+                tasks.requestToggleMinimized(tasks.makeModelIndex(row.index))
+            }
+        }
+    }
+    // Whether the app in front publishes menus with anything in them (some publish an empty
+    // one): asks its menu over D-Bus for the top-level items. Checked again a moment later, as
+    // apps fill their menus in after the window appears.
+    property string frontMenu: ""
+    onFrontMenuChanged: probeMenu()
+    function probeMenu() {
+        menuProbeAgain.stop()
+        if (frontMenu === "") {
+            frontHasMenu = false
+            return
+        }
+        const [service, path] = frontMenu.split(" ")
+        menuProbe.connectSource("busctl --user call " + service + " " + path
+                                + " com.canonical.dbusmenu GetLayout iias 0 1 0 # " + Date.now())
+        menuProbeAgain.start()
+    }
+    P5Support.DataSource {
+        id: menuProbe
+        engine: "executable"
+        onNewData: (sourceName, data) => {
+            disconnectSource(sourceName)
+            const [service, path] = root.frontMenu.split(" ")
+            if (root.frontMenu === "" || !sourceName.startsWith("busctl --user call " + service + " " + path + " ")) {
+                return
+            }
+            // One "(ia{sv}av)" for the menu itself and one for each item in it.
+            const items = ((data["stdout"] || "").match(/\(ia\{sv\}av\)/g) || []).length - 1
+            root.frontHasMenu = items > 0
+        }
+    }
+    Timer {
+        id: menuProbeAgain
+        interval: 1500
+        onTriggered: if (root.frontMenu !== "") root.probeMenu()
+    }
+
+    function openMenu(menu, button) {
+        menu.visualParent = button
+        menu.open(0, button.height)
+    }
 
     preferredRepresentation: compactRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
@@ -56,6 +119,7 @@ PlasmoidItem {
     }
 
     Instantiator {
+        id: rows
         model: tasks
         delegate: QtObject {
             required property int index
@@ -63,22 +127,29 @@ PlasmoidItem {
             readonly property bool active: model.IsActive === true
             readonly property string name: model.AppName || ""
             readonly property bool fullScreen: model.IsFullScreen === true
+            readonly property bool minimized: model.IsMinimized === true
+            // Apps with a menu of their own publish it, and the menu bar's next widget shows it.
+            readonly property string menu: (model.ApplicationMenuServiceName || "") !== "" && (model.ApplicationMenuObjectPath || "") !== ""
+                                           ? model.ApplicationMenuServiceName + " " + model.ApplicationMenuObjectPath : ""
 
             function claim() {
                 if (active) {
                     root.frontRow = index
                     root.frontApp = name
                     root.frontFullScreen = fullScreen
+                    root.frontMenu = menu
                 } else if (root.frontRow === index) {
                     root.frontRow = -1
                     root.frontApp = ""
                     root.frontFullScreen = false
+                    root.frontMenu = ""
                 }
             }
             onActiveChanged: claim()
             onIndexChanged: if (active) claim()
             onNameChanged: if (active) claim()
             onFullScreenChanged: if (active) claim()
+            onMenuChanged: if (active) claim()
             Component.onCompleted: if (active) claim()
             Component.onDestruction: if (root.frontRow === index) { root.frontRow = -1; root.frontApp = "" }
         }
@@ -106,7 +177,23 @@ PlasmoidItem {
             visible: text !== ""
             text: root.frontApp || i18nc("@label shown when no app is in front", "Desktop")
             font.weight: Font.Bold
-            onClicked: appMenu.open(0, height)
+            onClicked: root.frontRow >= 0 ? root.openMenu(appMenu, appName) : root.openMenu(desktopMenu, appName)
+        }
+
+        Repeater {
+            model: root.standardMenus
+            delegate: PlasmaComponents.ToolButton {
+                id: menuButton
+                required property string modelData
+                Layout.fillHeight: true
+                text: modelData === "file" ? i18nc("@title:menu", "File")
+                    : modelData === "go" ? i18nc("@title:menu", "Go")
+                    : modelData === "window" ? i18nc("@title:menu", "Window")
+                    : i18nc("@title:menu", "Help")
+                onClicked: root.openMenu(modelData === "file" ? (root.frontRow >= 0 ? fileMenu : desktopFileMenu)
+                                         : modelData === "go" ? goMenu
+                                         : modelData === "window" ? windowMenu : helpMenu, menuButton)
+            }
         }
     }
 
@@ -118,6 +205,16 @@ PlasmoidItem {
             enabled: root.frontRow >= 0
             onClicked: tasks.requestToggleMinimized(tasks.makeModelIndex(root.frontRow))
         }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Hide Others")
+            enabled: root.frontRow >= 0
+            onClicked: root.hideOthers(true)
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Show All")
+            onClicked: root.hideOthers(false)
+        }
+        PlasmaExtras.MenuItem { separator: true }
         PlasmaExtras.MenuItem {
             text: root.frontFullScreen ? i18nc("@action:inmenu", "Exit Full Screen") : i18nc("@action:inmenu", "Enter Full Screen")
             icon: root.frontFullScreen ? "view-restore" : "view-fullscreen"
@@ -131,6 +228,124 @@ PlasmoidItem {
             enabled: root.frontRow >= 0
             // The same as Alt+Q (KWin script vanguard-quit): every window of the app closes.
             onClicked: root.run("busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s 'Vanguard Quit App'")
+        }
+    }
+
+    // With no app in front: the desktop's own menu.
+    PlasmaExtras.Menu {
+        id: desktopMenu
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Show All")
+            onClicked: root.hideOthers(false)
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Change Wallpaper…")
+            onClicked: root.run("systemsettings kcm_wallpaper")
+        }
+    }
+
+    // File, Go, Window and Help, for apps without menus of their own and for the desktop.
+    PlasmaExtras.Menu {
+        id: fileMenu
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "New Window")
+            onClicked: tasks.requestNewInstance(root.frontIndex())
+        }
+        PlasmaExtras.MenuItem { separator: true }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Close Window")
+            onClicked: tasks.requestClose(root.frontIndex())
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu %1 is an app name", "Quit %1", root.frontApp)
+            onClicked: root.shortcut("kwin", "Vanguard Quit App")
+        }
+    }
+    PlasmaExtras.Menu {
+        id: desktopFileMenu
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "New Files Window")
+            onClicked: root.run("dolphin --new-window")
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Open Launchpad")
+            onClicked: root.run("busctl --user call org.vanguard.Dock /Dock org.vanguard.Dock toggleLaunchpad")
+        }
+    }
+    PlasmaExtras.Menu {
+        id: goMenu
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Home")
+            onClicked: root.run("dolphin --new-window ~")
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Desktop")
+            onClicked: root.run("dolphin --new-window \"$(xdg-user-dir DESKTOP)\"")
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Documents")
+            onClicked: root.run("dolphin --new-window \"$(xdg-user-dir DOCUMENTS)\"")
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Downloads")
+            onClicked: root.run("dolphin --new-window \"$(xdg-user-dir DOWNLOAD)\"")
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Applications")
+            onClicked: root.run("busctl --user call org.vanguard.Dock /Dock org.vanguard.Dock toggleLaunchpad")
+        }
+        PlasmaExtras.MenuItem { separator: true }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Trash")
+            onClicked: root.run("dolphin --new-window trash:/")
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Network")
+            onClicked: root.run("dolphin --new-window remote:/")
+        }
+    }
+    PlasmaExtras.Menu {
+        id: windowMenu
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Minimise")
+            enabled: root.frontRow >= 0
+            onClicked: tasks.requestToggleMinimized(root.frontIndex())
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Zoom")
+            enabled: root.frontRow >= 0
+            onClicked: tasks.requestToggleMaximized(root.frontIndex())
+        }
+        PlasmaExtras.MenuItem {
+            text: root.frontFullScreen ? i18nc("@action:inmenu", "Exit Full Screen") : i18nc("@action:inmenu", "Enter Full Screen")
+            enabled: root.frontRow >= 0
+            onClicked: root.shortcut("kwin", "Vanguard Full Screen")
+        }
+        PlasmaExtras.MenuItem { separator: true }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Show All Windows")
+            enabled: root.frontRow >= 0
+            onClicked: root.shortcut("kwin", "ExposeClass")
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Mission Control")
+            onClicked: root.shortcut("kwin", "Overview")
+        }
+    }
+    PlasmaExtras.Menu {
+        id: helpMenu
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Search…")
+            onClicked: root.shortcut("plasmashell", "activate application launcher")
+        }
+        PlasmaExtras.MenuItem { separator: true }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Keyboard Shortcuts…")
+            onClicked: root.run("systemsettings kcm_keys")
+        }
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu", "Trackpad Gestures…")
+            onClicked: root.run("systemsettings kcm_vanguard_gestures")
         }
     }
 

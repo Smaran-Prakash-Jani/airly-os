@@ -1,0 +1,8 @@
+# The first page of the Welcome Center (Plasma Welcome): Name is the introduction, shown before
+# Plasma's own credit; Icon replaces KDE's mascot, Comment is the line under it and URL its link.
+[Desktop Entry]
+Type=Link
+Name=Vanguard OS works like a Mac: the menus of the app you are using sit in the menu bar at the top, your apps are in the dock, Launchpad shows them all, and tapping the Meta key opens search, like Command-Space.
+Comment=Vanguard OS 0.1
+Icon=vanguard-os
+URL=https://github.com/Smaran-Prakash-Jani/vanguard-os

@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Vanguard OS
+
+#include "apps.h"
+
+#include <KApplicationTrader>
+#include <KIO/ApplicationLauncherJob>
+#include <KSycoca>
+#include <QCollator>
+
+Apps::Apps(QObject *parent)
+    : QAbstractListModel(parent)
+{
+    reload();
+    connect(KSycoca::self(), &KSycoca::databaseChanged, this, &Apps::reload);
+}
+
+void Apps::reload()
+{
+    m_all = KApplicationTrader::query([](const KService::Ptr &service) {
+        return !service->noDisplay() && service->showOnCurrentPlatform();
+    });
+    QCollator collator;
+    collator.setCaseSensitivity(Qt::CaseInsensitive);
+    std::sort(m_all.begin(), m_all.end(), [&collator](const KService::Ptr &a, const KService::Ptr &b) {
+        return collator.compare(a->name(), b->name()) < 0;
+    });
+    applyQuery();
+}
+
+void Apps::applyQuery()
+{
+    beginResetModel();
+    m_shown.clear();
+    const QString query = m_query.trimmed();
+    for (const KService::Ptr &service : std::as_const(m_all)) {
+        if (query.isEmpty() || service->name().contains(query, Qt::CaseInsensitive)
+            || service->genericName().contains(query, Qt::CaseInsensitive)
+            || service->keywords().join(QLatin1Char(' ')).contains(query, Qt::CaseInsensitive)) {
+            m_shown.append(service);
+        }
+    }
+    endResetModel();
+    Q_EMIT countChanged();
+}
+
+int Apps::rowCount(const QModelIndex &parent) const
+{
+    return parent.isValid() ? 0 : m_shown.size();
+}
+
+QVariant Apps::data(const QModelIndex &index, int role) const
+{
+    if (!checkIndex(index, CheckIndexOption::IndexIsValid | CheckIndexOption::ParentIsInvalid)) {
+        return {};
+    }
+    const KService::Ptr &service = m_shown.at(index.row());
+    switch (role) {
+    case NameRole:
+        return service->name();
+    case IconRole:
+        return service->icon();
+    case StorageIdRole:
+        return service->storageId();
+    default:
+        return {};
+    }
+}
+
+QHash<int, QByteArray> Apps::roleNames() const
+{
+    return {{NameRole, "name"}, {IconRole, "iconName"}, {StorageIdRole, "storageId"}};
+}
+
+QString Apps::query() const
+{
+    return m_query;
+}
+
+void Apps::setQuery(const QString &query)
+{
+    if (query == m_query) {
+        return;
+    }
+    m_query = query;
+    applyQuery();
+    Q_EMIT queryChanged();
+}
+
+QVariantMap Apps::at(int row) const
+{
+    if (row < 0 || row >= m_shown.size()) {
+        return {};
+    }
+    const KService::Ptr &service = m_shown.at(row);
+    return {{QStringLiteral("name"), service->name()}, {QStringLiteral("iconName"), service->icon()}};
+}
+
+void Apps::launch(int row)
+{
+    if (row < 0 || row >= m_shown.size()) {
+        return;
+    }
+    auto *job = new KIO::ApplicationLauncherJob(m_shown.at(row));
+    job->start();
+}

@@ -1,0 +1,9 @@
+# Vanguard Dock defaults. Each user's choices are saved in ~/.config/vanguarddockrc
+# (System Settings > Appearance > Dock).
+[General]
+IconSize=56
+Magnification=true
+MagnifiedSize=88
+Position=bottom
+AutoHide=false
+Launchers=applications:org.kde.dolphin.desktop,preferred://browser,applications:org.kde.konsole.desktop,applications:org.kde.discover.desktop,applications:systemsettings.desktop

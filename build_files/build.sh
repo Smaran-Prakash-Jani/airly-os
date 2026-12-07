@@ -14,6 +14,12 @@ REPO_URL="https://github.com/Smaran-Prakash-Jani/vanguard-os"
 
 ### Files ######################################################################
 cp -a /ctx/system_files/. /
+# The light look shares the dark look's desktop layout and start-up screen. Plasma refuses a
+# package file reached through a link that leaves the package, so they are copied, not linked.
+for part in layouts splash; do
+    cp -a "/usr/share/plasma/look-and-feel/org.vanguard.desktop/contents/${part}" \
+        /usr/share/plasma/look-and-feel/org.vanguard.desktop.light/contents/
+done
 # Vanguard's own compiled parts (see the components stage in the Containerfile).
 cp -a /ctx/components/. /
 
@@ -67,7 +73,7 @@ fi
 
 # Fedora's own KDE defaults must not override ours.
 for f in /usr/share/kde-settings/kde-profile/default/xdg/kdeglobals; do
-    [[ -f "$f" ]] && sed -i 's|^LookAndFeelPackage=.*|LookAndFeelPackage=org.vanguard.desktop|' "$f"
+    [[ -f "$f" ]] && sed -i 's|^LookAndFeelPackage=.*|LookAndFeelPackage=org.vanguard.desktop.light|' "$f"
 done
 
 # Boot splash: Fedora's spinner, with the Vanguard mark.

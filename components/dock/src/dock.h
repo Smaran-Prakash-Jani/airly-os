@@ -8,9 +8,8 @@
 #include <QObject>
 #include <QRectF>
 #include <QStringList>
+#include <QWindow>
 #include <QtQmlIntegration>
-
-class QWindow;
 
 /**
  * The dock's settings and the window calls QML cannot make itself.

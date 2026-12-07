@@ -13,7 +13,6 @@ uses VanguardDark, so open apps restyle when the look changes between light and 
 """
 import configparser
 import re
-import shutil
 import sys
 from pathlib import Path
 
@@ -52,6 +51,74 @@ def scheme_colours(path: Path) -> dict[str, str]:
     }
 
 
+# Toolbar buttons as Liquid Glass capsules, like macOS Tahoe's: neighbouring buttons join into
+# one pill (Kvantum's grouped tool buttons), each end a half circle (frame expansion). Per state:
+# fill, rim along the top, rim down the sides, rim along the bottom, as (colour, opacity).
+CAPSULES = {
+    "MacTahoeDark": {
+        "normal": (("#ffffff", .10), ("#ffffff", .30), ("#ffffff", .16), ("#ffffff", .07)),
+        "focused": (("#ffffff", .16), ("#ffffff", .36), ("#ffffff", .20), ("#ffffff", .09)),
+        "pressed": (("#ffffff", .24), ("#ffffff", .40), ("#ffffff", .24), ("#ffffff", .12)),
+        "toggled": (("#ffffff", .26), ("#ffffff", .42), ("#ffffff", .26), ("#ffffff", .12)),
+        "normal-inactive": (("#ffffff", .07), ("#ffffff", .20), ("#ffffff", .11), ("#ffffff", .05)),
+        "toggled-inactive": (("#ffffff", .18), ("#ffffff", .30), ("#ffffff", .18), ("#ffffff", .08)),
+    },
+    "MacTahoe": {
+        "normal": (("#ffffff", .62), ("#ffffff", .95), ("#000000", .05), ("#000000", .10)),
+        "focused": (("#ffffff", .82), ("#ffffff", 1.0), ("#000000", .06), ("#000000", .12)),
+        "pressed": (("#000000", .10), ("#ffffff", .60), ("#000000", .08), ("#000000", .14)),
+        "toggled": (("#000000", .12), ("#ffffff", .55), ("#000000", .09), ("#000000", .15)),
+        "normal-inactive": (("#ffffff", .45), ("#ffffff", .80), ("#000000", .04), ("#000000", .07)),
+        "toggled-inactive": (("#000000", .08), ("#ffffff", .45), ("#000000", .06), ("#000000", .10)),
+    },
+}
+CAPSULE = "vgtbutton"
+
+
+def capsule_svg(states: dict) -> str:
+    """SVG elements for the capsule toolbar buttons: Kvantum's nine frame pieces per state.
+
+    In an expanded frame Kvantum scales each corner to half the button's height and draws no
+    interior, so every piece carries the fill as well as its stretch of rim. Corners are drawn
+    at 16 units, about the size they're shown at, so the 1-unit rim stays a hairline."""
+    S, W = 16, 4  # corner size, stretchable edge length
+    out = ['<g id="vanguard-capsules">']
+
+    def paint(colour):
+        return f'fill="{colour[0]}" fill-opacity="{colour[1]}"'
+
+    def stroke(colour):
+        return f'fill="none" stroke="{colour[0]}" stroke-opacity="{colour[1]}" stroke-width="1"'
+
+    for row, (state, (fill, top, side, bottom)) in enumerate(states.items()):
+        x0, y0 = 4000, 4000 + row * 40
+        name = f"{CAPSULE}-{state}"
+        r = S - .5
+        a, b, c = x0, x0 + S, x0 + S + W  # columns
+        d, e, f = y0, y0 + S, y0 + S + W  # rows
+        out += [
+            f'<g id="{name}-topleft"><path d="M {a+S},{d+S} L {a},{d+S} A {S},{S} 0 0 1 {a+S},{d} Z" {paint(fill)}/>'
+            f'<path d="M {a+.5},{d+S} A {r},{r} 0 0 1 {a+S},{d+.5}" {stroke(top)}/></g>',
+            f'<g id="{name}-top"><rect x="{b}" y="{d}" width="{W}" height="{S}" {paint(fill)}/>'
+            f'<rect x="{b}" y="{d}" width="{W}" height="1" {paint(top)}/></g>',
+            f'<g id="{name}-topright"><path d="M {c},{d+S} L {c},{d} A {S},{S} 0 0 1 {c+S},{d+S} Z" {paint(fill)}/>'
+            f'<path d="M {c},{d+.5} A {r},{r} 0 0 1 {c+S-.5},{d+S}" {stroke(top)}/></g>',
+            f'<g id="{name}-left"><rect x="{a}" y="{e}" width="{S}" height="{W}" {paint(fill)}/>'
+            f'<rect x="{a}" y="{e}" width="1" height="{W}" {paint(side)}/></g>',
+            f'<rect id="{name}" x="{b}" y="{e}" width="{W}" height="{W}" {paint(fill)}/>',
+            f'<g id="{name}-right"><rect x="{c}" y="{e}" width="{S}" height="{W}" {paint(fill)}/>'
+            f'<rect x="{c+S-1}" y="{e}" width="1" height="{W}" {paint(side)}/></g>',
+            f'<g id="{name}-bottomleft"><path d="M {a+S},{f} L {a+S},{f+S} A {S},{S} 0 0 1 {a},{f} Z" {paint(fill)}/>'
+            f'<path d="M {a+S},{f+S-.5} A {r},{r} 0 0 1 {a+.5},{f}" {stroke(bottom)}/></g>',
+            f'<g id="{name}-bottom"><rect x="{b}" y="{f}" width="{W}" height="{S}" {paint(fill)}/>'
+            f'<rect x="{b}" y="{f+S-1}" width="{W}" height="1" {paint(bottom)}/></g>',
+            f'<g id="{name}-bottomright"><path d="M {c},{f} L {c+S},{f} A {S},{S} 0 0 1 {c},{f+S} Z" {paint(fill)}/>'
+            f'<path d="M {c+S-.5},{f} A {r},{r} 0 0 1 {c},{f+S-.5}" {stroke(bottom)}/></g>',
+        ]
+    out.append("</g>")
+    return "\n".join(out)
+
+
 def set_key(text: str, section: str, key: str, value: str) -> str:
     """Sets `key` in `[section]` of a kvconfig, keeping the rest of the file as it is."""
     match = re.search(r"^\[%s\]\n(.*?)(?=^\[|\Z)" % re.escape(section), text, re.S | re.M)
@@ -76,12 +143,21 @@ def main(source: Path, schemes: Path, out: Path) -> None:
             text = set_key(text, "%General", "reduce_menu_opacity", "70")
         for section in ("Window", "Dialog", "Toolbar"):
             text = set_key(text, section, "interior", "false")
+        # Capsule toolbar buttons (CAPSULES).
+        text = set_key(text, "%General", "group_toolbar_buttons", "true")
+        text = set_key(text, "ToolbarButton", "frame.element", CAPSULE)
+        text = set_key(text, "ToolbarButton", "interior.element", CAPSULE)
+        text = set_key(text, "ToolbarButton", "frame.expansion", "64")
+        if mactahoe == "MacTahoe":
+            text = set_key(text, "ToolbarButton", "text.toggle.color", "#242424")  # "#" missing upstream
         for key, value in scheme_colours(schemes / f"{scheme}.colors").items():
             text = set_key(text, "GeneralColors", key, value)
         folder = out / name
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"{name}.kvconfig").write_text(text)
-        shutil.copyfile(source / f"{mactahoe}.svg", folder / f"{name}.svg")
+        svg = (source / f"{mactahoe}.svg").read_text()
+        end = svg.rindex("</svg>")
+        (folder / f"{name}.svg").write_text(svg[:end] + capsule_svg(CAPSULES[mactahoe]) + "\n" + svg[end:])
         print(f"Kvantum: {folder}")
 
 

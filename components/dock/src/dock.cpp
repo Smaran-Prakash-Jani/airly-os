@@ -3,11 +3,28 @@
 
 #include "dock.h"
 
+#include <KDirWatch>
+#include <KGlobalAccel>
+#include <KIO/ApplicationLauncherJob>
+#include <KIO/CopyJob>
+#include <KIO/EmptyTrashJob>
+#include <KService>
 #include <KWindowEffects>
+#include <QAction>
+#include <QDBusConnection>
+#include <QDBusServiceWatcher>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QIcon>
+#include <QMimeDatabase>
 #include <QPainterPath>
 #include <QRegion>
+#include <QRegularExpression>
+#include <QStandardPaths>
 #include <QWindow>
 #include <algorithm>
+#include <cmath>
 
 using namespace Qt::StringLiterals;
 
@@ -15,12 +32,37 @@ namespace
 {
 constexpr int MinIconSize = 32;
 constexpr int MaxIconSize = 128;
+constexpr int RecentsKept = 6; // the dock shows the first three not kept in the dock or open
 
 QRegion roundedRegion(const QRectF &rect, qreal radius)
 {
     QPainterPath path;
     path.addRoundedRect(rect, radius, radius);
     return QRegion(path.toFillPolygon().toPolygon());
+}
+
+/// "applications:firefox.desktop" (or a path to a .desktop file) -> "firefox.desktop".
+QString storageIdOf(const QString &launcherUrl)
+{
+    const QUrl url(launcherUrl);
+    if (url.scheme() == "applications"_L1) {
+        return url.path();
+    }
+    if (url.isLocalFile() && url.path().endsWith(".desktop"_L1)) {
+        return url.fileName();
+    }
+    return {};
+}
+
+KService::Ptr serviceOf(const QString &launcherUrl)
+{
+    const QString id = storageIdOf(launcherUrl);
+    return id.isEmpty() ? KService::Ptr() : KService::serviceByStorageId(id);
+}
+
+QString autostartPath(const QString &storageId)
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/autostart/"_L1 + storageId;
 }
 }
 
@@ -36,13 +78,61 @@ Dock::Dock(QObject *parent)
         if (names.contains("Launchers")) {
             Q_EMIT launchersChanged();
         }
+        if (names.contains("RecentApps")) {
+            Q_EMIT recentAppsChanged();
+        }
         Q_EMIT settingsChanged();
     });
+
+    // The Trash shows full or empty. Only the home Trash is watched; that is where nearly
+    // everything goes.
+    m_trashFiles = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/Trash/files"_L1;
+    m_trashWatch = new KDirWatch(this);
+    m_trashWatch->addDir(m_trashFiles);
+    connect(m_trashWatch, &KDirWatch::dirty, this, &Dock::updateTrash);
+    connect(m_trashWatch, &KDirWatch::created, this, &Dock::updateTrash);
+    connect(m_trashWatch, &KDirWatch::deleted, this, &Dock::updateTrash);
+    updateTrash();
+
+    // Badges and progress that apps publish for their launcher (Unity LauncherEntry), as Plasma's
+    // task manager reads them: unread counts, download progress, urgent requests.
+    QDBusConnection bus = QDBusConnection::sessionBus();
+    bus.connect(QString(), QString(), u"com.canonical.Unity.LauncherEntry"_s, u"Update"_s, this,
+                SLOT(onLauncherEntryUpdate(QString, QVariantMap, QDBusMessage)));
+    m_badgeWatcher = new QDBusServiceWatcher(this);
+    m_badgeWatcher->setConnection(bus);
+    m_badgeWatcher->setWatchMode(QDBusServiceWatcher::WatchForUnregistration);
+    connect(m_badgeWatcher, &QDBusServiceWatcher::serviceUnregistered, this, [this](const QString &service) {
+        bool changed = false;
+        for (auto it = m_badgeSenders.begin(); it != m_badgeSenders.end();) {
+            if (it.value() == service) {
+                m_badges.remove(it.key());
+                it = m_badgeSenders.erase(it);
+                changed = true;
+            } else {
+                ++it;
+            }
+        }
+        m_badgeWatcher->removeWatchedService(service);
+        if (changed) {
+            ++m_badgeRevision;
+            Q_EMIT badgesChanged();
+        }
+    });
+
+    setupShortcut();
 }
 
 KConfigGroup Dock::group() const
 {
     return m_config->group(u"General"_s);
+}
+
+void Dock::writeSetting(const char *key, const QVariant &value)
+{
+    KConfigGroup general = group();
+    general.writeEntry(key, value, KConfig::Notify);
+    m_config->sync();
 }
 
 int Dock::iconSize() const
@@ -71,6 +161,52 @@ bool Dock::autoHide() const
     return group().readEntry("AutoHide", false);
 }
 
+void Dock::setAutoHide(bool on)
+{
+    if (on == autoHide()) {
+        return;
+    }
+    writeSetting("AutoHide", on);
+    Q_EMIT settingsChanged();
+}
+
+bool Dock::showRecents() const
+{
+    return group().readEntry("ShowRecents", true);
+}
+
+bool Dock::minimizeToApp() const
+{
+    return group().readEntry("MinimizeToApp", false);
+}
+
+QString Dock::stackView() const
+{
+    const QString view = group().readEntry("DownloadsView", u"auto"_s);
+    return (view == "fan"_L1 || view == "grid"_L1) ? view : u"auto"_s;
+}
+
+void Dock::setStackView(const QString &view)
+{
+    if (view == stackView()) {
+        return;
+    }
+    writeSetting("DownloadsView", view);
+    Q_EMIT settingsChanged();
+}
+
+void Dock::setIconSize(int size)
+{
+    size = std::clamp(size, MinIconSize, MaxIconSize);
+    const qreal ratio = qreal(magnifiedSize()) / iconSize();
+    const int magnified = std::clamp(int(std::lround(size * ratio)), size, MaxIconSize);
+    KConfigGroup general = group();
+    general.writeEntry("MagnifiedSize", magnified, KConfig::Notify);
+    general.writeEntry("IconSize", size, KConfig::Notify);
+    m_config->sync();
+    Q_EMIT settingsChanged();
+}
+
 QStringList Dock::launchers() const
 {
     return group().readEntry("Launchers", QStringList());
@@ -81,10 +217,194 @@ void Dock::setLaunchers(const QStringList &launchers)
     if (launchers == this->launchers()) {
         return;
     }
-    KConfigGroup general = group();
-    general.writeEntry("Launchers", launchers, KConfig::Notify);
-    m_config->sync();
+    writeSetting("Launchers", launchers);
     Q_EMIT launchersChanged();
+}
+
+// Apps ////////////////////////////////////////////////////////////////////////
+
+QVariantMap Dock::appInfo(const QString &launcherUrl) const
+{
+    const KService::Ptr service = serviceOf(launcherUrl);
+    if (!service) {
+        return {};
+    }
+    return {{u"url"_s, launcherUrl}, {u"name"_s, service->name()}, {u"icon"_s, service->icon()}};
+}
+
+void Dock::launch(const QString &launcherUrl, const QList<QUrl> &urls)
+{
+    const KService::Ptr service = serviceOf(launcherUrl);
+    if (!service) {
+        return;
+    }
+    auto *job = new KIO::ApplicationLauncherJob(service);
+    job->setUrls(urls);
+    job->start();
+}
+
+QVariantList Dock::recentApps() const
+{
+    QVariantList apps;
+    const QStringList urls = group().readEntry("RecentApps", QStringList());
+    for (const QString &url : urls) {
+        const QVariantMap info = appInfo(url);
+        if (!info.isEmpty()) {
+            apps.append(info);
+        }
+    }
+    return apps;
+}
+
+void Dock::noteRecent(const QString &launcherUrl)
+{
+    const KService::Ptr service = serviceOf(launcherUrl);
+    if (!service || service->noDisplay()) {
+        return;
+    }
+    const QString url = u"applications:"_s + service->storageId();
+    QStringList urls = group().readEntry("RecentApps", QStringList());
+    urls.removeAll(url);
+    urls.prepend(url);
+    while (urls.size() > RecentsKept) {
+        urls.removeLast();
+    }
+    writeSetting("RecentApps", urls);
+    Q_EMIT recentAppsChanged();
+}
+
+void Dock::forgetRecent(const QString &launcherUrl)
+{
+    QStringList urls = group().readEntry("RecentApps", QStringList());
+    if (urls.removeAll(launcherUrl) > 0) {
+        writeSetting("RecentApps", urls);
+        Q_EMIT recentAppsChanged();
+    }
+}
+
+bool Dock::isAutostart(const QString &launcherUrl) const
+{
+    const KService::Ptr service = serviceOf(launcherUrl);
+    return service && QFile::exists(autostartPath(service->storageId()));
+}
+
+void Dock::setAutostart(const QString &launcherUrl, bool on)
+{
+    const KService::Ptr service = serviceOf(launcherUrl);
+    if (!service) {
+        return;
+    }
+    const QString path = autostartPath(service->storageId());
+    if (!on) {
+        QFile::remove(path);
+        return;
+    }
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile::remove(path);
+    QFile::copy(service->entryPath(), path);
+}
+
+// Trash and files /////////////////////////////////////////////////////////////
+
+bool Dock::trashFull() const
+{
+    return m_trashFull;
+}
+
+void Dock::updateTrash()
+{
+    const bool full = !QDir(m_trashFiles).isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System);
+    if (full != m_trashFull) {
+        m_trashFull = full;
+        Q_EMIT trashFullChanged();
+    }
+}
+
+void Dock::moveToTrash(const QList<QUrl> &urls)
+{
+    if (!urls.isEmpty()) {
+        KIO::trash(urls);
+    }
+}
+
+void Dock::emptyTrash()
+{
+    KIO::emptyTrash();
+}
+
+QUrl Dock::downloadsUrl() const
+{
+    return QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+}
+
+QString Dock::iconForFile(const QUrl &url) const
+{
+    const QMimeType mime = QMimeDatabase().mimeTypeForUrl(url);
+    const QString name = mime.iconName();
+    return QIcon::hasThemeIcon(name) ? name : mime.genericIconName();
+}
+
+bool Dock::isImage(const QUrl &url) const
+{
+    return QMimeDatabase().mimeTypeForUrl(url).name().startsWith("image/"_L1);
+}
+
+// Badges //////////////////////////////////////////////////////////////////////
+
+int Dock::badgeRevision() const
+{
+    return m_badgeRevision;
+}
+
+QVariantMap Dock::badge(const QString &launcherUrl) const
+{
+    const QString id = storageIdOf(launcherUrl);
+    return id.isEmpty() ? QVariantMap() : m_badges.value(id);
+}
+
+void Dock::onLauncherEntryUpdate(const QString &appUri, const QVariantMap &properties, const QDBusMessage &message)
+{
+    // "application://firefox.desktop"
+    QString id = appUri;
+    id.remove(QRegularExpression(u"^application://"_s));
+    if (id.isEmpty()) {
+        return;
+    }
+    QVariantMap &badge = m_badges[id];
+    static const QStringList keys = {u"count"_s, u"count-visible"_s, u"progress"_s, u"progress-visible"_s, u"urgent"_s};
+    for (const QString &key : keys) {
+        if (properties.contains(key)) {
+            QString name = key;
+            name.replace(u"-visible"_s, u"Visible"_s);
+            badge.insert(name, properties.value(key));
+        }
+    }
+    const QString sender = message.service();
+    if (!sender.isEmpty()) {
+        m_badgeSenders.insert(id, sender);
+        m_badgeWatcher->addWatchedService(sender);
+    }
+    ++m_badgeRevision;
+    Q_EMIT badgesChanged();
+}
+
+// Windows /////////////////////////////////////////////////////////////////////
+
+void Dock::showWindows(const QVariantList &windowIds)
+{
+    QStringList ids;
+    for (const QVariant &id : windowIds) {
+        ids.append(id.toString());
+    }
+    if (ids.isEmpty()) {
+        return;
+    }
+    QDBusMessage call = QDBusMessage::createMethodCall(u"org.kde.KWin.Effect.WindowView1"_s,
+                                                       u"/org/kde/KWin/Effect/WindowView1"_s,
+                                                       u"org.kde.KWin.Effect.WindowView1"_s,
+                                                       u"activate"_s);
+    call << ids;
+    QDBusConnection::sessionBus().asyncCall(call);
 }
 
 void Dock::setGlassRegion(QWindow *window, const QRectF &rect, qreal radius)
@@ -104,4 +424,21 @@ void Dock::setInputRegion(QWindow *window, const QRectF &rect)
     if (window) {
         window->setMask(rect.toAlignedRect());
     }
+}
+
+// Option-Command-D on a Mac turns dock hiding on and off; here Meta+Alt+D. Changeable in System
+// Settings, Keyboard, Shortcuts, under Vanguard Dock.
+void Dock::setupShortcut()
+{
+    auto *action = new QAction(this);
+    action->setObjectName(u"toggle-autohide"_s);
+    action->setText(u"Turn Dock Hiding On or Off"_s);
+    action->setProperty("componentName", u"vanguard-dock"_s);
+    action->setProperty("componentDisplayName", u"Vanguard Dock"_s);
+    const QList<QKeySequence> keys = {QKeySequence(Qt::META | Qt::ALT | Qt::Key_D)};
+    KGlobalAccel::self()->setDefaultShortcut(action, keys);
+    KGlobalAccel::self()->setShortcut(action, keys);
+    connect(action, &QAction::triggered, this, [this] {
+        setAutoHide(!autoHide());
+    });
 }

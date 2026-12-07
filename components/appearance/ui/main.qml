@@ -373,5 +373,18 @@ KCM.SimpleKCM {
             checked: kcm.dockAutoHide
             onToggled: kcm.dockAutoHide = checked
         }
+        Caption {
+            text: i18nc("@info", "Meta+Alt+D turns this on and off. Full-screen apps always hide the dock.")
+        }
+        QQC2.CheckBox {
+            text: i18nc("@option:check", "Show recent apps in the dock")
+            checked: kcm.dockRecents
+            onToggled: kcm.dockRecents = checked
+        }
+        QQC2.CheckBox {
+            text: i18nc("@option:check", "Minimise windows into their app's icon")
+            checked: kcm.dockMinimizeToApp
+            onToggled: kcm.dockMinimizeToApp = checked
+        }
     }
 }

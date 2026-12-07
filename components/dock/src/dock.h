@@ -5,14 +5,22 @@
 
 #include <KConfigWatcher>
 #include <KSharedConfig>
+#include <QDBusMessage>
+#include <QHash>
 #include <QObject>
 #include <QRectF>
 #include <QStringList>
+#include <QUrl>
+#include <QVariantMap>
 #include <QWindow>
 #include <QtQmlIntegration>
 
+class KDirWatch;
+class QDBusServiceWatcher;
+
 /**
- * The dock's settings and the window calls QML cannot make itself.
+ * The dock's settings, and what QML cannot do itself: window regions, starting apps, the Trash,
+ * Open at Login, app badges and the shortcut that hides the dock.
  *
  * Settings live in vanguarddockrc ([General]); System Settings writes them and the dock follows
  * changes immediately through KConfigWatcher.
@@ -27,8 +35,20 @@ class Dock : public QObject
     Q_PROPERTY(bool magnification READ magnification NOTIFY settingsChanged)
     Q_PROPERTY(int magnifiedSize READ magnifiedSize NOTIFY settingsChanged)
     Q_PROPERTY(QString position READ position NOTIFY settingsChanged)
-    Q_PROPERTY(bool autoHide READ autoHide NOTIFY settingsChanged)
+    Q_PROPERTY(bool autoHide READ autoHide WRITE setAutoHide NOTIFY settingsChanged)
+    /// Up to three recently used apps that are not kept in the dock get their own section.
+    Q_PROPERTY(bool showRecents READ showRecents NOTIFY settingsChanged)
+    /// Minimised windows go into their app's icon instead of beside the Trash.
+    Q_PROPERTY(bool minimizeToApp READ minimizeToApp NOTIFY settingsChanged)
+    /// How the Downloads stack opens: "auto" (fan for a few items, else grid), "fan" or "grid".
+    Q_PROPERTY(QString stackView READ stackView WRITE setStackView NOTIFY settingsChanged)
     Q_PROPERTY(QStringList launchers READ launchers WRITE setLaunchers NOTIFY launchersChanged)
+    /// Recently used apps, newest first: maps with url, name and icon.
+    Q_PROPERTY(QVariantList recentApps READ recentApps NOTIFY recentAppsChanged)
+    Q_PROPERTY(QUrl downloadsUrl READ downloadsUrl CONSTANT)
+    Q_PROPERTY(bool trashFull READ trashFull NOTIFY trashFullChanged)
+    /// Changes whenever any app's badge changes; read badges with badge().
+    Q_PROPERTY(int badgeRevision READ badgeRevision NOTIFY badgesChanged)
 
 public:
     explicit Dock(QObject *parent = nullptr);
@@ -38,23 +58,78 @@ public:
     int magnifiedSize() const;
     QString position() const;
     bool autoHide() const;
+    void setAutoHide(bool on);
+    bool showRecents() const;
+    bool minimizeToApp() const;
+    QString stackView() const;
+    void setStackView(const QString &view);
     QStringList launchers() const;
     void setLaunchers(const QStringList &launchers);
+    QVariantList recentApps() const;
+    QUrl downloadsUrl() const;
+    bool trashFull() const;
+    int badgeRevision() const;
 
     /// Vanguard Glass is drawn behind this rounded rectangle of the window (empty rect: none).
     Q_INVOKABLE void setGlassRegion(QWindow *window, const QRectF &rect, qreal radius);
     /// Only this part of the window takes pointer input; the rest passes through to windows below.
     Q_INVOKABLE void setInputRegion(QWindow *window, const QRectF &rect);
 
+    /// Saves a new icon size (dragging the dock's divider); the magnified size keeps its ratio.
+    Q_INVOKABLE void setIconSize(int size);
+
+    /// Name and icon of an app given as "applications:<desktop file>".
+    Q_INVOKABLE QVariantMap appInfo(const QString &launcherUrl) const;
+    /// Starts an app given as "applications:<desktop file>", optionally opening files with it.
+    Q_INVOKABLE void launch(const QString &launcherUrl, const QList<QUrl> &urls = {});
+    /// Remembers an app that was just quit, for the recent apps section.
+    Q_INVOKABLE void noteRecent(const QString &launcherUrl);
+    Q_INVOKABLE void forgetRecent(const QString &launcherUrl);
+
+    Q_INVOKABLE bool isAutostart(const QString &launcherUrl) const;
+    Q_INVOKABLE void setAutostart(const QString &launcherUrl, bool on);
+
+    Q_INVOKABLE void moveToTrash(const QList<QUrl> &urls);
+    Q_INVOKABLE void emptyTrash();
+
+    /// Icon name for a file, from its type.
+    Q_INVOKABLE QString iconForFile(const QUrl &url) const;
+    Q_INVOKABLE bool isImage(const QUrl &url) const;
+
+    /// Badge of an app: count, countVisible, progress, progressVisible and urgent.
+    Q_INVOKABLE QVariantMap badge(const QString &launcherUrl) const;
+
+    /// Shows these windows side by side (KWin's window view), like App Exposé.
+    Q_INVOKABLE void showWindows(const QVariantList &windowIds);
+
 Q_SIGNALS:
     void settingsChanged();
     void launchersChanged();
+    void recentAppsChanged();
+    void trashFullChanged();
+    void badgesChanged();
     /// Launchpad should open, or close if it is open.
     void launchpadRequested();
 
+private Q_SLOTS:
+    void onLauncherEntryUpdate(const QString &appUri, const QVariantMap &properties, const QDBusMessage &message);
+
 private:
     KConfigGroup group() const;
+    void writeSetting(const char *key, const QVariant &value);
+    void updateTrash();
+    void setupShortcut();
 
     KSharedConfig::Ptr m_config;
     KConfigWatcher::Ptr m_watcher;
+    KDirWatch *m_trashWatch = nullptr;
+    QString m_trashFiles;
+    bool m_trashFull = false;
+
+    // Badges sent by apps over com.canonical.Unity.LauncherEntry, by desktop file name, and which
+    // D-Bus connection sent each, so they go when the app quits.
+    QHash<QString, QVariantMap> m_badges;
+    QHash<QString, QString> m_badgeSenders;
+    QDBusServiceWatcher *m_badgeWatcher = nullptr;
+    int m_badgeRevision = 0;
 };

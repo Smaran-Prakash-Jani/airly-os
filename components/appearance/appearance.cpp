@@ -300,6 +300,16 @@ bool VanguardAppearance::dockAutoHide() const
     return m_dockAutoHide;
 }
 
+bool VanguardAppearance::dockRecents() const
+{
+    return m_dockRecents;
+}
+
+bool VanguardAppearance::dockMinimizeToApp() const
+{
+    return m_dockMinimizeToApp;
+}
+
 void VanguardAppearance::readDock()
 {
     m_dock->reparseConfiguration();
@@ -317,6 +327,8 @@ void VanguardAppearance::readDock()
     m_dockPosition = positions.contains(position) ? position : positions.first();
     m_dockMagnification = general.readEntry("Magnification", true);
     m_dockAutoHide = general.readEntry("AutoHide", false);
+    m_dockRecents = general.readEntry("ShowRecents", true);
+    m_dockMinimizeToApp = general.readEntry("MinimizeToApp", false);
     Q_EMIT dockChanged();
 }
 
@@ -366,6 +378,24 @@ void VanguardAppearance::setDockAutoHide(bool on)
     }
     m_dockAutoHide = on;
     writeDock("AutoHide", on);
+}
+
+void VanguardAppearance::setDockRecents(bool on)
+{
+    if (on == m_dockRecents) {
+        return;
+    }
+    m_dockRecents = on;
+    writeDock("ShowRecents", on);
+}
+
+void VanguardAppearance::setDockMinimizeToApp(bool on)
+{
+    if (on == m_dockMinimizeToApp) {
+        return;
+    }
+    m_dockMinimizeToApp = on;
+    writeDock("MinimizeToApp", on);
 }
 
 #include "appearance.moc"

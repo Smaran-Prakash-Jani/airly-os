@@ -6,4 +6,9 @@ Magnification=true
 MagnifiedSize=88
 Position=bottom
 AutoHide=false
+# Like a Mac: up to three recently used apps in their own section, minimised windows beside the
+# Trash, and the Downloads stack fans out when it holds a few files.
+ShowRecents=true
+MinimizeToApp=false
+DownloadsView=auto
 Launchers=applications:org.kde.dolphin.desktop,preferred://browser,applications:org.kde.konsole.desktop,applications:org.kde.discover.desktop,applications:systemsettings.desktop

@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Vanguard OS
 
 // One icon in the dock: grows with magnification, bounces while its app starts or asks for
-// attention, and shows a dot while the app is open.
+// attention, shows a dot while the app is open, a red badge and a progress bar when the app
+// publishes them, and can be dragged.
 
 import QtQuick
 import org.kde.kirigami as Kirigami
@@ -13,6 +14,7 @@ Item {
     /// Edge length of the icon; grows when the pointer is near.
     property real size: 56
     property var source
+    property string fallback: "application-x-executable"
     property string label
     property bool running: false
     property bool launching: false
@@ -21,35 +23,117 @@ Item {
     property string edge: "bottom"
     /// Room between the icon and the screen-side edge of the dock, where the dot sits.
     property int dotRoom: 8
+    /// Where the icon's centre is along the dock when nothing is magnified (set by the dock).
+    property real restCentre: 0
+    readonly property bool dockSlot: true
+    /// Unread count on a red badge (0: none) and progress from 0 to 1 (below 0: none).
+    property int badgeCount: 0
+    property real progress: -1
+    /// Darkened while files are dragged over it, to show it would take them.
+    property bool highlighted: false
+    /// Can be dragged along the dock (and off it, to remove it).
+    property bool draggable: false
+    /// Left as a gap while its icon follows the pointer during a drag.
+    property bool lifted: false
+    /// A minimised window (its KWin id): shown as a small live picture of the window with the
+    /// app's icon in the corner, instead of the icon alone.
+    property string windowId: ""
 
     readonly property bool vertical: edge !== "bottom"
     readonly property alias hovered: mouse.containsMouse
+    readonly property Item icon: art
 
     signal activated()
     signal newInstanceRequested()
     signal menuRequested()
+    signal dragStarted()
+    /// Pointer position in the dock window while this icon is dragged.
+    signal dragMoved(point position)
+    signal dragEnded()
 
     implicitWidth: vertical ? size + dotRoom : size
     implicitHeight: vertical ? size : size + dotRoom
 
-    Kirigami.Icon {
-        id: icon
-        source: item.source
-        width: item.size
-        height: item.size
+    // Icon, badge and progress move together when the icon bounces.
+    Item {
+        id: body
         // Icons sit away from the screen edge; the dot sits between them and the edge.
         x: item.edge === "left" ? item.dotRoom : 0
         y: 0
-        smooth: true
-        roundToIconSize: false
-        // Pressing darkens the icon a little.
-        opacity: mouse.pressed ? 0.72 : 1
+        width: item.size
+        height: item.size
+        opacity: item.lifted ? 0 : 1
         transform: Translate { id: lift }
+
+        // A minimised window: a picture of it, the app's icon over its corner.
+        Loader {
+            id: thumbnail
+            anchors.fill: parent
+            anchors.margins: Math.round(parent.width * 0.04)
+            active: item.windowId !== ""
+            source: "Thumbnail.qml"
+            onLoaded: {
+                thumbnail.item.windowId = Qt.binding(() => item.windowId)
+                thumbnail.item.appIcon = Qt.binding(() => item.source)
+            }
+        }
+
+        Kirigami.Icon {
+            id: art
+            visible: item.windowId === ""
+            anchors.fill: parent
+            source: item.source
+            fallback: item.fallback
+            smooth: true
+            roundToIconSize: false
+            // Pressing, or files held over it, darken the icon a little.
+            opacity: item.highlighted ? 0.55 : (mouse.pressed && !mouse.dragged) ? 0.72 : 1
+        }
+
+        Rectangle {
+            id: progressBar
+            visible: item.progress >= 0
+            x: parent.width * 0.14
+            width: parent.width * 0.72
+            height: Math.max(4, Math.round(parent.height * 0.075))
+            y: parent.height * 0.80
+            radius: height / 2
+            color: Qt.rgba(0, 0, 0, 0.45)
+            Rectangle {
+                width: parent.width * Math.max(0, Math.min(item.progress, 1))
+                height: parent.height
+                radius: parent.radius
+                color: Kirigami.Theme.highlightColor
+            }
+        }
+
+        Rectangle {
+            id: badge
+            readonly property real diameter: Math.max(18, Math.round(parent.width * 0.34))
+            visible: item.badgeCount > 0
+            height: diameter
+            width: Math.max(diameter, count.implicitWidth + diameter * 0.55)
+            radius: diameter / 2
+            x: parent.width - width * 0.78
+            y: -diameter * 0.18
+            color: "#ff3b30"
+            border.width: 1
+            border.color: Qt.rgba(0, 0, 0, 0.12)
+            Text {
+                id: count
+                anchors.centerIn: parent
+                text: item.badgeCount > 999 ? "999+" : item.badgeCount
+                color: "white"
+                font.family: Kirigami.Theme.defaultFont.family
+                font.weight: Font.DemiBold
+                font.pixelSize: Math.round(badge.diameter * 0.6)
+            }
+        }
     }
 
     Rectangle {
         id: dot
-        visible: item.running
+        visible: item.running && !item.lifted
         width: 5
         height: 5
         radius: 2.5
@@ -74,10 +158,46 @@ Item {
 
     MouseArea {
         id: mouse
+        property point pressPoint
+        property bool dragged: false
+        property bool menuShown: false
+
         anchors.fill: parent
         hoverEnabled: true
+        preventStealing: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        // Click and hold opens the menu, like a Mac.
+        pressAndHoldInterval: 600
+
+        onPressed: event => {
+            pressPoint = Qt.point(event.x, event.y)
+            dragged = false
+            menuShown = false
+        }
+        onPositionChanged: event => {
+            if (!pressed || !item.draggable || !(pressedButtons & Qt.LeftButton)) {
+                return
+            }
+            if (!dragged && Math.hypot(event.x - pressPoint.x, event.y - pressPoint.y) > 8) {
+                dragged = true
+                item.dragStarted()
+            }
+            if (dragged) {
+                item.dragMoved(mapToItem(null, event.x, event.y))
+            }
+        }
+        onReleased: if (dragged) item.dragEnded()
+        onCanceled: if (dragged) { dragged = false; item.dragEnded() }
+        onPressAndHold: event => {
+            if (!dragged && event.button === Qt.LeftButton) {
+                menuShown = true
+                item.menuRequested()
+            }
+        }
         onClicked: event => {
+            if (dragged || menuShown) {
+                return
+            }
             if (event.button === Qt.RightButton) {
                 item.menuRequested()
             } else if (event.button === Qt.MiddleButton) {

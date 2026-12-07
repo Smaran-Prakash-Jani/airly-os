@@ -40,6 +40,10 @@ class VanguardAppearance : public KQuickConfigModule
     Q_PROPERTY(bool dockMagnification READ dockMagnification WRITE setDockMagnification NOTIFY dockChanged)
     /// The dock hides until the pointer reaches its screen edge.
     Q_PROPERTY(bool dockAutoHide READ dockAutoHide WRITE setDockAutoHide NOTIFY dockChanged)
+    /// Up to three recently used apps get their own section in the dock.
+    Q_PROPERTY(bool dockRecents READ dockRecents WRITE setDockRecents NOTIFY dockChanged)
+    /// Windows minimise into their app's icon instead of beside the Trash.
+    Q_PROPERTY(bool dockMinimizeToApp READ dockMinimizeToApp WRITE setDockMinimizeToApp NOTIFY dockChanged)
 
 public:
     VanguardAppearance(QObject *parent, const KPluginMetaData &data);
@@ -72,6 +76,10 @@ public:
     void setDockMagnification(bool on);
     bool dockAutoHide() const;
     void setDockAutoHide(bool on);
+    bool dockRecents() const;
+    void setDockRecents(bool on);
+    bool dockMinimizeToApp() const;
+    void setDockMinimizeToApp(bool on);
 
 public Q_SLOTS:
     void load() override;
@@ -107,4 +115,6 @@ private:
     QString m_dockPosition = QStringLiteral("bottom");
     bool m_dockMagnification = true;
     bool m_dockAutoHide = false;
+    bool m_dockRecents = true;
+    bool m_dockMinimizeToApp = false;
 };

@@ -12,7 +12,7 @@ include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Quick DBus)
-find_package(KF6 6.0 REQUIRED COMPONENTS Config CoreAddons DBusAddons Service KIO WindowSystem)
+find_package(KF6 6.0 REQUIRED COMPONENTS Config CoreAddons DBusAddons GlobalAccel Service KIO WindowSystem)
 qt_policy(SET QTP0001 NEW)
 
 qt_add_executable(vanguard-dock src/main.cpp)
@@ -22,11 +22,11 @@ qt_add_qml_module(vanguard-dock
     URI org.vanguard.dock
     VERSION 1.0
     SOURCES src/dock.h src/dock.cpp src/apps.h src/apps.cpp
-    QML_FILES src/qml/Main.qml src/qml/DockItem.qml src/qml/Launchpad.qml
+    QML_FILES src/qml/Main.qml src/qml/DockItem.qml src/qml/Launchpad.qml src/qml/Stack.qml src/qml/EmptyTrashDialog.qml src/qml/Thumbnail.qml
 )
 target_link_libraries(vanguard-dock PRIVATE
     Qt6::Quick Qt6::DBus
-    KF6::ConfigCore KF6::CoreAddons KF6::DBusAddons KF6::Service KF6::KIOGui KF6::WindowSystem
+    KF6::ConfigCore KF6::CoreAddons KF6::DBusAddons KF6::GlobalAccel KF6::Service KF6::KIOCore KF6::KIOGui KF6::WindowSystem
 )
 
 install(TARGETS vanguard-dock ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})

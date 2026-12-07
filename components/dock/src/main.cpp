@@ -15,10 +15,12 @@ int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
     app.setQuitOnLastWindowClosed(false);
-    QGuiApplication::setDesktopFileName(u"org.vanguard.dock"_s);
 
     KAboutData about(u"vanguard-dock"_s, u"Vanguard Dock"_s, u"0.1"_s, u"The dock and Launchpad of Vanguard OS"_s,
                      KAboutLicense::GPL_V3, u"© 2026 Vanguard OS"_s);
+    // The app ID matches org.vanguard.dock.desktop, so the desktop portal and KWin know the dock.
+    // (Set here: setApplicationData would otherwise replace it with "org.kde.vanguard-dock".)
+    about.setDesktopFileName(u"org.vanguard.dock"_s);
     KAboutData::setApplicationData(about);
 
     QCommandLineParser parser;

@@ -85,7 +85,7 @@ PlasmoidItem {
     toolTipMainText: i18nc("@info:tooltip", "Control Centre")
     toolTipSubText: ""
 
-    onExpandedChanged: if (expanded) now = new Date()
+    onExpandedChanged: if (root.expanded) now = new Date()
 
     PlasmaNM.AvailableDevices { id: availableDevices }
     PlasmaNM.EnabledConnections { id: enabledConnections }

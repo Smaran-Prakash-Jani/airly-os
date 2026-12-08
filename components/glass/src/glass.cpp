@@ -22,6 +22,7 @@
 #include "glassconfig.h"
 
 #include "core/rendertarget.h"
+#include "layershellv1window.h"
 #include "core/renderviewport.h"
 #include "effect/effecthandler.h"
 #include "opengl/eglcontext.h"
@@ -1223,6 +1224,13 @@ bool GlassEffect::wantsClear(const EffectWindow *w) const
     }
     if (isNavigationLayer(w)) {
         return false; // already glass
+    }
+    // Shell surfaces (the notch, Launchpad, the Downloads stack, Control Centre) draw their own
+    // glass where they want it. KWin calls one with a scope it doesn't know a normal window, and
+    // Liquid Clear would fill all of it with glass: a pane across the top of the screen around the
+    // notch, or the whole screen behind Control Centre.
+    if (qobject_cast<LayerShellV1Window *>(w->window())) {
+        return false;
     }
     const QString windowClass = w->windowClass().toLower();
     for (const QString &excluded : m_clearExclude) {

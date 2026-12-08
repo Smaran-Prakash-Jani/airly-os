@@ -7,6 +7,7 @@
 
 import QtQuick
 import org.kde.kirigami as Kirigami
+import org.vanguard.dock
 
 Item {
     id: item

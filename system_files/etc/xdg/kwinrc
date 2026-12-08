@@ -28,10 +28,9 @@ slideEnabled=true
 sheetEnabled=true
 windowapertureEnabled=true
 eyeonscreenEnabled=false
-# Windows stay solid, flat and sharp while they're dragged, like a Mac's (Wobbly Windows and
-# Translucency are still in System Settings > Window Management > Desktop Effects).
-wobblywindowsEnabled=false
-translucencyEnabled=false
+# Windows wobble a little while they're dragged, and turn see-through while moving.
+wobblywindowsEnabled=true
+translucencyEnabled=true
 # No bouncing cursor while an app starts; its dock icon bounces instead.
 startupfeedbackEnabled=false
 

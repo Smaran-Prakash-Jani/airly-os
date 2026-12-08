@@ -46,6 +46,11 @@
         <entry name="ClearExclude" type="StringList">
             <default>mpv,vlc,haruna,celluloid,totem,showtime,steam,gamescope,wine,lutris,heroic,virtualbox,virt-manager,remmina,krdc,obs,kdenlive,blender,gimp,krita,inkscape,darktable,org.kde.konsole,kitty,alacritty,wezterm,foot,ghostty</default>
         </entry>
+        <!-- In full screen, windows whose class contains one of these stay solid too: a full-screen
+             browser is nearly always playing video, which then keeps the screen to itself. -->
+        <entry name="ClearExcludeFullScreen" type="StringList">
+            <default>firefox,librewolf,floorp,zen,chrom,brave,vivaldi,opera,microsoft-edge,epiphany</default>
+        </entry>
         <!-- Glass behind the menu bar. Off, like macOS Tahoe: the menu bar is see-through. -->
         <entry name="MenuBarBackground" type="Bool">
             <default>false</default>

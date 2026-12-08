@@ -202,6 +202,7 @@ private:
     bool m_dark = false; ///< the colour scheme is dark: the glass edges get a stronger dark outline
     bool m_menuBarBackground = false;
     QStringList m_clearExclude;
+    QStringList m_clearExcludeFullScreen;
     std::unordered_set<EffectWindow *> m_clearWindows;
     KConfigWatcher::Ptr m_colorWatcher;
 

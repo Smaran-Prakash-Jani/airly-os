@@ -289,6 +289,7 @@ void GlassEffect::reconfigure(ReconfigureFlags flags)
 
     m_clarity = std::clamp(GlassConfig::windowClarity(), 0, 100) / 100.0f;
     m_clearExclude = GlassConfig::clearExclude();
+    m_clearExcludeFullScreen = GlassConfig::clearExcludeFullScreen();
     m_menuBarBackground = GlassConfig::menuBarBackground();
     readClearColors();
     uploadClearUniforms();
@@ -1215,7 +1216,9 @@ bool GlassEffect::wantsClear(const EffectWindow *w) const
     if (m_clarity <= 0 || !m_clearPass.shader || m_clearKeys.isEmpty()) {
         return false;
     }
-    if (!(w->isNormalWindow() || w->isDialog() || w->isUtility()) || w->isDesktop() || w->isFullScreen()) {
+    // Full-screen windows keep their glass, like a Mac's full-screen apps (the wallpaper shows
+    // through, blurred); only the corners are square there.
+    if (!(w->isNormalWindow() || w->isDialog() || w->isUtility()) || w->isDesktop()) {
         return false;
     }
     if (isNavigationLayer(w)) {
@@ -1225,6 +1228,13 @@ bool GlassEffect::wantsClear(const EffectWindow *w) const
     for (const QString &excluded : m_clearExclude) {
         if (!excluded.isEmpty() && windowClass.contains(excluded.toLower())) {
             return false;
+        }
+    }
+    if (w->isFullScreen()) {
+        for (const QString &excluded : m_clearExcludeFullScreen) {
+            if (!excluded.isEmpty() && windowClass.contains(excluded.toLower())) {
+                return false;
+            }
         }
     }
     return true;

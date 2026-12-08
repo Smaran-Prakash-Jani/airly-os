@@ -6,7 +6,9 @@
 // are Tahoe's: Wi-Fi and what is playing; Bluetooth and KDE Connect (for AirDrop); Focus, Mission
 // Control and Screen Mirroring; Display; Sound; Dark Mode, Calculator, Timer and Screenshot.
 // "Edit Controls" removes controls and adds others (Night Shift, Launchpad, Lock Screen, ...).
-// Panes take a four-column grid in order, each in the first place it fits, as on a Mac.
+// Panes take a four-column grid in order, each in the first place it fits, as on a Mac. In Edit
+// Controls a control's corner handle resizes it (a button to a pill, Now Playing to a wide bar):
+// its glass stretches after the pointer like liquid and the others spring to their new places.
 // Every control drives Plasma's own service, so it stays in step with System Settings; the words
 // beside a switch open its page in System Settings.
 
@@ -80,9 +82,11 @@ PlasmoidItem {
             editing = false
         }
     }
+    onEditingChanged: if (!editing) endResize()
 
     // Every control there is. `size`: pill (two cells wide), circle (one cell), square (two by
-    // two) or slider (the full width). `section` groups them in Edit Controls.
+    // two) or slider (the full width), its own size; see sizesOf() for the others it can take.
+    // `section` groups them in Edit Controls.
     readonly property var catalogue: ({
         "wifi": { size: "pill", section: i18nc("@title", "Connectivity"), title: root.wifiAvailable ? i18nc("@title", "Wi-Fi") : i18nc("@title", "Network"), icon: "network-wireless-symbolic" },
         "bluetooth": { size: "circle", section: i18nc("@title", "Connectivity"), title: i18nc("@title", "Bluetooth"), icon: "bluetooth-symbolic" },
@@ -105,7 +109,79 @@ PlasmoidItem {
         "lock": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Lock Screen"), icon: "system-lock-screen-symbolic" },
         "settings": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "System Settings"), icon: "preferences-system-symbolic" }
     })
-    readonly property var sizes: ({ pill: [2, 1], circle: [1, 1], square: [2, 2], slider: [4, 1] })
+    readonly property var sizes: ({ pill: [2, 1], circle: [1, 1], square: [2, 2], wide: [4, 1], slider: [4, 1] })
+    // The sizes a control can take: buttons and switches round or as a pill, Now Playing square
+    // or as a wide bar; sliders keep the full width.
+    function sizesOf(id) {
+        const own = catalogue[id].size
+        return own === "circle" || own === "pill" ? ["circle", "pill"] : own === "square" ? ["square", "wide"] : [own]
+    }
+    // Sizes chosen in Edit Controls, by control.
+    readonly property var chosenSizes: {
+        const result = {}
+        for (const entry of Plasmoid.configuration.sizes || []) {
+            const colon = entry.indexOf(":")
+            if (colon > 0) {
+                result[entry.substring(0, colon)] = entry.substring(colon + 1)
+            }
+        }
+        return result
+    }
+    function sizeOf(id) {
+        const wanted = id === resizingId ? liveSize : chosenSizes[id]
+        return wanted && sizesOf(id).indexOf(wanted) >= 0 ? wanted : catalogue[id].size
+    }
+    function setSize(id, size) {
+        const list = (Plasmoid.configuration.sizes || []).filter(entry => !entry.startsWith(id + ":"))
+        if (size !== catalogue[id].size) {
+            list.push(id + ":" + size)
+        }
+        Plasmoid.configuration.sizes = list
+    }
+
+    // Resizing a control: which, at what size now, and how far the pointer is past that size
+    // (the control stretches part of the way after it, like liquid, and snaps back on release).
+    property string resizingId: ""
+    property string liveSize: ""
+    property string resizeFrom: ""
+    property real stretchX: 0
+    property real stretchY: 0
+    function beginResize(id) {
+        resizeFrom = sizeOf(id)
+        liveSize = resizeFrom
+        stretchX = 0
+        stretchY = 0
+        resizingId = id
+    }
+    function moveResize(dx, dy, cell, span) {
+        const from = sizes[resizeFrom]
+        const wantWidth = span(from[0]) + dx
+        const wantHeight = span(from[1]) + dy
+        let best = liveSize
+        let bestDistance = Infinity
+        for (const size of sizesOf(resizingId)) {
+            const [width, height] = sizes[size]
+            const distance = (span(width) - wantWidth) ** 2 + (span(height) - wantHeight) ** 2
+            if (distance < bestDistance) {
+                bestDistance = distance
+                best = size
+            }
+        }
+        liveSize = best
+        const [width, height] = sizes[best]
+        const rubber = past => Math.max(-cell * 0.4, Math.min(cell * 0.4, past * 0.3))
+        stretchX = rubber(wantWidth - span(width))
+        stretchY = rubber(wantHeight - span(height))
+    }
+    function endResize() {
+        if (resizingId === "") {
+            return
+        }
+        setSize(resizingId, liveSize)
+        stretchX = 0
+        stretchY = 0
+        resizingId = ""
+    }
     // macOS Tahoe's own set and order (also the default in config/main.xml).
     readonly property var defaultControls: ["wifi", "nowplaying", "bluetooth", "kdeconnect", "focus", "missioncontrol",
         "mirroring", "display", "sound", "darkmode", "calculator", "timer", "screenshot"]
@@ -140,7 +216,7 @@ PlasmoidItem {
         }
         const result = []
         for (const id of shown) {
-            const [width, height] = sizes[catalogue[id].size]
+            const [width, height] = sizes[sizeOf(id)]
             let placed = false
             for (let row = 0; !placed; ++row) {
                 for (let column = 0; column + width <= 4 && !placed; ++column) {
@@ -160,6 +236,35 @@ PlasmoidItem {
         return result
     }
     readonly property int rows: placements.reduce((most, place) => Math.max(most, place.row + place.height), 0)
+    readonly property var placementOf: {
+        const result = {}
+        for (const place of placements) {
+            result[place.id] = place
+        }
+        return result
+    }
+
+    // The panes, one per control shown and kept while the layout changes (so they move to their
+    // new places instead of being made again there).
+    ListModel { id: tiles }
+    onShownChanged: syncTiles()
+    Component.onCompleted: syncTiles()
+    function syncTiles() {
+        for (let i = tiles.count - 1; i >= 0; --i) {
+            if (shown.indexOf(tiles.get(i).control) < 0) {
+                tiles.remove(i)
+            }
+        }
+        for (const id of shown) {
+            let known = false
+            for (let i = 0; i < tiles.count && !known; ++i) {
+                known = tiles.get(i).control === id
+            }
+            if (!known) {
+                tiles.append({ control: id })
+            }
+        }
+    }
 
     function setControls(list) {
         Plasmoid.configuration.controls = list
@@ -314,6 +419,7 @@ PlasmoidItem {
         readonly property real cell: Math.round(Kirigami.Units.gridUnit * 3.6)
         readonly property real gap: Math.round(Kirigami.Units.gridUnit * 0.75)
         readonly property real margin: Math.round(Kirigami.Units.gridUnit * 0.6)
+        readonly property real pitch: cell + gap
         function span(cells) {
             return cells * cell + (cells - 1) * gap
         }
@@ -378,6 +484,7 @@ PlasmoidItem {
                 y: overlay.margin
                 width: overlay.span(4)
                 height: overlay.span(Math.max(1, root.rows))
+                Behavior on height { enabled: overlay.visible; SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.25 } }
                 transformOrigin: Item.TopRight
                 scale: root.open ? 1 : 0.9
                 Behavior on scale {
@@ -392,25 +499,89 @@ PlasmoidItem {
                 MouseArea { anchors.fill: parent }
 
                 Repeater {
-                    model: root.placements
+                    model: tiles
                     delegate: Item {
                         id: place
-                        required property var modelData
-                        x: modelData.column * (overlay.cell + overlay.gap)
-                        y: modelData.row * (overlay.cell + overlay.gap)
-                        width: overlay.span(modelData.width)
-                        height: overlay.span(modelData.height)
-                        Behavior on x { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
-                        Behavior on y { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+                        required property string control
+                        readonly property var spot: root.placementOf[control] || null
+                        readonly property bool resizing: root.resizingId === control
+                        readonly property bool resizable: root.sizesOf(control).length > 1
+
+                        visible: spot !== null
+                        z: resizing ? 2 : 0
+                        x: spot ? spot.column * overlay.pitch : 0
+                        y: spot ? spot.row * overlay.pitch : 0
+                        width: (spot ? overlay.span(spot.width) : overlay.cell) + (resizing ? root.stretchX : 0)
+                        height: (spot ? overlay.span(spot.height) : overlay.cell) + (resizing ? root.stretchY : 0)
+                        // Springs, a little loose, like Liquid Glass: up and down quicker than
+                        // sideways, so panes make way before others slide past.
+                        Behavior on x { enabled: overlay.visible; SpringAnimation { spring: 2.8; damping: 0.26; epsilon: 0.25 } }
+                        Behavior on y { enabled: overlay.visible; SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.25 } }
+                        Behavior on width { enabled: overlay.visible; SpringAnimation { spring: 2.4; damping: 0.22; epsilon: 0.25 } }
+                        Behavior on height { enabled: overlay.visible; SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.25 } }
+
+                        // A pane on the move stretches a little along its way and narrows
+                        // across it, like a drop of liquid, then settles round again.
+                        property real velocityX: 0
+                        property real velocityY: 0
+                        property real lastX: x
+                        property real lastY: y
+                        property double lastTime: 0
+                        onXChanged: measure()
+                        onYChanged: measure()
+                        function measure() {
+                            const now = Date.now()
+                            const elapsed = Math.max(8, now - lastTime)
+                            velocityX = lastTime > 0 ? (x - lastX) / elapsed * 1000 : 0
+                            velocityY = lastTime > 0 ? (y - lastY) / elapsed * 1000 : 0
+                            lastX = x
+                            lastY = y
+                            lastTime = now
+                            settle.restart()
+                        }
+                        Timer {
+                            id: settle
+                            interval: 60
+                            onTriggered: {
+                                place.velocityX = 0
+                                place.velocityY = 0
+                            }
+                        }
+                        readonly property real stretchAlongX: Math.min(0.08, Math.abs(velocityX) / 6000)
+                        readonly property real stretchAlongY: Math.min(0.08, Math.abs(velocityY) / 6000)
+                        transform: Scale {
+                            origin.x: place.width / 2
+                            origin.y: place.height / 2
+                            xScale: 1 + place.stretchAlongX - place.stretchAlongY / 2
+                            yScale: 1 + place.stretchAlongY - place.stretchAlongX / 2
+                        }
+
+                        // A control added in Edit Controls springs up from smaller.
+                        property real appear: 1
+                        scale: appear
+                        Behavior on appear { SpringAnimation { spring: 4; damping: 0.28; epsilon: 0.01 } }
+                        Component.onCompleted: {
+                            if (overlay.visible) {
+                                appear = 0.5
+                                appear = 1
+                            }
+                        }
 
                         Loader {
+                            id: content
                             anchors.fill: parent
                             enabled: !root.editing
-                            sourceComponent: root.controls[place.modelData.id] || null
+                            sourceComponent: root.controls[place.control] || null
                         }
-                        // In Edit Controls: a button to take the control out, at its top-left.
+
+                        // In Edit Controls: a button to take the control out at its top-left, and
+                        // a handle to resize it at its bottom-right. Both step aside while a
+                        // control is being resized.
                         GlassTile {
-                            visible: root.editing
+                            readonly property bool shown: root.editing && root.resizingId === ""
+                            opacity: shown ? 1 : 0
+                            visible: opacity > 0
+                            Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
                             x: -width / 3
                             y: -height / 3
                             width: Kirigami.Units.iconSizes.smallMedium + 2
@@ -423,9 +594,19 @@ PlasmoidItem {
                                 radius: 1
                                 color: Kirigami.Theme.textColor
                             }
-                            TapHandler { onTapped: root.removeControl(place.modelData.id) }
+                            TapHandler { onTapped: root.removeControl(place.control) }
                             Accessible.role: Accessible.Button
-                            Accessible.name: i18nc("@action:button %1 is a control", "Remove %1", root.catalogue[place.modelData.id].title)
+                            Accessible.name: i18nc("@action:button %1 is a control", "Remove %1", root.catalogue[place.control].title)
+                        }
+                        ResizeHandle {
+                            anchors.fill: parent
+                            visible: opacity > 0
+                            opacity: place.resizable && root.editing && (root.resizingId === "" || place.resizing) ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+                            radius: content.item && content.item.radius !== undefined ? content.item.radius : height / 2
+                            onStarted: root.beginResize(place.control)
+                            onMoved: (dx, dy) => root.moveResize(dx, dy, overlay.cell, overlay.span)
+                            onFinished: root.endResize()
                         }
                     }
                 }
@@ -479,19 +660,21 @@ PlasmoidItem {
 
     Component {
         id: wifiControl
-        PillToggle {
+        ControlButton {
+            checkable: true
+            details: true
             title: root.catalogue.wifi.title
             iconName: root.wifiAvailable ? "network-wireless-symbolic" : "network-wired-symbolic"
             checked: root.wifiAvailable ? root.wifiOn : root.networkName !== ""
             subtitle: root.networkName !== "" ? root.networkName
                 : (root.wifiOn ? i18nc("@info", "Not Connected") : i18nc("@info", "Off"))
-            onToggled: if (root.wifiAvailable) networkHandler.enableWireless(!root.wifiOn)
+            onClicked: if (root.wifiAvailable) networkHandler.enableWireless(!root.wifiOn)
             onDetailsRequested: root.openSettings("kcm_networkmanagement")
         }
     }
     Component {
         id: bluetoothControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.bluetooth.title
             iconName: root.catalogue.bluetooth.icon
             checkable: true
@@ -502,7 +685,7 @@ PlasmoidItem {
     }
     Component {
         id: kdeconnectControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.kdeconnect.title
             iconName: root.catalogue.kdeconnect.icon
             onClicked: root.act("kdeconnect-app")
@@ -516,18 +699,20 @@ PlasmoidItem {
     }
     Component {
         id: focusControl
-        PillToggle {
+        ControlButton {
+            checkable: true
+            details: true
             title: root.catalogue.focus.title
             iconName: root.catalogue.focus.icon
             checked: root.focusOn
             subtitle: root.focusOn ? i18nc("@info", "Do Not Disturb") : ""
-            onToggled: root.toggleFocus()
+            onClicked: root.toggleFocus()
             onDetailsRequested: root.openSettings("kcm_notifications")
         }
     }
     Component {
         id: missionControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.missioncontrol.title
             iconName: root.catalogue.missioncontrol.icon
             onClicked: root.act("busctl --user call org.kde.kglobalaccel /component/kwin"
@@ -536,7 +721,7 @@ PlasmoidItem {
     }
     Component {
         id: mirroringControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.mirroring.title
             iconName: root.catalogue.mirroring.icon
             onClicked: root.openSettings("kcm_kscreen")
@@ -544,7 +729,7 @@ PlasmoidItem {
     }
     Component {
         id: launchpadControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.launchpad.title
             iconName: root.catalogue.launchpad.icon
             onClicked: root.act("busctl --user call org.vanguard.Dock /Dock org.vanguard.Dock toggleLaunchpad")
@@ -582,7 +767,7 @@ PlasmoidItem {
     }
     Component {
         id: darkModeControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.darkmode.title
             iconName: root.catalogue.darkmode.icon
             checkable: true
@@ -592,7 +777,7 @@ PlasmoidItem {
     }
     Component {
         id: nightShiftControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.nightshift.title
             iconName: root.catalogue.nightshift.icon
             checkable: true
@@ -630,7 +815,7 @@ PlasmoidItem {
     }
     Component {
         id: timerControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.timer.title
             iconName: root.catalogue.timer.icon
             onClicked: root.act("kclock --page Timers")
@@ -638,7 +823,7 @@ PlasmoidItem {
     }
     Component {
         id: stopwatchControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.stopwatch.title
             iconName: root.catalogue.stopwatch.icon
             onClicked: root.act("kclock --page Stopwatch")
@@ -646,7 +831,7 @@ PlasmoidItem {
     }
     Component {
         id: alarmControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.alarm.title
             iconName: root.catalogue.alarm.icon
             onClicked: root.act("kclock --page Alarms")
@@ -654,7 +839,7 @@ PlasmoidItem {
     }
     Component {
         id: calculatorControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.calculator.title
             iconName: root.catalogue.calculator.icon
             onClicked: root.act("kcalc")
@@ -662,7 +847,7 @@ PlasmoidItem {
     }
     Component {
         id: screenshotControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.screenshot.title
             iconName: root.catalogue.screenshot.icon
             onClicked: root.act("spectacle")
@@ -670,7 +855,7 @@ PlasmoidItem {
     }
     Component {
         id: recordingControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.recording.title
             iconName: root.catalogue.recording.icon
             onClicked: root.act("spectacle --record region")
@@ -678,7 +863,7 @@ PlasmoidItem {
     }
     Component {
         id: lockControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.lock.title
             iconName: root.catalogue.lock.icon
             onClicked: root.act("loginctl lock-session")
@@ -686,7 +871,7 @@ PlasmoidItem {
     }
     Component {
         id: settingsControl
-        CircleButton {
+        ControlButton {
             title: root.catalogue.settings.title
             iconName: root.catalogue.settings.icon
             onClicked: root.act("systemsettings")

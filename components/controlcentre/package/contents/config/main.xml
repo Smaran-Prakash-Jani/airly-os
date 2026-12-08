@@ -9,5 +9,10 @@
     <entry name="controls" type="StringList">
       <default>wifi,nowplaying,bluetooth,kdeconnect,focus,missioncontrol,mirroring,display,sound,darkmode,calculator,timer,screenshot</default>
     </entry>
+    <!-- Controls shown at another size than their own, as "control:size" (Edit Controls' resize
+         handle): circle or pill for buttons and switches, square or wide for Now Playing. -->
+    <entry name="sizes" type="StringList">
+      <default></default>
+    </entry>
   </group>
 </kcfg>

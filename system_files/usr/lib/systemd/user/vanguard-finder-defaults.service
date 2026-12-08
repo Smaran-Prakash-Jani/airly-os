@@ -1,0 +1,11 @@
+[Unit]
+Description=Give the file manager the Finder's look
+Documentation=https://github.com/Smaran-Prakash-Jani/vanguard-os
+Before=plasma-plasmashell.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/vanguard/finder-defaults
+
+[Install]
+WantedBy=plasma-workspace.target

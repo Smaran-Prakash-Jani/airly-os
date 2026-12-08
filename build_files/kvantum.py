@@ -74,15 +74,42 @@ CAPSULES = {
 }
 CAPSULE = "vgtbutton"
 
+# Selected and pointed-at items in lists, sidebars and icon views, as in the Finder: rows (up to
+# SELECTION_ROW pixels tall: the sidebar, list and column views) become capsules, taller icon-view
+# selections rounded rectangles; each a soft fill with a bright hairline rim all round, like the
+# capsule buttons. MacTahoe's own grey selection colours, so text on them reads the same.
+SELECTION_ROW = 36
+SELECTIONS = {
+    "MacTahoeDark": {
+        "focused": (("#ffffff", .10), ("#ffffff", .16)),
+        "toggled": (("#ffffff", .15), ("#ffffff", .26)),
+        "pressed": (("#ffffff", .20), ("#ffffff", .30)),
+        "focused-inactive": (("#ffffff", .07), ("#ffffff", .10)),
+        "toggled-inactive": (("#ffffff", .12), ("#ffffff", .18)),
+        "pressed-inactive": (("#ffffff", .14), ("#ffffff", .20)),
+    },
+    "MacTahoe": {
+        "focused": (("#000000", .07), ("#ffffff", .70)),
+        "toggled": (("#000000", .12), ("#ffffff", .85)),
+        "pressed": (("#000000", .17), ("#ffffff", .85)),
+        "focused-inactive": (("#000000", .05), ("#ffffff", .50)),
+        "toggled-inactive": (("#000000", .09), ("#ffffff", .60)),
+        "pressed-inactive": (("#000000", .12), ("#ffffff", .60)),
+    },
+}
+SELECTION = "vgitemview"
 
-def capsule_svg(states: dict) -> str:
-    """SVG elements for the capsule toolbar buttons: Kvantum's nine frame pieces per state.
+
+def capsule_svg(states: dict, name_prefix: str = CAPSULE, x: int = 4000) -> str:
+    """SVG elements for capsules: Kvantum's nine frame pieces per state. `states` maps a state to
+    (fill, rim along the top, rim down the sides, rim along the bottom), or to (fill, rim) for one
+    rim all round.
 
     In an expanded frame Kvantum scales each corner to half the button's height and draws no
     interior, so every piece carries the fill as well as its stretch of rim. Corners are drawn
     at 16 units, about the size they're shown at, so the 1-unit rim stays a hairline."""
     S, W = 16, 4  # corner size, stretchable edge length
-    out = ['<g id="vanguard-capsules">']
+    out = [f'<g id="vanguard-{name_prefix}">']
 
     def paint(colour):
         return f'fill="{colour[0]}" fill-opacity="{colour[1]}"'
@@ -90,9 +117,10 @@ def capsule_svg(states: dict) -> str:
     def stroke(colour):
         return f'fill="none" stroke="{colour[0]}" stroke-opacity="{colour[1]}" stroke-width="1"'
 
-    for row, (state, (fill, top, side, bottom)) in enumerate(states.items()):
-        x0, y0 = 4000, 4000 + row * 40
-        name = f"{CAPSULE}-{state}"
+    for row, (state, colours) in enumerate(states.items()):
+        fill, top, side, bottom = colours if len(colours) == 4 else (colours[0], colours[1], colours[1], colours[1])
+        x0, y0 = x, 4000 + row * 40
+        name = f"{name_prefix}-{state}"
         r = S - .5
         a, b, c = x0, x0 + S, x0 + S + W  # columns
         d, e, f = y0, y0 + S, y0 + S + W  # rows
@@ -150,6 +178,11 @@ def main(source: Path, schemes: Path, out: Path) -> None:
         text = set_key(text, "ToolbarButton", "frame.expansion", "64")
         if mactahoe == "MacTahoe":
             text = set_key(text, "ToolbarButton", "text.toggle.color", "#242424")  # "#" missing upstream
+        # Capsule selections (SELECTIONS). The frame keeps its size: Kvantum adds it to the text's
+        # padding in lists and combo boxes.
+        text = set_key(text, "ItemView", "frame.element", SELECTION)
+        text = set_key(text, "ItemView", "interior.element", SELECTION)
+        text = set_key(text, "ItemView", "frame.expansion", str(SELECTION_ROW))
         for key, value in scheme_colours(schemes / f"{scheme}.colors").items():
             text = set_key(text, "GeneralColors", key, value)
         folder = out / name
@@ -157,7 +190,8 @@ def main(source: Path, schemes: Path, out: Path) -> None:
         (folder / f"{name}.kvconfig").write_text(text)
         svg = (source / f"{mactahoe}.svg").read_text()
         end = svg.rindex("</svg>")
-        (folder / f"{name}.svg").write_text(svg[:end] + capsule_svg(CAPSULES[mactahoe]) + "\n" + svg[end:])
+        extra = capsule_svg(CAPSULES[mactahoe]) + "\n" + capsule_svg(SELECTIONS[mactahoe], SELECTION, 4200)
+        (folder / f"{name}.svg").write_text(svg[:end] + extra + "\n" + svg[end:])
         print(f"Kvantum: {folder}")
 
 

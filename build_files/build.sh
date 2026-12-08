@@ -172,6 +172,8 @@ systemctl --global enable vanguard-dock.service
 systemctl --global enable vanguard-ai-tools.service
 # Every new screen gets a Mac-like scale (see display-scale).
 systemctl --global enable vanguard-display-scale.service
+# The file manager gets the Finder's look for each user, once (see finder-defaults).
+systemctl --global enable vanguard-finder-defaults.service
 
 ### NVIDIA #####################################################################
 if [[ "${VARIANT}" == "nvidia" ]]; then

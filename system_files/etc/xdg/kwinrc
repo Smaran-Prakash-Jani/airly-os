@@ -13,6 +13,8 @@ vanguard-quitEnabled=true
 vanguard-fullscreenEnabled=true
 # Trackpad gestures like a Mac's (System Settings > Trackpad Gestures).
 vanguard-gesturesEnabled=true
+# A screen that is plugged in gets a Mac-like scale the first time (150 % on a 16-inch 2560x1600).
+vanguard-displayscaleEnabled=true
 # Minimising pours the window into the dock, like the Genie effect on a Mac.
 magiclampEnabled=true
 squashEnabled=false

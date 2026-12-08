@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "Text size, contrast, gamma, saturation and colour temperature of each screen",
+        "Icon": "preferences-desktop-display",
+        "Name": "Advanced Display"
+    },
+    "X-KDE-Keywords": "display,screen,monitor,scale,scaling,text size,resolution,looks like,larger text,more space,contrast,gamma,saturation,vivid,colour,color,temperature,warm,cool,white balance,red,green,blue,picture,brightness,calibration,icc",
+    "X-KDE-System-Settings-Parent-Category": "display",
+    "X-KDE-Weight": 60
+}

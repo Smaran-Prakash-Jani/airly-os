@@ -170,6 +170,8 @@ systemctl disable rpm-ostree-countme.timer || true
 systemctl --global enable vanguard-dock.service
 # The AI coding tools are installed for each user at first login (see ai-tools-setup).
 systemctl --global enable vanguard-ai-tools.service
+# Every new screen gets a Mac-like scale (see display-scale).
+systemctl --global enable vanguard-display-scale.service
 
 ### NVIDIA #####################################################################
 if [[ "${VARIANT}" == "nvidia" ]]; then

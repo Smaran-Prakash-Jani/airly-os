@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "vanguard-displayscale",
+        "Name": "Vanguard Screen Scale",
+        "Description": "Gives a screen that is plugged in a Mac-like scale the first time it is seen",
+        "Authors": [{ "Name": "Vanguard OS" }],
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "javascript",
+    "KPackageStructure": "KWin/Script"
+}

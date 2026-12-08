@@ -1,0 +1,78 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Vanguard OS
+"""Gives every screen a Mac-like scale the first time Vanguard OS sees it.
+
+A Mac makes a screen look about as dense as a MacBook (laptops) or a Studio Display (monitors)
+by default. The same here: about 120 logical pixels per inch on a laptop's own screen and 110 on
+a monitor, in quarter steps (100, 125, 150, 175, 200 %), which keep lines sharp. A 16-inch
+2560x1600 laptop screen gets 150 %, a 15.6-inch 1080p one 125 %, a 27-inch 4K monitor 150 %.
+
+Each screen (at each resolution) is set once; a scale chosen in System Settings afterwards stays.
+TVs and screens that don't report their size keep KWin's own choice. Runs at login
+(vanguard-display-scale.service) and whenever a screen is plugged in (KWin script
+vanguard-displayscale). Same rule as the Advanced Display page (kcm_vanguard_display).
+"""
+
+import json
+import math
+import os
+import pathlib
+import subprocess
+import sys
+
+STATE = pathlib.Path(os.environ.get("XDG_STATE_HOME") or pathlib.Path.home() / ".local/state") / "vanguard" / "display-scale"
+PANEL = 7  # KScreen::Output::Panel: the computer's own screen
+
+
+def recommended(internal, width_mm, height_mm, width_px, height_px):
+    if width_mm < 30 or height_mm < 30 or width_px <= 0 or height_px <= 0:
+        return None  # the screen doesn't say how big it is
+    if not internal and height_mm > 500:
+        return None  # a TV: KWin knows to make things larger for the distance
+    ppi = min(width_px / (width_mm / 25.4), height_px / (height_mm / 25.4))
+    target = 120.0 if internal else 110.0
+    largest = max(1.0, height_px / (760.0 if internal else 720.0))
+    scale = round(ppi / target * 4.0) / 4.0
+    if scale > largest:
+        scale = math.floor(largest * 4.0) / 4.0
+    return min(max(scale, 1.0), 3.0)
+
+
+def main():
+    try:
+        result = subprocess.run(["kscreen-doctor", "-j"], capture_output=True, text=True, timeout=15, check=True)
+        outputs = json.loads(result.stdout).get("outputs", [])
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        print(f"display-scale: could not read the screens: {error}", file=sys.stderr)
+        return 1
+
+    seen = set(STATE.read_text().split()) if STATE.exists() else set()
+    changes = []
+    for output in outputs:
+        if not output.get("connected") or not output.get("enabled", True):
+            continue
+        mode = next((m for m in output.get("modes", []) if str(m.get("id")) == str(output.get("currentModeId"))), None)
+        if not mode:
+            continue
+        width, height = mode["size"]["width"], mode["size"]["height"]
+        size = output.get("sizeMM") or {}
+        key = f"{output['name']}:{width}x{height}:{size.get('width', 0)}x{size.get('height', 0)}"
+        if key in seen:
+            continue
+        seen.add(key)
+        scale = recommended(output.get("type") == PANEL, size.get("width", 0), size.get("height", 0), width, height)
+        if scale is None or abs(output.get("scale", 1.0) - scale) < 0.01:
+            continue
+        print(f"display-scale: {output['name']} ({width}x{height}, {size.get('width')}x{size.get('height')} mm): {scale:.2f}")
+        changes.append(f"output.{output['name']}.scale.{scale:.2f}")
+
+    if changes:
+        subprocess.run(["kscreen-doctor", *changes], timeout=30, check=False)
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text("\n".join(sorted(seen)) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

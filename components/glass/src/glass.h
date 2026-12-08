@@ -73,6 +73,7 @@ public:
 
     void reconfigure(ReconfigureFlags flags) override;
     void prePaintScreen(ScreenPrePaintData &data) override;
+    void postPaintScreen() override;
     void prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePaintData &data) override;
     bool drawWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data) override;
 
@@ -106,6 +107,7 @@ private:
     RegionF glassRegion(EffectWindow *w) const;
     RegionF decorationGlassRegion(const EffectWindow *w) const;
     bool decorationSupportsBlurBehind(const EffectWindow *w) const;
+    float clearness(EffectWindow *w) const; ///< 0 solid .. 1 as clear as set, while turning clear
     bool shouldDraw(const EffectWindow *w, int mask, const WindowPaintData &data) const;
     static bool isMenuBar(const EffectWindow *w);
     static bool isNavigationLayer(const EffectWindow *w);
@@ -178,6 +180,7 @@ private:
     } m_rimPass;
 
     static constexpr int MaxClearKeys = 8;
+    static constexpr std::chrono::milliseconds ClearFadeDuration{220};
     struct
     {
         std::unique_ptr<GLShader> shader;
@@ -206,6 +209,9 @@ private:
     /// for the glass to follow, so it waits until they are whole again.
     std::unordered_map<EffectWindow *, std::chrono::steady_clock::time_point> m_genie;
     std::chrono::milliseconds m_genieDuration{400};
+    /// Liquid Clear windows back from the dock, since when: they are drawn solid during the
+    /// genie and turn clear over a moment afterwards instead of all at once.
+    std::unordered_map<EffectWindow *, std::chrono::steady_clock::time_point> m_clearFade;
     bool m_wobbly = false; ///< Wobbly Windows is on: a window bent out of shape gets no glass
 
     bool m_valid = false;

@@ -469,6 +469,7 @@ void GlassEffect::slotWindowAdded(EffectWindow *w)
     connect(w, &EffectWindow::minimizedChanged, this, [this, w]() {
         // A little longer than the genie, so its last bent frame never gets glass behind it.
         m_genie[w] = std::chrono::steady_clock::now() + m_genieDuration + std::chrono::milliseconds(60);
+        m_clearFade.erase(w);
         effects->addRepaintFull();
     });
 
@@ -479,6 +480,7 @@ void GlassEffect::slotWindowDeleted(EffectWindow *w)
 {
     m_clearWindows.erase(w); // OffscreenEffect lets go of its own copy
     m_genie.erase(w);
+    m_clearFade.erase(w);
     if (auto it = m_windows.find(w); it != m_windows.end()) {
         effects->makeOpenGLContextCurrent();
         m_windows.erase(it);
@@ -707,12 +709,24 @@ void GlassEffect::prePaintScreen(ScreenPrePaintData &data)
     m_currentView = data.view;
     if (!m_genie.empty()) {
         const auto now = std::chrono::steady_clock::now();
-        std::erase_if(m_genie, [now](const auto &entry) {
-            return entry.second <= now;
+        std::erase_if(m_genie, [this, now](const auto &entry) {
+            if (entry.second > now) {
+                return false;
+            }
+            if (!entry.first->isMinimized() && m_clearWindows.contains(entry.first)) {
+                m_clearFade[entry.first] = now;
+            }
+            return true;
         });
         if (m_genie.empty()) {
             effects->addRepaintFull(); // the glass comes back behind the restored window
         }
+    }
+    if (!m_clearFade.empty()) {
+        const auto now = std::chrono::steady_clock::now();
+        std::erase_if(m_clearFade, [now](const auto &entry) {
+            return now - entry.second > ClearFadeDuration;
+        });
     }
     m_wobbly = effects->isEffectLoaded(QStringLiteral("wobblywindows"));
     if (m_timing) {
@@ -720,6 +734,26 @@ void GlassEffect::prePaintScreen(ScreenPrePaintData &data)
         collectTimings();
     }
     effects->prePaintScreen(data);
+}
+
+void GlassEffect::postPaintScreen()
+{
+    for (const auto &[window, since] : m_clearFade) {
+        window->addRepaintFull(); // the next step of turning clear
+    }
+    effects->postPaintScreen();
+}
+
+float GlassEffect::clearness(EffectWindow *w) const
+{
+    const auto it = m_clearFade.find(w);
+    if (it == m_clearFade.end()) {
+        return 1.0f;
+    }
+    const float t = std::clamp(std::chrono::duration<float>(std::chrono::steady_clock::now() - it->second)
+                                   / std::chrono::duration<float>(ClearFadeDuration),
+                               0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t); // eases in and out
 }
 
 bool GlassEffect::shouldDraw(const EffectWindow *w, int mask, const WindowPaintData &data) const
@@ -783,9 +817,14 @@ bool GlassEffect::drawWindow(const RenderTarget &renderTarget, const RenderViewp
 
     bool painted;
     if (m_clearWindows.contains(w) && shouldDraw(w, mask, data)) {
+        // The clarity is one uniform for every window; a window turning clear gets its own share.
+        {
+            ShaderBinder binder(m_clearPass.shader.get());
+            m_clearPass.shader->setUniform(m_clearPass.clarityLocation, m_clarity * 0.8f * clearness(w));
+        }
         painted = OffscreenEffect::drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
     } else {
-        // Solid while it opens, closes or minimises: there is no glass behind it then.
+        // Solid while the genie bends it into or out of the dock: there is no glass behind it then.
         painted = effects->drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
     }
 

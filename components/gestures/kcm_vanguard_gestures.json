@@ -1,7 +1,7 @@
 {
     "KPlugin": {
         "Description": "Swipes and pinches with three, four or five fingers: Mission Control, App Exposé, Spaces, Launchpad and more",
-        "Icon": "input-touchpad",
+        "Icon": "preferences-desktop-gestures-trackpad",
         "Name": "Trackpad Gestures"
     },
     "X-KDE-Keywords": "trackpad,touchpad,gesture,gestures,swipe,pinch,fingers,mission control,overview,expose,spaces,desktops,launchpad,show desktop",

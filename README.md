@@ -120,7 +120,8 @@ iso/                        the live session and installer used only to build th
 To change the logo, edit `branding/src/*.svg` and run
 `npm i --no-save --prefix branding sharp && node branding/render.cjs`. Wallpapers come from
 `python3 branding/wallpapers.py`, the Plasma style from `python3 branding/plasma_style.py` and
-the core icons from `python3 branding/core_icons.py`.
+the core icons from `python3 branding/core_icons.py` and the System Settings icons from
+`python3 branding/settings_icons.py`.
 To change the colours, edit `branding/colors.py` and run `python3 branding/colors.py`.
 
 ## Credits and licences

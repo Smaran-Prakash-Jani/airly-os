@@ -17,11 +17,22 @@ Apps::Apps(QObject *parent)
 
 void Apps::reload()
 {
-    // Like on a Mac, the grid shows apps with windows: Launchpad itself and tools that run inside
-    // a terminal (htop, nvtop...) stay out of it, though search still finds them.
+    // Like on a Mac, the grid shows apps with windows: Launchpad itself, tools that run inside a
+    // terminal (htop, nvtop...) and the developer and debugging tools below stay out of it, though
+    // search still finds them. Entries meant for other desktops (NotShowIn=KDE) stay out too.
+    static const QSet<QString> tools = {
+        QStringLiteral("org.vanguard.launchpad"),
+        QStringLiteral("org.kde.drkonqi.coredump.gui"),
+        QStringLiteral("org.kde.kdebugsettings"),
+        QStringLiteral("org.kde.kjournaldbrowser"),
+        QStringLiteral("org.kde.kmenuedit"),
+        QStringLiteral("org.kde.kdeconnect.nonplasma"),
+        QStringLiteral("org.kde.kdeconnect.sms"),
+        QStringLiteral("kvantummanager"),
+    };
     m_all = KApplicationTrader::query([](const KService::Ptr &service) {
-        return !service->noDisplay() && service->showOnCurrentPlatform() && !service->terminal()
-            && service->desktopEntryName() != QLatin1String("org.vanguard.launchpad");
+        return !service->noDisplay() && service->showOnCurrentPlatform() && service->showInCurrentDesktop()
+            && !service->terminal() && !tools.contains(service->desktopEntryName());
     });
     QCollator collator;
     collator.setCaseSensitivity(Qt::CaseInsensitive);

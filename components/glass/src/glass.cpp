@@ -22,7 +22,6 @@
 #include "glassconfig.h"
 
 #include "core/rendertarget.h"
-#include "layershellv1window.h"
 #include "core/renderviewport.h"
 #include "effect/effecthandler.h"
 #include "opengl/eglcontext.h"
@@ -1229,7 +1228,8 @@ bool GlassEffect::wantsClear(const EffectWindow *w) const
     // glass where they want it. KWin calls one with a scope it doesn't know a normal window, and
     // Liquid Clear would fill all of it with glass: a pane across the top of the screen around the
     // notch, or the whole screen behind Control Centre.
-    if (qobject_cast<LayerShellV1Window *>(w->window())) {
+    // (KWin doesn't export LayerShellV1Window, so it is found by its class name.)
+    if (w->window()->inherits("KWin::LayerShellV1Window")) {
         return false;
     }
     const QString windowClass = w->windowClass().toLower();

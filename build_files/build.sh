@@ -150,6 +150,18 @@ python3 /ctx/mac-shortcuts.py /usr/share/applications/org.kde.spectacle.desktop
 # Plain names for the core apps, like a Mac: Files, Terminal and App Store.
 python3 /ctx/app-names.py /usr/share/applications
 
+# The lock screen, laid out like the Mac's (usr/share/vanguard/lockscreen). Plasma reads it from
+# the desktop shell package, so ours replaces that package's layout files; the unlocking code in
+# them is KDE's 6.8 code, unchanged. If they ever fail to load, the locker falls back to its own
+# built-in screen, so nobody gets locked out.
+lockscreen=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen
+test -f "${lockscreen}/LockScreenUi.qml" -a -f "${lockscreen}/MainBlock.qml"
+plasma="$(rpm -q --qf '%{VERSION}' plasma-desktop)"
+if [[ "${plasma}" != 6.8.* ]]; then
+    echo "::warning::Plasma ${plasma}: the lock screen layout is based on Plasma 6.8; check it still unlocks."
+fi
+install -m 0644 /usr/share/vanguard/lockscreen/{LockScreenUi,MainBlock,GlassClock}.qml "${lockscreen}/"
+
 ### Signed updates #############################################################
 # Updates are only accepted when they carry our cosign signature.
 install -Dm0644 /ctx/cosign.pub /etc/pki/containers/vanguard-os.pub

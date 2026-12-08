@@ -39,6 +39,11 @@ every day from Fedora and [Universal Blue](https://universal-blue.org):
 - **Window frames** with close, minimise and maximise as traffic lights on the left, a centred
   title (the document, not the app, which the menu bar shows), rounded corners and soft shadows.
   New windows open in the middle of the screen; more windows of the same app are cascaded.
+  Windows wobble a little while dragged and turn see-through while moving; with Liquid Clear
+  they stay glass in full screen too (browsers excepted).
+- **Lock screen** like the Mac's: the date and a large clock in Liquid Glass digits on a sharp
+  wallpaper, what's playing under it, and your picture and name at the bottom, with a glass
+  password field that shakes at a wrong password.
 - **Files** looks like the Finder: one-colour sidebar icons, capsule selections with a bright
   rim, capsule toolbar buttons, item counts under folders and Downloads in date groups.
 - **Icons:** every app on the same rounded tile, with hand-made icons for the core apps, which

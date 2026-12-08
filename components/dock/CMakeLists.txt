@@ -22,7 +22,7 @@ qt_add_qml_module(vanguard-dock
     URI org.vanguard.dock
     VERSION 1.0
     SOURCES src/dock.h src/dock.cpp src/apps.h src/apps.cpp
-    QML_FILES src/qml/Main.qml src/qml/DockItem.qml src/qml/Launchpad.qml src/qml/Stack.qml src/qml/EmptyTrashDialog.qml src/qml/Thumbnail.qml src/qml/FullScreenTitle.qml
+    QML_FILES src/qml/Main.qml src/qml/DockItem.qml src/qml/Launchpad.qml src/qml/Stack.qml src/qml/EmptyTrashDialog.qml src/qml/Thumbnail.qml src/qml/FullScreenTitle.qml src/qml/Notch.qml
 )
 target_link_libraries(vanguard-dock PRIVATE
     Qt6::Quick Qt6::DBus

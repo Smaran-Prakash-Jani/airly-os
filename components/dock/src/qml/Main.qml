@@ -1027,6 +1027,7 @@ Window {
         window: root.fullScreenWindow
         tasks: windows
     }
+    Notch { hidden: root.overFullScreen }
 
     // ---------------------------------------------------------------------------------------------
     // Glass and input regions follow the bar.

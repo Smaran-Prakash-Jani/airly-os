@@ -397,6 +397,14 @@ KCM.SimpleKCM {
             text: i18nc("@info", "The window uses the whole screen; point at the bottom edge to bring the dock back.")
         }
         QQC2.CheckBox {
+            text: i18nc("@option:check", "Show the notch at the top of the screen")
+            checked: kcm.notch
+            onToggled: kcm.notch = checked
+        }
+        Caption {
+            text: i18nc("@info", "Point at it for what's playing and this week's dates. Drop files on it to keep them on its shelf for later or send them to your phone.")
+        }
+        QQC2.CheckBox {
             text: i18nc("@option:check", "Show recent apps in the dock")
             checked: kcm.dockRecents
             onToggled: kcm.dockRecents = checked

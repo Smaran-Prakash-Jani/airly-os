@@ -56,6 +56,10 @@ class Dock : public QObject
     Q_PROPERTY(bool trashFull READ trashFull NOTIFY trashFullChanged)
     /// Changes whenever any app's badge changes; read badges with badge().
     Q_PROPERTY(int badgeRevision READ badgeRevision NOTIFY badgesChanged)
+    /// The notch at the top centre of the screen (what's playing, the date, the shelf) is shown.
+    Q_PROPERTY(bool notch READ notch NOTIFY settingsChanged)
+    /// Files kept on the notch's shelf, to drag somewhere else later.
+    Q_PROPERTY(QList<QUrl> shelf READ shelf WRITE setShelf NOTIFY shelfChanged)
 
 public:
     explicit Dock(QObject *parent = nullptr);
@@ -79,6 +83,9 @@ public:
     QUrl downloadsUrl() const;
     bool trashFull() const;
     int badgeRevision() const;
+    bool notch() const;
+    QList<QUrl> shelf() const;
+    void setShelf(const QList<QUrl> &files);
 
     /// Vanguard Glass is drawn behind this rounded rectangle of the window (empty rect: none).
     Q_INVOKABLE void setGlassRegion(QWindow *window, const QRectF &rect, qreal radius);
@@ -109,6 +116,9 @@ public:
     /// Badge of an app: count, countVisible, progress, progressVisible and urgent.
     Q_INVOKABLE QVariantMap badge(const QString &launcherUrl) const;
 
+    /// Sends files to a phone with KDE Connect (its device picker), like AirDrop.
+    Q_INVOKABLE void shareToPhone(const QList<QUrl> &urls);
+
     /// Shows these windows side by side (KWin's window view), like App Exposé.
     Q_INVOKABLE void showWindows(const QVariantList &windowIds);
 
@@ -125,6 +135,7 @@ Q_SIGNALS:
     void recentAppsChanged();
     void trashFullChanged();
     void badgesChanged();
+    void shelfChanged();
     /// Launchpad should open, or close if it is open.
     void launchpadRequested();
 

@@ -354,6 +354,7 @@ void VanguardAppearance::readDock()
     m_dockAutoHide = general.readEntry("AutoHide", false);
     m_dockRecents = general.readEntry("ShowRecents", true);
     m_dockHideForMaximized = general.readEntry("HideForMaximized", true);
+    m_notch = general.readEntry("Notch", true);
     m_dockMinimizeToApp = general.readEntry("MinimizeToApp", false);
     Q_EMIT dockChanged();
 }
@@ -422,6 +423,20 @@ void VanguardAppearance::setDockHideForMaximized(bool on)
     }
     m_dockHideForMaximized = on;
     writeDock("HideForMaximized", on);
+}
+
+bool VanguardAppearance::notch() const
+{
+    return m_notch;
+}
+
+void VanguardAppearance::setNotch(bool on)
+{
+    if (on == m_notch) {
+        return;
+    }
+    m_notch = on;
+    writeDock("Notch", on);
 }
 
 void VanguardAppearance::setDockMinimizeToApp(bool on)

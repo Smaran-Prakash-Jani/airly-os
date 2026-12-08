@@ -45,6 +45,7 @@ class VanguardAppearance : public KQuickConfigModule
     /// Up to three recently used apps get their own section in the dock.
     Q_PROPERTY(bool dockRecents READ dockRecents WRITE setDockRecents NOTIFY dockChanged)
     Q_PROPERTY(bool dockHideForMaximized READ dockHideForMaximized WRITE setDockHideForMaximized NOTIFY dockChanged)
+    Q_PROPERTY(bool notch READ notch WRITE setNotch NOTIFY dockChanged)
     /// Windows minimise into their app's icon instead of beside the Trash.
     Q_PROPERTY(bool dockMinimizeToApp READ dockMinimizeToApp WRITE setDockMinimizeToApp NOTIFY dockChanged)
 
@@ -85,6 +86,8 @@ public:
     void setDockRecents(bool on);
     bool dockHideForMaximized() const;
     void setDockHideForMaximized(bool on);
+    bool notch() const;
+    void setNotch(bool on);
     bool dockMinimizeToApp() const;
     void setDockMinimizeToApp(bool on);
 
@@ -125,5 +128,6 @@ private:
     bool m_dockAutoHide = false;
     bool m_dockRecents = true;
     bool m_dockHideForMaximized = true;
+    bool m_notch = true;
     bool m_dockMinimizeToApp = false;
 };

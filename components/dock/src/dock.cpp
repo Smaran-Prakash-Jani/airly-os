@@ -20,6 +20,7 @@
 #include <QIcon>
 #include <QMimeDatabase>
 #include <QPainterPath>
+#include <QProcess>
 #include <QRegion>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -73,6 +74,10 @@ Dock::Dock(QObject *parent)
     , m_watcher(KConfigWatcher::create(m_config))
 {
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &changed, const QByteArrayList &names) {
+        if (changed.name() == "Shelf"_L1) {
+            Q_EMIT shelfChanged();
+            return;
+        }
         if (changed.name() != "General"_L1) {
             return;
         }
@@ -181,6 +186,47 @@ void Dock::setAutoHide(bool on)
 bool Dock::hideForMaximized() const
 {
     return group().readEntry("HideForMaximized", true);
+}
+
+bool Dock::notch() const
+{
+    return group().readEntry("Notch", true);
+}
+
+QList<QUrl> Dock::shelf() const
+{
+    QList<QUrl> files;
+    const QStringList entries = m_config->group(u"Shelf"_s).readEntry("Files", QStringList());
+    for (const QString &entry : entries) {
+        const QUrl url(entry);
+        // Files moved or deleted since are dropped from the shelf.
+        if (url.isValid() && (!url.isLocalFile() || QFileInfo::exists(url.toLocalFile()))) {
+            files.append(url);
+        }
+    }
+    return files;
+}
+
+void Dock::setShelf(const QList<QUrl> &files)
+{
+    QStringList entries;
+    for (const QUrl &url : files) {
+        if (url.isValid() && !entries.contains(url.toString())) {
+            entries.append(url.toString());
+        }
+    }
+    KConfigGroup shelfGroup = m_config->group(u"Shelf"_s);
+    shelfGroup.writeEntry("Files", entries, KConfig::Notify);
+    m_config->sync();
+    Q_EMIT shelfChanged();
+}
+
+void Dock::shareToPhone(const QList<QUrl> &urls)
+{
+    // KDE Connect's handler asks which device and sends the file, one file per call.
+    for (const QUrl &url : urls) {
+        QProcess::startDetached(u"kdeconnect-handler"_s, {url.toString()});
+    }
 }
 
 bool Dock::titleBarShown() const

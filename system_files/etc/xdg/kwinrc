@@ -26,9 +26,10 @@ slideEnabled=true
 sheetEnabled=true
 windowapertureEnabled=true
 eyeonscreenEnabled=false
-# Windows wobble a little while they're dragged, and turn see-through while moving.
-wobblywindowsEnabled=true
-translucencyEnabled=true
+# Windows stay solid, flat and sharp while they're dragged, like a Mac's (Wobbly Windows and
+# Translucency are still in System Settings > Window Management > Desktop Effects).
+wobblywindowsEnabled=false
+translucencyEnabled=false
 # No bouncing cursor while an app starts; its dock icon bounces instead.
 startupfeedbackEnabled=false
 
@@ -59,3 +60,13 @@ Rows=1
 # Double-clicking a title bar fills the screen between the menu bar and the dock, like a Mac.
 [Windows]
 TitlebarDoubleClickCommand=Maximize
+
+# Mac timing: windows zoom open from close to their full size (not from far away), quickly and
+# softly; the genie takes its time, like a Mac's.
+[Effect-scale]
+Duration=230
+InScale=0.9
+OutScale=0.92
+
+[Effect-magiclamp]
+AnimationDuration=400

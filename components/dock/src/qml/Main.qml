@@ -341,20 +341,20 @@ Window {
 
         width: root.vertical ? root.thickness : length
         height: root.vertical ? length : root.thickness
-        x: root.edge === "bottom" ? Math.round((root.width - width) / 2)
+        // On whole screen pixels at any scale, so the glass edge lines up with the tint.
+        x: root.edge === "bottom" ? Math.round((root.width - width) / 2 * Screen.devicePixelRatio) / Screen.devicePixelRatio
            : root.edge === "left" ? (root.shown ? root.gap : -width - 2) : root.width - width - (root.shown ? root.gap : -width - 2)
         y: root.edge === "bottom" ? root.height - height - (root.shown ? root.gap : -height - 2) : Math.round((root.height - height) / 2)
 
         Behavior on x { enabled: root.vertical; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         Behavior on y { enabled: !root.vertical; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
-        // The tint over the glass and its fine edge; Vanguard Glass draws blur and rim behind it.
+        // The tint over the glass. Vanguard Glass draws the blur behind it and the edge (a dark
+        // outer pixel and a lit inner one, on whole screen pixels) over it.
         Rectangle {
             anchors.fill: parent
             radius: bar.radius
             color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.16)
-            border.width: 1
-            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
         }
 
         Item {
@@ -712,7 +712,7 @@ Window {
         height: name.implicitHeight + 10
         radius: height / 2
         color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.86)
-        border.width: 1
+        border.width: 1 / Screen.devicePixelRatio
         border.color: Qt.alpha(Kirigami.Theme.textColor, 0.14)
         x: {
             if (!target) return 0

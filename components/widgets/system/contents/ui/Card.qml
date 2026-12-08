@@ -119,7 +119,7 @@ Item {
         anchors.fill: parent
         radius: card.radius
         color: card.lightBehind ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.08)
-        border.width: 1
+        border.width: 1 / Screen.devicePixelRatio
         border.color: Qt.rgba(1, 1, 1, card.lightBehind ? 0.35 : 0.14)
     }
     Repeater {
@@ -137,7 +137,7 @@ Item {
                 height: card.height
                 radius: card.radius
                 color: "transparent"
-                border.width: 1
+                border.width: 1 / Screen.devicePixelRatio
                 border.color: Qt.alpha("white", 0.4 * (1 - band.index / 8))
             }
         }

@@ -80,7 +80,7 @@ PlasmoidItem {
                     anchors.fill: parent
                     radius: width / 2
                     color: root.night ? "#1c1c1e" : "#ffffff"
-                    border.width: 1
+                    border.width: 1 / Screen.devicePixelRatio
                     border.color: root.night ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)
                 }
 

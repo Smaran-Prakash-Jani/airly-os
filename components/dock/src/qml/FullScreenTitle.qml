@@ -31,7 +31,7 @@ Window {
         if (request === "close") {
             tasks.requestClose(index)
         } else if (request === "minimize") {
-            tasks.requestToggleMinimized(index)
+            return // greyed out in full screen, like a Mac's
         } else {
             tasks.requestToggleFullScreen(index)
         }
@@ -73,7 +73,7 @@ Window {
             Rectangle {
                 anchors.bottom: parent.bottom
                 width: parent.width
-                height: 1
+                height: 1 / Screen.devicePixelRatio
                 color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
             }
 
@@ -87,7 +87,9 @@ Window {
                 Repeater {
                     model: [
                         { kind: "close", fill: "#ff5f57", ring: "#e2463f", glyph: Qt.rgba(0.30, 0, 0, 0.78) },
-                        { kind: "minimize", fill: "#febc2e", ring: "#e1a116", glyph: Qt.rgba(0.60, 0.34, 0, 0.82) },
+                        // A full-screen window can't be minimised on a Mac: the yellow light is grey.
+                        { kind: "minimize", fill: Kirigami.Theme.textColor.hslLightness > 0.5 ? "#55555a" : "#d4d4d3",
+                          ring: Kirigami.Theme.textColor.hslLightness > 0.5 ? "#46464b" : "#bfbfbe", glyph: "transparent" },
                         { kind: "unfullscreen", fill: "#28c840", ring: "#14ae2b", glyph: Qt.rgba(0, 0.40, 0, 0.82) },
                     ]
                     delegate: Item {
@@ -103,7 +105,7 @@ Window {
                             height: 12
                             radius: 6
                             color: press.pressed ? Qt.darker(light.modelData.fill, 1.15) : light.modelData.fill
-                            border.width: 0.5
+                            border.width: 1 / Screen.devicePixelRatio
                             border.color: light.modelData.ring
 
                             // Glyphs show while the pointer is over the three, like a Mac's.
@@ -127,6 +129,7 @@ Window {
                         }
                         TapHandler {
                             id: press
+                            enabled: light.modelData.kind !== "minimize"
                             onTapped: bar.act(light.modelData.kind)
                         }
                     }

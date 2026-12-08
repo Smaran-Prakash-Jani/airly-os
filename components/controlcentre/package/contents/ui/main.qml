@@ -363,9 +363,12 @@ PlasmoidItem {
                 }
             }
 
+            // Opens like Tahoe's: the panes spring out of the menu bar at full strength, their glass
+            // growing with them (glass can't fade, so a fade-in would show it before the panes).
+            // Closing is a quick fade.
             opacity: root.open ? 1 : 0
             Behavior on opacity {
-                NumberAnimation { id: fadeOut; duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
+                NumberAnimation { id: fadeOut; duration: root.open ? 0 : 110; easing.type: Easing.InCubic }
             }
 
             // The controls, right-aligned under the menu bar's right end.
@@ -376,8 +379,14 @@ PlasmoidItem {
                 width: overlay.span(4)
                 height: overlay.span(Math.max(1, root.rows))
                 transformOrigin: Item.TopRight
-                scale: root.open ? 1 : 0.96
-                Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
+                scale: root.open ? 1 : 0.9
+                Behavior on scale {
+                    NumberAnimation {
+                        duration: root.open ? 300 : 110
+                        easing.type: root.open ? Easing.OutBack : Easing.InCubic
+                        easing.overshoot: 1.15
+                    }
+                }
 
                 // Clicks between the panes don't close Control Centre.
                 MouseArea { anchors.fill: parent }

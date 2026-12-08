@@ -99,7 +99,31 @@ function leave(window, closing) {
     removeIfEmpty(entry.space, closing ? window : null);
 }
 
+// A Mac can't minimise a full-screen window. Here a minimise that still arrives (a keyboard
+// shortcut) first takes the window out of full screen and back to its own Space, and then pours it
+// into the dock there, where the dock is, instead of leaving an empty Space behind.
+let pendingMinimize = null;
+const minimizeTimer = new QTimer();
+minimizeTimer.singleShot = true;
+minimizeTimer.interval = 450; // the slide back to the window's Space
+minimizeTimer.timeout.connect(() => {
+    const window = pendingMinimize;
+    pendingMinimize = null;
+    if (window && !window.deleted && !window.fullScreen) {
+        window.minimized = true;
+    }
+});
+
 function watch(window) {
+    window.minimizedChanged.connect(() => {
+        if (window.minimized && window.fullScreen) {
+            window.minimized = false;
+            hideMenuBar();
+            window.fullScreen = false;
+            pendingMinimize = window;
+            minimizeTimer.start();
+        }
+    });
     window.fullScreenChanged.connect(() => {
         if (window.fullScreen) {
             enter(window);

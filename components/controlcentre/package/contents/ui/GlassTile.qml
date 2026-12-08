@@ -32,14 +32,16 @@ Item {
         color: tile.lit ? "white"
              : tile.dark ? Qt.rgba(1, 1, 1, tile.hovered ? 0.15 : 0.08)
              : Qt.rgba(1, 1, 1, tile.hovered ? 0.48 : 0.34)
-        border.width: 1
+        // Glass panes get their edge from Vanguard Glass (a dark outer pixel, a lit inner one, on
+        // whole screen pixels); panes inside another pane draw a fine one of their own.
+        border.width: tile.glass ? 0 : 1 / Screen.devicePixelRatio
         border.color: tile.lit ? "transparent" : tile.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.05)
         Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
     }
-    // The lit rim: the border's upper half, brighter, as if light falls on the glass from above;
-    // it fades out towards the middle, drawn in thin bands of falling strength.
+    // The lit rim of a pane inside another pane: the border's upper half, brighter, as if light
+    // falls on it from above; it fades out towards the middle, in thin bands of falling strength.
     Repeater {
-        model: tile.lit ? 0 : 8
+        model: tile.lit || tile.glass ? 0 : 8
         Item {
             id: band
             required property int index
@@ -53,7 +55,7 @@ Item {
                 height: tile.height
                 radius: tile.radius
                 color: "transparent"
-                border.width: 1
+                border.width: 1 / Screen.devicePixelRatio
                 border.color: Qt.alpha("white", (tile.dark ? 0.26 : 0.85) * (1 - band.index / 8))
             }
         }

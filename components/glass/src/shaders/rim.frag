@@ -9,6 +9,7 @@ uniform vec4 cornerRadius;
 uniform float opacity;
 uniform float rimStrength;
 uniform float scale;
+uniform float outline;      // strength of the dark outer pixel (more in dark mode)
 
 in vec2 uv;
 in vec2 vertex;
@@ -32,20 +33,31 @@ vec2 edgeNormal(vec2 p)
 void main(void)
 {
     float f = sdfRoundedBox(vertex, box.xy, box.zw, cornerRadius);
-    float depth = -f;
-    float line = 1.25 * scale;
-    if (depth > line * 4.0) {
+    float depth = -f; // device pixels inside the edge
+    // A crisp line one device pixel wide (two from 3x up), like the lit lip of a glass pane, and a
+    // faint sheen just inside it: never a soft glow, so edges look sharp at any scale.
+    float line = scale >= 2.75 ? 2.0 : 1.0;
+    float sheenDepth = 1.5 * scale;
+    if (depth > 2.0 * line + sheenDepth) {
         discard;
     }
 
     vec2 light = normalize(vec2(-0.55, -1.0)); // from the top left; y points down
     float facing = dot(edgeNormal(vertex), light);
-    float lit = 0.08 + 0.55 * max(facing, 0.0) + 0.18 * max(-facing, 0.0);
+    float lit = 0.10 + 0.62 * max(facing, 0.0) + 0.20 * max(-facing, 0.0);
 
-    float edge = 1.0 - smoothstep(0.0, line, depth);
-    float glow = (1.0 - smoothstep(0.0, line * 4.0, depth)) * 0.32;
-    float inside = 1.0 - clamp(0.5 + f / max(fwidth(f), 0.0001), 0.0, 1.0);
+    // Like a Mac's menus and panels: one dark pixel on the very edge sets the glass apart from
+    // whatever is behind it, and the lit pixel just inside catches the light. Coverage is exact on
+    // straight edges and anti-aliased only along the curve of the corners.
+    float aa = max(fwidth(f), 0.0001);
+    float inside = clamp(0.5 + depth / aa, 0.0, 1.0);
+    float pastOuter = clamp(0.5 + (depth - line) / aa, 0.0, 1.0);
+    float pastLit = clamp(0.5 + (depth - 2.0 * line) / aa, 0.0, 1.0);
+    float outerCover = inside - pastOuter;
+    float litCover = pastOuter - pastLit;
+    float sheen = (1.0 - smoothstep(2.0 * line, 2.0 * line + sheenDepth, depth)) * pastLit * 0.12;
 
-    float a = (edge + glow) * lit * rimStrength * opacity * inside;
-    fragColor = vec4(a, a, a, a); // white, premultiplied
+    float white = (litCover + sheen) * lit * rimStrength * opacity;
+    float dark = outerCover * outline * opacity;
+    fragColor = vec4(vec3(white), white + dark); // premultiplied: white light over a dark edge
 }

@@ -78,16 +78,45 @@ Item {
             }
         }
 
-        Kirigami.Icon {
+        // At rest the icon is drawn at its exact size, pixel for pixel. While it magnifies (or the
+        // dock is resized), one picture drawn once at the largest size is scaled on the GPU instead:
+        // drawing an icon again at every size in between is slow, and enlarging a small one blurs.
+        Item {
             id: art
             visible: item.windowId === ""
             anchors.fill: parent
-            source: item.source
-            fallback: item.fallback
-            smooth: true
-            roundToIconSize: false
             // Pressing, or files held over it, darken the icon a little.
             opacity: item.highlighted ? 0.55 : (mouse.pressed && !mouse.dragged) ? 0.72 : 1
+
+            readonly property real restSize: Dock.iconSize
+            readonly property real largeSize: Math.max(Dock.magnifiedSize, Dock.iconSize)
+            readonly property bool resting: Math.abs(item.size - restSize) < 0.5
+            property bool grown: false
+            onRestingChanged: if (!resting) grown = true
+
+            Kirigami.Icon {
+                anchors.fill: parent
+                visible: art.resting
+                source: item.source
+                fallback: item.fallback
+                smooth: true
+                roundToIconSize: false
+            }
+            Loader {
+                // Made the first time the icon grows, then kept.
+                active: art.grown
+                visible: !art.resting
+                sourceComponent: Kirigami.Icon {
+                    width: art.largeSize
+                    height: art.largeSize
+                    scale: item.size / art.largeSize
+                    transformOrigin: Item.TopLeft
+                    source: item.source
+                    fallback: item.fallback
+                    smooth: true
+                    roundToIconSize: false
+                }
+            }
         }
 
         Rectangle {
@@ -117,7 +146,7 @@ Item {
             x: parent.width - width * 0.78
             y: -diameter * 0.18
             color: "#ff3b30"
-            border.width: 1
+            border.width: 1 / Screen.devicePixelRatio
             border.color: Qt.rgba(0, 0, 0, 0.12)
             Text {
                 id: count

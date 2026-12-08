@@ -174,6 +174,7 @@ private:
         int opacityLocation;
         int rimLocation;
         int scaleLocation;
+        int outlineLocation;
     } m_rimPass;
 
     static constexpr int MaxClearKeys = 8;
@@ -195,10 +196,17 @@ private:
     };
     QList<ClearKey> m_clearKeys;
     float m_clarity = 0; ///< 0 (solid windows) .. 1 (Liquid Clear)
+    bool m_dark = false; ///< the colour scheme is dark: the glass edges get a stronger dark outline
     bool m_menuBarBackground = false;
     QStringList m_clearExclude;
     std::unordered_set<EffectWindow *> m_clearWindows;
     KConfigWatcher::Ptr m_colorWatcher;
+
+    /// Windows the genie is pouring into or out of the dock, until when: they have no rectangle
+    /// for the glass to follow, so it waits until they are whole again.
+    std::unordered_map<EffectWindow *, std::chrono::steady_clock::time_point> m_genie;
+    std::chrono::milliseconds m_genieDuration{400};
+    bool m_wobbly = false; ///< Wobbly Windows is on: a window bent out of shape gets no glass
 
     bool m_valid = false;
 #if KWIN_BUILD_X11

@@ -89,7 +89,7 @@ Window {
             background: Rectangle {
                 radius: height / 2
                 color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.45)
-                border.width: 1
+                border.width: 1 / Screen.devicePixelRatio
                 border.color: Qt.alpha(Kirigami.Theme.textColor, 0.14)
                 Kirigami.Icon {
                     source: "search"

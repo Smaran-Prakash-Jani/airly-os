@@ -9,7 +9,7 @@
 // Sizes are in logical pixels; KWin scales them for the screen.
 namespace Vanguard::Metrics
 {
-constexpr qreal CornerRadius = 12;
+constexpr qreal CornerRadius = 14;
 constexpr qreal MinTitleBarHeight = 30;
 constexpr qreal TitleBarPadding = 7;       // above and below the title text
 constexpr qreal ButtonDiameter = 12;

@@ -145,7 +145,7 @@ KCM.SimpleKCM {
                 height: width
                 radius: width / 2
                 color: swatch.swatchColor
-                border.width: 1
+                border.width: 1 / Screen.devicePixelRatio
                 border.color: Qt.rgba(0, 0, 0, 0.15)
             }
         }

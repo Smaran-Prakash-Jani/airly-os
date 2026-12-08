@@ -208,7 +208,7 @@ Window {
                 anchors.fill: parent
                 radius: panel.radius
                 color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.30)
-                border.width: 1
+                border.width: 1 / Screen.devicePixelRatio
                 border.color: Qt.alpha(Kirigami.Theme.textColor, 0.12)
             }
 

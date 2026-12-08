@@ -74,7 +74,7 @@ PlasmoidItem {
             height: parent.height
             radius: height * 0.3
             color: "transparent"
-            border.width: 1
+            border.width: 1 / Screen.devicePixelRatio
             border.color: Qt.alpha(glyph.ink, 0.45)
 
             Rectangle {

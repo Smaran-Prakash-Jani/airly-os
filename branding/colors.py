@@ -22,6 +22,10 @@ KDEGLOBALS_EXTRA = {
         f"menuFont=Inter{FONT}",
         f"toolBarFont=Inter{FONT}",
         "smallestReadableFont=Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1",
+        # Text rendered like a Mac's (see /etc/fonts/conf.d/50-vanguard-fonts.conf).
+        "XftAntialias=true",
+        "XftHintStyle=hintslight",
+        "XftSubPixel=none",
         f"fixed=JetBrains Mono{FONT}",
     ],
     "WM": ["activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"],

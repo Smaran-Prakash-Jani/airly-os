@@ -164,6 +164,7 @@ GlassEffect::GlassEffect()
     m_rimPass.opacityLocation = m_rimPass.shader->uniformLocation("opacity");
     m_rimPass.rimLocation = m_rimPass.shader->uniformLocation("rimStrength");
     m_rimPass.scaleLocation = m_rimPass.shader->uniformLocation("scale");
+    m_rimPass.outlineLocation = m_rimPass.shader->uniformLocation("outline");
 
     // Liquid Clear draws a redirected window through this shader (KWin's own vertex shader).
     m_clearPass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture, QString(),
@@ -281,6 +282,10 @@ void GlassEffect::reconfigure(ReconfigureFlags flags)
     m_colorMatrix = colorTransformMatrix(GlassConfig::saturation() / 100.0, GlassConfig::contrast() / 100.0);
     m_rimStrength = GlassConfig::rimStrength() / 100.0f;
     m_grain = GlassConfig::grain() / 1000.0f;
+
+    // The genie (Magic Lamp) runs this long; the glass waits for it.
+    const KConfigGroup lamp = effects->config()->group(QStringLiteral("Effect-magiclamp"));
+    m_genieDuration = animationTime(lamp, QStringLiteral("AnimationDuration"), std::chrono::milliseconds(250));
 
     m_clarity = std::clamp(GlassConfig::windowClarity(), 0, 100) / 100.0f;
     m_clearExclude = GlassConfig::clearExclude();
@@ -461,6 +466,11 @@ void GlassEffect::slotWindowAdded(EffectWindow *w)
     connect(w, &EffectWindow::windowFullScreenChanged, this, [this](EffectWindow *window) {
         updateClear(window);
     });
+    connect(w, &EffectWindow::minimizedChanged, this, [this, w]() {
+        // A little longer than the genie, so its last bent frame never gets glass behind it.
+        m_genie[w] = std::chrono::steady_clock::now() + m_genieDuration + std::chrono::milliseconds(60);
+        effects->addRepaintFull();
+    });
 
     updateClear(w); // also works out the glass region
 }
@@ -468,6 +478,7 @@ void GlassEffect::slotWindowAdded(EffectWindow *w)
 void GlassEffect::slotWindowDeleted(EffectWindow *w)
 {
     m_clearWindows.erase(w); // OffscreenEffect lets go of its own copy
+    m_genie.erase(w);
     if (auto it = m_windows.find(w); it != m_windows.end()) {
         effects->makeOpenGLContextCurrent();
         m_windows.erase(it);
@@ -694,6 +705,16 @@ std::vector<GlassEffect::ShapeInfo> GlassEffect::piecesOf(const QList<RectF> &re
 void GlassEffect::prePaintScreen(ScreenPrePaintData &data)
 {
     m_currentView = data.view;
+    if (!m_genie.empty()) {
+        const auto now = std::chrono::steady_clock::now();
+        std::erase_if(m_genie, [now](const auto &entry) {
+            return entry.second <= now;
+        });
+        if (m_genie.empty()) {
+            effects->addRepaintFull(); // the glass comes back behind the restored window
+        }
+    }
+    m_wobbly = effects->isEffectLoaded(QStringLiteral("wobblywindows"));
     if (m_timing) {
         ++m_frame;
         collectTimings();
@@ -703,7 +724,8 @@ void GlassEffect::prePaintScreen(ScreenPrePaintData &data)
 
 bool GlassEffect::shouldDraw(const EffectWindow *w, int mask, const WindowPaintData &data) const
 {
-    if (effects->activeFullScreenEffect() && !w->data(WindowForceBlurRole).toBool()) {
+    const bool forced = w->data(WindowForceBlurRole).toBool();
+    if (effects->activeFullScreenEffect() && !forced) {
         return false;
     }
     if (w->isDesktop()) {
@@ -712,9 +734,18 @@ bool GlassEffect::shouldDraw(const EffectWindow *w, int mask, const WindowPaintD
     if (!m_menuBarBackground && isMenuBar(w)) {
         return false;
     }
-    const bool scaled = !qFuzzyCompare(data.xScale(), 1.0) && !qFuzzyCompare(data.yScale(), 1.0);
-    const bool translated = data.xTranslation() || data.yTranslation();
-    if ((scaled || (translated || (mask & PAINT_WINDOW_TRANSFORMED))) && !w->data(WindowForceBlurRole).toBool()) {
+    if (forced) {
+        return true;
+    }
+    // Zooming open or closed, sliding and fading only move, size and fade the window: the glass
+    // goes along, so it never pops in at the end. The genie bends the window out of shape on its
+    // way into the dock (and Wobbly Windows while dragging), so the glass waits for those.
+    if (m_genie.contains(const_cast<EffectWindow *>(w))) {
+        return false;
+    }
+    const bool affine = !qFuzzyCompare(data.xScale(), 1.0) || !qFuzzyCompare(data.yScale(), 1.0)
+        || data.xTranslation() || data.yTranslation();
+    if (m_wobbly && (mask & PAINT_WINDOW_TRANSFORMED) && !affine) {
         return false;
     }
     return true;
@@ -991,9 +1022,10 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
     if (m_clearWindows.contains(w) && !w->isFullScreen()) {
         // The title bar paints its own top corners, so the window may report square ones there;
         // client-side decorated apps report none. The glass follows the window's rounding.
+        // Like a Mac, windows keep their rounded corners when they fill the screen.
         const qreal r = std::max({cornerRadius.topLeft(), cornerRadius.topRight(), cornerRadius.bottomLeft(), cornerRadius.bottomRight()});
-        const bool square = w->window()->maximizeMode() == MaximizeFull || (cornerRadius.isNull() && w->hasDecoration());
-        cornerRadius = square ? BorderRadius() : BorderRadius(r > 0 ? r : 12.0);
+        const bool square = cornerRadius.isNull() && w->hasDecoration();
+        cornerRadius = square ? BorderRadius() : BorderRadius(r > 0 ? r : 14.0);
     }
     if (!cornerRadius.isNull()) {
         // The client told us its corner radius; the shape is the (transformed) window.
@@ -1005,12 +1037,13 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         };
         const RectF nativeBox = transformedRect.scaled(scale).rounded().translated(-scaledBackgroundRect.topLeft());
         groupShapes.push_back({QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5),
-                               cornerRadius.scaled(scale).rounded().toVector(),
+                               cornerRadius.scaled(scale * std::min(data.xScale(), data.yScale())).rounded().toVector(),
                                glass.material});
     } else {
         const std::vector<ShapeInfo> infos = pieces.empty() ? std::vector<ShapeInfo>{shapeOf(w, shape)} : pieces;
         for (const ShapeInfo &info : infos) {
-            const RectF nativeBox = info.box.scaled(scale).translated(-scaledBackgroundRect.topLeft());
+            // Edges on whole device pixels: a straight edge that falls between two pixels looks soft.
+            const RectF nativeBox = info.box.scaled(scale).rounded().translated(-scaledBackgroundRect.topLeft());
             const float r = std::round(info.radius * scale);
             groupShapes.push_back({QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5),
                                    QVector4D(r, r, r, r),
@@ -1048,13 +1081,17 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
             if (count == 0) {
                 continue;
             }
+            // Small glass (the dock, buttons, pills) bends light along a deep edge, like a thick lens.
+            // Large glass (menus, notifications, panels) only along a thin lip, so what is written on
+            // it, and what shows through, stays sharp.
             const float shortSide = 2.0f * std::min(groupShape.box.z(), groupShape.box.w());
-            const float edgeWidth = groupShape.edgeEffects && full ? std::clamp(shortSide * 0.30f, 8.0f * scale, 24.0f * scale) : 0.0f;
+            const float maxEdge = (shortSide < 120.0f * scale ? 18.0f : 10.0f) * scale;
+            const float edgeWidth = groupShape.edgeEffects && full ? std::clamp(shortSide * 0.26f, 6.0f * scale, maxEdge) : 0.0f;
             m_glassPass.shader->setUniform(m_glassPass.boxLocation, groupShape.box);
             m_glassPass.shader->setUniform(m_glassPass.radiusLocation, groupShape.radius);
             m_glassPass.shader->setUniform(m_glassPass.edgeWidthLocation, edgeWidth);
-            m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? 0.65f : 0.0f);
-            m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? 0.20f : 0.0f);
+            m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? 0.55f : 0.0f);
+            m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? 0.10f : 0.0f);
             vbo->draw(GL_TRIANGLES, first, count);
             first += count;
         }
@@ -1113,6 +1150,7 @@ void GlassEffect::drawRim(const RenderViewport &viewport, EffectWindow *w, const
         m_rimPass.shader->setUniform(m_rimPass.opacityLocation, job.opacity);
         m_rimPass.shader->setUniform(m_rimPass.rimLocation, m_rimStrength);
         m_rimPass.shader->setUniform(m_rimPass.scaleLocation, job.scale);
+        m_rimPass.shader->setUniform(m_rimPass.outlineLocation, m_dark ? 0.42f : 0.15f);
 
         glEnable(GL_BLEND);
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
@@ -1208,6 +1246,9 @@ void GlassEffect::readClearColors()
         add(group.readEntry("BackgroundAlternate", QColor()), group.readEntry("ForegroundNormal", QColor()), set.weight);
     }
     m_clearKeys = keys;
+
+    const QColor window = KConfigGroup(globals, QStringLiteral("Colors:Window")).readEntry("BackgroundNormal", QColor(239, 240, 241));
+    m_dark = qGray(window.rgb()) < 128;
 }
 
 void GlassEffect::clearColorsChanged()

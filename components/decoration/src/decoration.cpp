@@ -118,7 +118,9 @@ bool Decoration::titled() const
 
 bool Decoration::cornersRounded() const
 {
-    return !window()->isMaximized() && window()->adjacentScreenEdges() == Qt::Edges();
+    // Like a Mac, windows keep their rounded corners when they fill the screen or sit against an
+    // edge; only full screen (which has no frame at all) is square.
+    return true;
 }
 
 qreal Decoration::titleBarHeight() const
@@ -162,15 +164,11 @@ void Decoration::updateLayout()
     const qreal topRadius = (titled() && !window()->isShaded()) ? 0 : r;
     setBorderRadius(KDecoration3::BorderRadius(topRadius, topRadius, r, r));
 
-    if (window()->isMaximized()) {
-        setBorderOutline(KDecoration3::BorderOutline());
-    } else {
-        // A one-pixel edge, so windows stay distinct on top of each other.
-        const bool active = window()->isActive();
-        const QColor edge = isDark() ? QColor(255, 255, 255, active ? 44 : 30) : QColor(0, 0, 0, active ? 50 : 34);
-        const qreal pixel = 1.0 / std::max<qreal>(window()->nextScale(), 1.0);
-        setBorderOutline(KDecoration3::BorderOutline(pixel, edge, KDecoration3::BorderRadius(r, r, r, r)));
-    }
+    // A one-device-pixel edge, so windows stay distinct on top of each other (filled ones too).
+    const bool active = window()->isActive();
+    const QColor edge = isDark() ? QColor(255, 255, 255, active ? 44 : 30) : QColor(0, 0, 0, active ? 50 : 34);
+    const qreal pixel = 1.0 / std::max<qreal>(window()->nextScale(), 1.0);
+    setBorderOutline(KDecoration3::BorderOutline(pixel, edge, KDecoration3::BorderRadius(r, r, r, r)));
 
     updateButtons();
 }

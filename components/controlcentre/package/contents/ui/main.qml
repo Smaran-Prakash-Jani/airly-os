@@ -402,8 +402,11 @@ PlasmoidItem {
         }
         Kirigami.Icon {
             anchors.centerIn: parent
-            width: Kirigami.Units.iconSizes.small
+            // As tall as every symbol in the menu bar (15 px at 100 %): the switches fill 13/16 of
+            // the square.
+            width: Math.round(Kirigami.Units.iconSizes.small * 1.15)
             height: width
+            roundToIconSize: false
             source: "vanguard-control-centre-symbolic"
             isMask: true
             color: Kirigami.Theme.textColor

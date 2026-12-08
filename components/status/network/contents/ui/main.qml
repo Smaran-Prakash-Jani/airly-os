@@ -181,10 +181,14 @@ PlasmoidItem {
         Accessible.description: root.toolTipSubText
 
         contentItem: Item {
+            // As tall as every symbol in the menu bar (15 px at 100 %): the fan and the brackets
+            // fill 10/12 of their box. (The menu's badges keep the smaller size.)
+            readonly property int glyphHeight: Math.round(Kirigami.Units.iconSizes.small * 1.12)
             implicitWidth: root.kind === "wired" ? wiredGlyph.implicitWidth : wifiGlyph.implicitWidth
             implicitHeight: wifiGlyph.implicitHeight
             WifiGlyph {
                 id: wifiGlyph
+                implicitHeight: parent.glyphHeight
                 anchors.centerIn: parent
                 width: implicitWidth
                 height: implicitHeight
@@ -194,6 +198,7 @@ PlasmoidItem {
             }
             WiredGlyph {
                 id: wiredGlyph
+                implicitHeight: parent.glyphHeight
                 anchors.centerIn: parent
                 width: implicitWidth
                 height: implicitHeight

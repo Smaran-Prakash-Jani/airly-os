@@ -71,8 +71,8 @@ PlasmoidItem {
         onClicked: root.expanded = !root.expanded
         Accessible.description: root.toolTipMainText
 
-        // As tall as the drawing inside the other status symbols (a 16 px icon has margins).
-        readonly property int catHeight: Math.round(Kirigami.Units.iconSizes.small * 0.85)
+        // As tall as every symbol in the menu bar (15 px at 100 %): the cat fills 14.7/18 of its frame.
+        readonly property int catHeight: Math.round(Kirigami.Units.iconSizes.small * 1.15)
         readonly property int catWidth: Math.round(catHeight * 28 / 18)
         Layout.preferredWidth: catWidth + Kirigami.Units.largeSpacing * 2
         Layout.fillHeight: true

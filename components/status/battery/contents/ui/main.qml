@@ -65,7 +65,9 @@ PlasmoidItem {
     component Glyph: Item {
         id: glyph
         property color ink: Kirigami.Theme.textColor
-        implicitHeight: Math.round(Kirigami.Units.iconSizes.small * 0.72)
+        // About as tall as every symbol in the menu bar (15 px at 100 %); a box looks bigger than a
+        // line drawing of the same height, so it is a pixel shorter.
+        implicitHeight: Math.round(Kirigami.Units.iconSizes.small * 0.875)
         implicitWidth: Math.round(implicitHeight * 2.15)
 
         Rectangle {

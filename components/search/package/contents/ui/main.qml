@@ -43,6 +43,10 @@ PlasmoidItem {
     fullRepresentation: PlasmaComponents.ToolButton {
         id: button
         icon.name: "vanguard-search-symbolic"
+        // Every symbol in the menu bar is drawn about as tall as the notification bell (15 px at
+        // 100 %); the magnifier fills its square, so a small icon is that tall.
+        icon.width: Kirigami.Units.iconSizes.small
+        icon.height: Kirigami.Units.iconSizes.small
         // A capsule behind the symbol on hover and press, like the menu bar's other items.
         topInset: 3
         bottomInset: 3

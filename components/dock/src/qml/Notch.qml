@@ -71,7 +71,7 @@ Window {
     }
     Timer {
         id: closeTimer
-        interval: 320
+        interval: 320 // longer after files land on the shelf, to see them there
         onTriggered: {
             if (!hover.hovered && !notch.dragInside) {
                 notch.mode = "idle"
@@ -91,6 +91,7 @@ Window {
         Dock.setInputRegion(notch, Qt.rect(shape.leftEdge - notch.ear - grow, 0, shape.w + 2 * (notch.ear + grow), shape.h + (notch.expanded ? 0 : 4)))
     }
     onVisibleChanged: if (visible) Qt.callLater(syncRegion)
+    Component.onCompleted: Qt.callLater(syncRegion)
 
     Item {
         id: shape
@@ -117,6 +118,7 @@ Window {
                     openTimer.restart()
                 } else {
                     openTimer.stop()
+                    closeTimer.interval = 320
                     closeTimer.restart()
                 }
             }
@@ -182,7 +184,10 @@ Window {
                         drag.accepted = false
                     }
                 }
-                onExited: closeTimer.restart()
+                onExited: {
+                    closeTimer.interval = 320
+                    closeTimer.restart()
+                }
             }
         }
 
@@ -258,444 +263,457 @@ Window {
             }
         }
 
-        // The panel's contents, showing as it opens.
+        // The panel's contents, showing as it opens; clipped to the notch as it grows, so nothing
+        // shows outside the black shape.
         Item {
-            id: panel
-            x: shape.leftEdge + padding
-            y: Math.round(notch.barHeight * 0.3)
-            width: notch.panelWidth - 2 * padding
-            height: notch.panelHeight - y - padding
-            readonly property real padding: Math.round(notch.unit * 1.1)
-            opacity: Math.max(0, notch.openness * 1.6 - 0.6)
-            visible: opacity > 0
-            scale: 0.96 + 0.04 * notch.openness
-            transformOrigin: Item.Top
+            x: shape.leftEdge
+            width: shape.w
+            height: shape.h
             clip: true
 
-            // Tabs at the top left, like a Mac app's segmented control.
-            Row {
-                id: tabs
-                spacing: Math.round(notch.unit * 0.3)
-                visible: notch.mode !== "drop"
-                Repeater {
-                    model: [
-                        { icon: "media-playback-start-symbolic", text: i18nc("@title:tab the notch's first page", "Now") },
-                        { icon: "folder-download-symbolic", text: i18nc("@title:tab files kept for later", "Shelf") }
-                    ]
-                    delegate: Rectangle {
-                        id: tab
-                        required property var modelData
-                        required property int index
-                        readonly property bool current: notch.page === index
-                        width: tabRow.implicitWidth + Math.round(notch.unit * 1.2)
-                        height: Math.round(notch.unit * 1.5)
-                        radius: height / 2
-                        color: Qt.rgba(1, 1, 1, current ? 0.16 : tabTap.pressed ? 0.1 : 0)
-                        Behavior on color { ColorAnimation { duration: 150 } }
-                        Row {
-                            id: tabRow
+            Item {
+                id: panel
+                x: Math.round((shape.w - notch.panelWidth) / 2) + padding
+                y: Math.round(notch.barHeight * 0.3)
+                width: notch.panelWidth - 2 * padding
+                height: notch.panelHeight - y - padding
+                readonly property real padding: Math.round(notch.unit * 1.1)
+                opacity: Math.max(0, notch.openness * 1.6 - 0.6)
+                visible: opacity > 0
+                scale: 0.96 + 0.04 * notch.openness
+                transformOrigin: Item.Top
+
+                // Tabs at the top left, like a Mac app's segmented control.
+                Row {
+                    id: tabs
+                    spacing: Math.round(notch.unit * 0.3)
+                    visible: notch.mode !== "drop"
+                    Repeater {
+                        model: [
+                            { icon: "media-playback-start-symbolic", text: qsTr("Now", "the notch's first page") },
+                            { icon: "folder-download-symbolic", text: qsTr("Shelf", "files kept for later") }
+                        ]
+                        delegate: Rectangle {
+                            id: tab
+                            required property var modelData
+                            required property int index
+                            readonly property bool current: notch.page === index
+                            width: tabRow.implicitWidth + Math.round(notch.unit * 1.2)
+                            height: Math.round(notch.unit * 1.5)
+                            radius: height / 2
+                            color: Qt.rgba(1, 1, 1, current ? 0.16 : tabTap.pressed ? 0.1 : 0)
+                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Row {
+                                id: tabRow
+                                anchors.centerIn: parent
+                                spacing: Math.round(notch.unit * 0.3)
+                                Kirigami.Icon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.round(notch.unit * 0.85)
+                                    height: width
+                                    source: tab.modelData.icon
+                                    isMask: true
+                                    color: "white"
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: tab.index === 1 && Dock.shelf.length > 0 ? tab.modelData.text + " " + Dock.shelf.length : tab.modelData.text
+                                    color: "white"
+                                    font.weight: Font.DemiBold
+                                }
+                            }
+                            TapHandler {
+                                id: tabTap
+                                onTapped: notch.page = tab.index
+                            }
+                        }
+                    }
+                }
+
+                // Now: what's playing, and this week.
+                RowLayout {
+                    anchors.top: tabs.bottom
+                    anchors.topMargin: Math.round(notch.unit * 0.7)
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    spacing: Math.round(notch.unit * 1.2)
+                    visible: notch.mode !== "drop" && notch.page === 0
+
+                    // The cover.
+                    Rectangle {
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: height
+                        radius: Math.round(height * 0.18)
+                        color: Qt.rgba(1, 1, 1, 0.1)
+                        Kirigami.Icon {
                             anchors.centerIn: parent
-                            spacing: Math.round(notch.unit * 0.3)
-                            Kirigami.Icon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.round(notch.unit * 0.85)
-                                height: width
-                                source: tab.modelData.icon
+                            width: parent.width * 0.45
+                            height: width
+                            visible: cover.status !== Image.Ready
+                            source: "emblem-music-symbolic"
+                            isMask: true
+                            color: Qt.rgba(1, 1, 1, 0.5)
+                        }
+                        Image {
+                            id: cover
+                            anchors.fill: parent
+                            source: notch.player ? notch.player.artUrl : ""
+                            sourceSize: Qt.size(width * 2, height * 2)
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            visible: false
+                        }
+                        MultiEffect {
+                            anchors.fill: parent
+                            source: cover
+                            visible: cover.status === Image.Ready
+                            maskEnabled: true
+                            maskSource: bigCoverMask
+                        }
+                        Rectangle {
+                            id: bigCoverMask
+                            anchors.fill: parent
+                            radius: parent.radius
+                            visible: false
+                            layer.enabled: true
+                        }
+                    }
+
+                    // Title, artist and the controls.
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        spacing: 0
+                        Item { Layout.fillHeight: true }
+                        Text {
+                            Layout.fillWidth: true
+                            text: notch.player ? (notch.player.track || notch.player.identity) : qsTr("Nothing playing")
+                            color: "white"
+                            font.weight: Font.DemiBold
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.1
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: notch.player ? (notch.player.artist || "") : ""
+                            visible: text !== ""
+                            color: Qt.rgba(1, 1, 1, 0.6)
+                            elide: Text.ElideRight
+                        }
+                        Item { Layout.fillHeight: true }
+                        RowLayout {
+                            spacing: Math.round(notch.unit * 1.1)
+                            component Control: Kirigami.Icon {
+                                id: control
+                                property bool usable: true
+                                signal activated()
+                                Layout.preferredWidth: Math.round(notch.unit * 1.3)
+                                Layout.preferredHeight: Layout.preferredWidth
                                 isMask: true
                                 color: "white"
-                            }
-                            Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: tab.index === 1 && Dock.shelf.length > 0 ? tab.modelData.text + " " + Dock.shelf.length : tab.modelData.text
-                                color: "white"
-                                font.weight: Font.DemiBold
-                            }
-                        }
-                        TapHandler {
-                            id: tabTap
-                            onTapped: notch.page = tab.index
-                        }
-                    }
-                }
-            }
-
-            // Now: what's playing, and this week.
-            RowLayout {
-                anchors.top: tabs.bottom
-                anchors.topMargin: Math.round(notch.unit * 0.7)
-                anchors.bottom: parent.bottom
-                width: parent.width
-                spacing: Math.round(notch.unit * 1.2)
-                visible: notch.mode !== "drop" && notch.page === 0
-
-                // The cover.
-                Rectangle {
-                    Layout.fillHeight: true
-                    Layout.preferredWidth: height
-                    radius: Math.round(height * 0.18)
-                    color: Qt.rgba(1, 1, 1, 0.1)
-                    Kirigami.Icon {
-                        anchors.centerIn: parent
-                        width: parent.width * 0.45
-                        height: width
-                        visible: cover.status !== Image.Ready
-                        source: "emblem-music-symbolic"
-                        isMask: true
-                        color: Qt.rgba(1, 1, 1, 0.5)
-                    }
-                    Image {
-                        id: cover
-                        anchors.fill: parent
-                        source: notch.player ? notch.player.artUrl : ""
-                        sourceSize: Qt.size(width * 2, height * 2)
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        visible: false
-                    }
-                    MultiEffect {
-                        anchors.fill: parent
-                        source: cover
-                        visible: cover.status === Image.Ready
-                        maskEnabled: true
-                        maskSource: bigCoverMask
-                    }
-                    Rectangle {
-                        id: bigCoverMask
-                        anchors.fill: parent
-                        radius: parent.radius
-                        visible: false
-                        layer.enabled: true
-                    }
-                }
-
-                // Title, artist and the controls.
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    spacing: 0
-                    Item { Layout.fillHeight: true }
-                    Text {
-                        Layout.fillWidth: true
-                        text: notch.player ? (notch.player.track || notch.player.identity) : i18nc("@info", "Nothing playing")
-                        color: "white"
-                        font.weight: Font.DemiBold
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.1
-                        elide: Text.ElideRight
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: notch.player ? (notch.player.artist || "") : ""
-                        visible: text !== ""
-                        color: Qt.rgba(1, 1, 1, 0.6)
-                        elide: Text.ElideRight
-                    }
-                    Item { Layout.fillHeight: true }
-                    RowLayout {
-                        spacing: Math.round(notch.unit * 1.1)
-                        component Control: Kirigami.Icon {
-                            id: control
-                            property bool usable: true
-                            signal activated()
-                            Layout.preferredWidth: Math.round(notch.unit * 1.3)
-                            Layout.preferredHeight: Layout.preferredWidth
-                            isMask: true
-                            color: "white"
-                            opacity: usable ? (controlTap.pressed ? 0.55 : 1) : 0.3
-                            scale: controlTap.pressed ? 0.88 : 1
-                            Behavior on scale { NumberAnimation { duration: 120 } }
-                            TapHandler {
-                                id: controlTap
-                                enabled: control.usable
-                                onTapped: control.activated()
-                            }
-                        }
-                        Control {
-                            source: "media-skip-backward-symbolic"
-                            usable: !!notch.player && notch.player.canGoPrevious
-                            onActivated: notch.player.Previous()
-                        }
-                        Control {
-                            source: notch.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
-                            usable: !!notch.player && (notch.playing ? notch.player.canPause : notch.player.canPlay)
-                            onActivated: notch.player.PlayPause()
-                        }
-                        Control {
-                            source: "media-skip-forward-symbolic"
-                            usable: !!notch.player && notch.player.canGoNext
-                            onActivated: notch.player.Next()
-                        }
-                    }
-                    Item { Layout.fillHeight: true }
-                }
-
-                Rectangle {
-                    Layout.fillHeight: true
-                    Layout.preferredWidth: 1 / Screen.devicePixelRatio
-                    color: Qt.rgba(1, 1, 1, 0.14)
-                }
-
-                // This week, today marked.
-                ColumnLayout {
-                    id: week
-                    Layout.preferredWidth: Math.round(notch.unit * 12)
-                    Layout.fillHeight: true
-                    spacing: Math.round(notch.unit * 0.3)
-
-                    property date today: new Date()
-                    Timer {
-                        interval: 60000
-                        repeat: true
-                        running: notch.visible
-                        onTriggered: week.today = new Date()
-                    }
-                    // Monday (or the locale's first day) to the week's last day.
-                    readonly property var days: {
-                        const first = Qt.locale().firstDayOfWeek % 7
-                        const start = new Date(today)
-                        start.setDate(today.getDate() - ((today.getDay() - first + 7) % 7))
-                        const result = []
-                        for (let i = 0; i < 7; ++i) {
-                            const day = new Date(start)
-                            day.setDate(start.getDate() + i)
-                            result.push(day)
-                        }
-                        return result
-                    }
-
-                    Item { Layout.fillHeight: true }
-                    Text {
-                        text: week.today.toLocaleDateString(Qt.locale(), "dddd")
-                        color: Kirigami.Theme.highlightColor
-                        font.weight: Font.DemiBold
-                    }
-                    Text {
-                        text: week.today.toLocaleDateString(Qt.locale(), "d MMMM")
-                        color: "white"
-                        font.weight: Font.DemiBold
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.25
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: Math.round(notch.unit * 0.3)
-                        spacing: 0
-                        Repeater {
-                            model: week.days
-                            delegate: ColumnLayout {
-                                id: day
-                                required property date modelData
-                                readonly property bool isToday: modelData.toDateString() === week.today.toDateString()
-                                Layout.fillWidth: true
-                                spacing: 2
-                                Text {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    text: Qt.locale().dayName(day.modelData.getDay(), Locale.NarrowFormat)
-                                    color: Qt.rgba(1, 1, 1, 0.45)
-                                    font: Kirigami.Theme.smallFont
+                                opacity: usable ? (controlTap.pressed ? 0.55 : 1) : 0.3
+                                scale: controlTap.pressed ? 0.88 : 1
+                                Behavior on scale { NumberAnimation { duration: 120 } }
+                                TapHandler {
+                                    id: controlTap
+                                    enabled: control.usable
+                                    onTapped: control.activated()
                                 }
-                                Rectangle {
-                                    Layout.alignment: Qt.AlignHCenter
-                                    Layout.preferredWidth: Math.round(notch.unit * 1.35)
-                                    Layout.preferredHeight: Layout.preferredWidth
-                                    radius: width / 2
-                                    color: day.isToday ? Kirigami.Theme.highlightColor : "transparent"
+                            }
+                            Control {
+                                source: "media-skip-backward-symbolic"
+                                usable: !!notch.player && notch.player.canGoPrevious
+                                onActivated: notch.player.Previous()
+                            }
+                            Control {
+                                source: notch.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
+                                usable: !!notch.player && (notch.playing ? notch.player.canPause : notch.player.canPlay)
+                                onActivated: notch.player.PlayPause()
+                            }
+                            Control {
+                                source: "media-skip-forward-symbolic"
+                                usable: !!notch.player && notch.player.canGoNext
+                                onActivated: notch.player.Next()
+                            }
+                        }
+                        Item { Layout.fillHeight: true }
+                    }
+
+                    Rectangle {
+                        Layout.fillHeight: true
+                        Layout.preferredWidth: 1 / Screen.devicePixelRatio
+                        color: Qt.rgba(1, 1, 1, 0.14)
+                    }
+
+                    // This week, today marked.
+                    ColumnLayout {
+                        id: week
+                        Layout.preferredWidth: Math.round(notch.unit * 12)
+                        Layout.fillHeight: true
+                        spacing: Math.round(notch.unit * 0.3)
+
+                        property date today: new Date()
+                        Timer {
+                            interval: 60000
+                            repeat: true
+                            running: notch.visible
+                            onTriggered: week.today = new Date()
+                        }
+                        // Monday (or the locale's first day) to the week's last day.
+                        readonly property var days: {
+                            const first = Qt.locale().firstDayOfWeek % 7
+                            const start = new Date(today)
+                            start.setDate(today.getDate() - ((today.getDay() - first + 7) % 7))
+                            const result = []
+                            for (let i = 0; i < 7; ++i) {
+                                const day = new Date(start)
+                                day.setDate(start.getDate() + i)
+                                result.push(day)
+                            }
+                            return result
+                        }
+
+                        Item { Layout.fillHeight: true }
+                        Text {
+                            text: week.today.toLocaleDateString(Qt.locale(), "dddd")
+                            color: Kirigami.Theme.highlightColor
+                            font.weight: Font.DemiBold
+                        }
+                        Text {
+                            text: week.today.toLocaleDateString(Qt.locale(), "d MMMM")
+                            color: "white"
+                            font.weight: Font.DemiBold
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.25
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.topMargin: Math.round(notch.unit * 0.3)
+                            spacing: 0
+                            Repeater {
+                                model: week.days
+                                delegate: ColumnLayout {
+                                    id: day
+                                    required property date modelData
+                                    readonly property bool isToday: modelData.toDateString() === week.today.toDateString()
+                                    Layout.fillWidth: true
+                                    spacing: 2
                                     Text {
-                                        anchors.centerIn: parent
-                                        text: day.modelData.getDate()
-                                        color: "white"
-                                        font.weight: day.isToday ? Font.Bold : Font.Normal
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: Qt.locale().dayName(day.modelData.getDay(), Locale.NarrowFormat)
+                                        color: Qt.rgba(1, 1, 1, 0.45)
+                                        font: Kirigami.Theme.smallFont
+                                    }
+                                    Rectangle {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        Layout.preferredWidth: Math.round(notch.unit * 1.35)
+                                        Layout.preferredHeight: Layout.preferredWidth
+                                        radius: width / 2
+                                        color: day.isToday ? Kirigami.Theme.highlightColor : "transparent"
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: day.modelData.getDate()
+                                            color: "white"
+                                            font.weight: day.isToday ? Font.Bold : Font.Normal
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                    Item { Layout.fillHeight: true }
-                }
-            }
-
-            // The shelf: files kept for later. Drag one out to put it somewhere; click to open.
-            Item {
-                anchors.top: tabs.bottom
-                anchors.topMargin: Math.round(notch.unit * 0.7)
-                anchors.bottom: parent.bottom
-                width: parent.width
-                visible: notch.mode !== "drop" && notch.page === 1
-
-                Text {
-                    anchors.right: parent.right
-                    anchors.bottom: parent.top
-                    anchors.bottomMargin: Math.round(notch.unit * 0.95)
-                    visible: Dock.shelf.length > 0
-                    text: i18nc("@action:button empty the shelf", "Clear")
-                    color: clearTap.pressed ? Qt.rgba(1, 1, 1, 0.5) : Kirigami.Theme.highlightColor
-                    font.weight: Font.DemiBold
-                    TapHandler {
-                        id: clearTap
-                        onTapped: Dock.shelf = []
+                        Item { Layout.fillHeight: true }
                     }
                 }
-                Rectangle {
-                    anchors.fill: parent
-                    visible: Dock.shelf.length === 0
-                    radius: Math.round(notch.unit * 0.9)
-                    color: "transparent"
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.2)
+
+                // The shelf: files kept for later. Drag one out to put it somewhere; click to open.
+                Item {
+                    anchors.top: tabs.bottom
+                    anchors.topMargin: Math.round(notch.unit * 0.7)
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    visible: notch.mode !== "drop" && notch.page === 1
+
                     Text {
-                        anchors.centerIn: parent
-                        width: parent.width - 2 * notch.unit
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        text: i18nc("@info", "Drop files on the notch to keep them here for later.")
-                        color: Qt.rgba(1, 1, 1, 0.55)
-                    }
-                }
-                ListView {
-                    anchors.fill: parent
-                    orientation: ListView.Horizontal
-                    spacing: Math.round(notch.unit * 0.5)
-                    clip: true
-                    model: Dock.shelf
-                    boundsBehavior: Flickable.StopAtBounds
-                    delegate: Item {
-                        id: file
-                        required property url modelData
-                        required property int index
-                        width: Math.round(notch.unit * 5.2)
-                        height: ListView.view.height
-
-                        Drag.active: dragOut.active
-                        Drag.dragType: Drag.Automatic
-                        Drag.supportedActions: Qt.CopyAction
-                        Drag.mimeData: ({ "text/uri-list": file.modelData.toString() })
-
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: Math.round(notch.unit * 0.7)
-                            color: Qt.rgba(1, 1, 1, fileHover.hovered ? 0.1 : 0)
-                        }
-                        Kirigami.Icon {
-                            id: fileIcon
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            y: Math.round(notch.unit * 0.3)
-                            width: Math.round(notch.unit * 2.8)
-                            height: width
-                            source: Dock.isImage(file.modelData) ? file.modelData : Dock.iconForFile(file.modelData)
-                        }
-                        Text {
-                            anchors.top: fileIcon.bottom
-                            anchors.topMargin: 4
-                            width: parent.width - 8
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            horizontalAlignment: Text.AlignHCenter
-                            text: decodeURIComponent(file.modelData.toString().split("/").pop())
-                            color: "white"
-                            font: Kirigami.Theme.smallFont
-                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                            maximumLineCount: 2
-                            elide: Text.ElideMiddle
-                        }
-                        // Take it off the shelf.
-                        Rectangle {
-                            x: Math.round(notch.unit * 0.2)
-                            y: x
-                            width: Math.round(notch.unit * 1.1)
-                            height: width
-                            radius: width / 2
-                            color: Qt.rgba(1, 1, 1, 0.85)
-                            visible: fileHover.hovered
-                            Kirigami.Icon {
-                                anchors.centerIn: parent
-                                width: parent.width * 0.6
-                                height: width
-                                source: "window-close-symbolic"
-                                isMask: true
-                                color: "black"
-                            }
-                            TapHandler {
-                                onTapped: Dock.shelf = Dock.shelf.filter((_, i) => i !== file.index)
-                            }
-                        }
-                        HoverHandler { id: fileHover }
-                        DragHandler { id: dragOut; target: null }
-                        TapHandler { onTapped: Qt.openUrlExternally(file.modelData) }
-                    }
-                }
-            }
-
-            // Files dragged over the notch: drop them on the shelf, or send them to a phone.
-            RowLayout {
-                anchors.fill: parent
-                visible: notch.mode === "drop"
-                spacing: Math.round(notch.unit * 0.8)
-
-                component Target: Rectangle {
-                    id: target
-                    readonly property bool hot: area.containsDrag
-                    property string iconName
-                    property string text
-                    signal dropped(var urls)
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    radius: Math.round(notch.unit * 1.1)
-                    color: area.containsDrag ? Qt.alpha(Kirigami.Theme.highlightColor, 0.35) : Qt.rgba(1, 1, 1, 0.07)
-                    border.width: 1
-                    border.color: area.containsDrag ? Kirigami.Theme.highlightColor : Qt.rgba(1, 1, 1, 0.18)
-                    scale: area.containsDrag ? 1.03 : 1
-                    Behavior on scale { SpringAnimation { spring: 4; damping: 0.3; epsilon: 0.005 } }
-                    Behavior on color { ColorAnimation { duration: 150 } }
-                    ColumnLayout {
-                        anchors.centerIn: parent
-                        spacing: Math.round(notch.unit * 0.4)
-                        Kirigami.Icon {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: Math.round(notch.unit * 2.2)
-                            Layout.preferredHeight: Layout.preferredWidth
-                            source: target.iconName
-                            isMask: true
-                            color: "white"
-                        }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: target.text
-                            color: "white"
-                            font.weight: Font.DemiBold
+                        anchors.right: parent.right
+                        anchors.bottom: parent.top
+                        anchors.bottomMargin: Math.round(notch.unit * 0.95)
+                        visible: Dock.shelf.length > 0
+                        text: qsTr("Clear", "empty the shelf")
+                        color: clearTap.pressed ? Qt.rgba(1, 1, 1, 0.5) : Kirigami.Theme.highlightColor
+                        font.weight: Font.DemiBold
+                        TapHandler {
+                            id: clearTap
+                            onTapped: Dock.shelf = []
                         }
                     }
-                    DropArea {
-                        id: area
+                    Rectangle {
                         anchors.fill: parent
-                        onEntered: drag => {
-                            drag.accepted = drag.hasUrls
-                            closeTimer.stop()
+                        visible: Dock.shelf.length === 0
+                        radius: Math.round(notch.unit * 0.9)
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.2)
+                        Text {
+                            anchors.centerIn: parent
+                            width: parent.width - 2 * notch.unit
+                            horizontalAlignment: Text.AlignHCenter
+                            wrapMode: Text.WordWrap
+                            text: qsTr("Drop files on the notch to keep them here for later.")
+                            color: Qt.rgba(1, 1, 1, 0.55)
                         }
-                        onExited: closeTimer.restart()
-                        onDropped: drop => {
-                            if (drop.hasUrls) {
-                                target.dropped(drop.urls)
-                                drop.acceptProposedAction()
+                    }
+                    ListView {
+                        anchors.fill: parent
+                        orientation: ListView.Horizontal
+                        spacing: Math.round(notch.unit * 0.5)
+                        clip: true
+                        model: Dock.shelf
+                        boundsBehavior: Flickable.StopAtBounds
+                        delegate: Item {
+                            id: file
+                            required property url modelData
+                            required property int index
+                            width: Math.round(notch.unit * 5.2)
+                            height: ListView.view.height
+
+                            Drag.active: dragOut.active
+                            Drag.dragType: Drag.Automatic
+                            Drag.supportedActions: Qt.CopyAction
+                            Drag.mimeData: ({ "text/uri-list": file.modelData.toString() + "\r\n" })
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Math.round(notch.unit * 0.7)
+                                color: Qt.rgba(1, 1, 1, fileHover.hovered ? 0.1 : 0)
                             }
+                            Kirigami.Icon {
+                                id: fileIcon
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: Math.round(notch.unit * 0.3)
+                                width: Math.round(notch.unit * 2.8)
+                                height: width
+                                source: Dock.isImage(file.modelData) ? file.modelData : Dock.iconForFile(file.modelData)
+                            }
+                            Text {
+                                anchors.top: fileIcon.bottom
+                                anchors.topMargin: 4
+                                width: parent.width - 8
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                horizontalAlignment: Text.AlignHCenter
+                                text: decodeURIComponent(file.modelData.toString().split("/").pop())
+                                color: "white"
+                                font: Kirigami.Theme.smallFont
+                                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                maximumLineCount: 2
+                                elide: Text.ElideMiddle
+                            }
+                            // Take it off the shelf.
+                            Rectangle {
+                                x: Math.round(notch.unit * 0.2)
+                                y: x
+                                width: Math.round(notch.unit * 1.1)
+                                height: width
+                                radius: width / 2
+                                color: Qt.rgba(1, 1, 1, 0.85)
+                                visible: fileHover.hovered
+                                Kirigami.Icon {
+                                    anchors.centerIn: parent
+                                    width: parent.width * 0.6
+                                    height: width
+                                    source: "window-close-symbolic"
+                                    isMask: true
+                                    color: "black"
+                                }
+                                TapHandler {
+                                    onTapped: Dock.shelf = Dock.shelf.filter((_, i) => i !== file.index)
+                                }
+                            }
+                            HoverHandler { id: fileHover }
+                            DragHandler {
+                                id: dragOut
+                                target: null
+                                grabPermissions: PointerHandler.CanTakeOverFromAnything // over scrolling the shelf
+                            }
+                            TapHandler { onTapped: Qt.openUrlExternally(file.modelData) }
                         }
                     }
                 }
 
-                Target {
-                    id: shelfTarget
-                    iconName: "folder-download-symbolic"
-                    text: i18nc("@action keep files on the notch's shelf", "Keep on Shelf")
-                    onDropped: urls => {
-                        Dock.shelf = Dock.shelf.concat(urls)
-                        notch.page = 1
-                        notch.mode = "open"
-                        closeTimer.restart()
+                // Files dragged over the notch: drop them on the shelf, or send them to a phone.
+                RowLayout {
+                    anchors.fill: parent
+                    visible: notch.mode === "drop"
+                    spacing: Math.round(notch.unit * 0.8)
+
+                    component Target: Rectangle {
+                        id: target
+                        readonly property bool hot: area.containsDrag
+                        property string iconName
+                        property string text
+                        signal dropped(var urls)
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: Math.round(notch.unit * 1.1)
+                        color: area.containsDrag ? Qt.alpha(Kirigami.Theme.highlightColor, 0.35) : Qt.rgba(1, 1, 1, 0.07)
+                        border.width: 1
+                        border.color: area.containsDrag ? Kirigami.Theme.highlightColor : Qt.rgba(1, 1, 1, 0.18)
+                        scale: area.containsDrag ? 1.03 : 1
+                        Behavior on scale { SpringAnimation { spring: 4; damping: 0.3; epsilon: 0.005 } }
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            spacing: Math.round(notch.unit * 0.4)
+                            Kirigami.Icon {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: Math.round(notch.unit * 2.2)
+                                Layout.preferredHeight: Layout.preferredWidth
+                                source: target.iconName
+                                isMask: true
+                                color: "white"
+                            }
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: target.text
+                                color: "white"
+                                font.weight: Font.DemiBold
+                            }
+                        }
+                        DropArea {
+                            id: area
+                            anchors.fill: parent
+                            onEntered: drag => {
+                                drag.accepted = drag.hasUrls
+                                closeTimer.stop()
+                            }
+                            onExited: closeTimer.restart()
+                            onDropped: drop => {
+                                if (drop.hasUrls) {
+                                    target.dropped(drop.urls)
+                                    drop.acceptProposedAction()
+                                }
+                            }
+                        }
                     }
-                }
-                Target {
-                    id: phoneTarget
-                    iconName: "kdeconnect-symbolic"
-                    text: i18nc("@action send files with KDE Connect", "Send to Phone")
-                    onDropped: urls => {
-                        Dock.shareToPhone(urls)
-                        notch.mode = "idle"
+
+                    Target {
+                        id: shelfTarget
+                        iconName: "folder-download-symbolic"
+                        text: qsTr("Keep on Shelf", "keep files on the notch's shelf")
+                        onDropped: urls => {
+                            const kept = Dock.shelf.map(url => url.toString())
+                            Dock.shelf = Dock.shelf.concat(urls.filter(url => !kept.includes(url.toString())))
+                            notch.page = 1
+                            notch.mode = "open"
+                            closeTimer.interval = 1600
+                            closeTimer.restart()
+                        }
+                    }
+                    Target {
+                        id: phoneTarget
+                        iconName: "kdeconnect-symbolic"
+                        text: qsTr("Send to Phone", "send files with KDE Connect")
+                        onDropped: urls => {
+                            Dock.shareToPhone(urls)
+                            notch.mode = "idle"
+                        }
                     }
                 }
             }

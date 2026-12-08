@@ -10,7 +10,7 @@ import org.kde.kirigami as Kirigami
 import org.vanguard.dock
 
 Item {
-    id: item
+    id: dockItem
 
     /// Edge length of the icon; grows when the pointer is near.
     property real size: 56
@@ -59,11 +59,11 @@ Item {
     Item {
         id: body
         // Icons sit away from the screen edge; the dot sits between them and the edge.
-        x: item.edge === "left" ? item.dotRoom : 0
+        x: dockItem.edge === "left" ? dockItem.dotRoom : 0
         y: 0
-        width: item.size
-        height: item.size
-        opacity: item.lifted ? 0 : 1
+        width: dockItem.size
+        height: dockItem.size
+        opacity: dockItem.lifted ? 0 : 1
         transform: Translate { id: lift }
 
         // A minimised window: a picture of it, the app's icon over its corner.
@@ -71,11 +71,11 @@ Item {
             id: thumbnail
             anchors.fill: parent
             anchors.margins: Math.round(parent.width * 0.04)
-            active: item.windowId !== ""
+            active: dockItem.windowId !== ""
             source: "Thumbnail.qml"
             onLoaded: {
-                thumbnail.item.windowId = Qt.binding(() => item.windowId)
-                thumbnail.item.appIcon = Qt.binding(() => item.source)
+                thumbnail.item.windowId = Qt.binding(() => dockItem.windowId)
+                thumbnail.item.appIcon = Qt.binding(() => dockItem.source)
             }
         }
 
@@ -84,22 +84,22 @@ Item {
         // drawing an icon again at every size in between is slow, and enlarging a small one blurs.
         Item {
             id: art
-            visible: item.windowId === ""
+            visible: dockItem.windowId === ""
             anchors.fill: parent
             // Pressing, or files held over it, darken the icon a little.
-            opacity: item.highlighted ? 0.55 : (mouse.pressed && !mouse.dragged) ? 0.72 : 1
+            opacity: dockItem.highlighted ? 0.55 : (mouse.pressed && !mouse.dragged) ? 0.72 : 1
 
             readonly property real restSize: Dock.iconSize
             readonly property real largeSize: Math.max(Dock.magnifiedSize, Dock.iconSize)
-            readonly property bool resting: Math.abs(item.size - restSize) < 0.5
+            readonly property bool resting: Math.abs(dockItem.size - restSize) < 0.5
             property bool grown: false
             onRestingChanged: if (!resting) grown = true
 
             Kirigami.Icon {
                 anchors.fill: parent
                 visible: art.resting
-                source: item.source
-                fallback: item.fallback
+                source: dockItem.source
+                fallback: dockItem.fallback
                 smooth: true
                 roundToIconSize: false
             }
@@ -110,10 +110,10 @@ Item {
                 sourceComponent: Kirigami.Icon {
                     width: art.largeSize
                     height: art.largeSize
-                    scale: item.size / art.largeSize
+                    scale: dockItem.size / art.largeSize
                     transformOrigin: Item.TopLeft
-                    source: item.source
-                    fallback: item.fallback
+                    source: dockItem.source
+                    fallback: dockItem.fallback
                     smooth: true
                     roundToIconSize: false
                 }
@@ -122,7 +122,7 @@ Item {
 
         Rectangle {
             id: progressBar
-            visible: item.progress >= 0
+            visible: dockItem.progress >= 0
             x: parent.width * 0.14
             width: parent.width * 0.72
             height: Math.max(4, Math.round(parent.height * 0.075))
@@ -130,7 +130,7 @@ Item {
             radius: height / 2
             color: Qt.rgba(0, 0, 0, 0.45)
             Rectangle {
-                width: parent.width * Math.max(0, Math.min(item.progress, 1))
+                width: parent.width * Math.max(0, Math.min(dockItem.progress, 1))
                 height: parent.height
                 radius: parent.radius
                 color: Kirigami.Theme.highlightColor
@@ -140,7 +140,7 @@ Item {
         Rectangle {
             id: badge
             readonly property real diameter: Math.max(18, Math.round(parent.width * 0.34))
-            visible: item.badgeCount > 0
+            visible: dockItem.badgeCount > 0
             height: diameter
             width: Math.max(diameter, count.implicitWidth + diameter * 0.55)
             radius: diameter / 2
@@ -152,7 +152,7 @@ Item {
             Text {
                 id: count
                 anchors.centerIn: parent
-                text: item.badgeCount > 999 ? "999+" : item.badgeCount
+                text: dockItem.badgeCount > 999 ? "999+" : dockItem.badgeCount
                 color: "white"
                 font.family: Kirigami.Theme.defaultFont.family
                 font.weight: Font.DemiBold
@@ -163,22 +163,22 @@ Item {
 
     Rectangle {
         id: dot
-        visible: item.running && !item.lifted
+        visible: dockItem.running && !dockItem.lifted
         width: 5
         height: 5
         radius: 2.5
         color: Kirigami.Theme.textColor
         opacity: 0.75
-        x: item.edge === "bottom" ? (item.size - width) / 2 : (item.edge === "left" ? (item.dotRoom - width) / 2 - 1 : item.size + (item.dotRoom - width) / 2 + 1)
-        y: item.edge === "bottom" ? item.size + (item.dotRoom - height) / 2 + 1 : (item.size - height) / 2
+        x: dockItem.edge === "bottom" ? (dockItem.size - width) / 2 : (dockItem.edge === "left" ? (dockItem.dotRoom - width) / 2 - 1 : dockItem.size + (dockItem.dotRoom - width) / 2 + 1)
+        y: dockItem.edge === "bottom" ? dockItem.size + (dockItem.dotRoom - height) / 2 + 1 : (dockItem.size - height) / 2
     }
 
     // Bounce away from the screen edge while launching or demanding attention.
     SequentialAnimation {
         id: bounce
-        loops: item.launching ? Animation.Infinite : 3
-        readonly property real distance: -Math.round(item.size * 0.32) * (item.edge === "right" ? -1 : 1)
-        readonly property string axis: item.vertical ? "x" : "y"
+        loops: dockItem.launching ? Animation.Infinite : 3
+        readonly property real distance: -Math.round(dockItem.size * 0.32) * (dockItem.edge === "right" ? -1 : 1)
+        readonly property string axis: dockItem.vertical ? "x" : "y"
         NumberAnimation { target: lift; property: bounce.axis; to: bounce.distance; duration: 260; easing.type: Easing.OutQuad }
         NumberAnimation { target: lift; property: bounce.axis; to: 0; duration: 340; easing.type: Easing.OutBounce }
         onStopped: { lift.x = 0; lift.y = 0 }
@@ -205,23 +205,23 @@ Item {
             menuShown = false
         }
         onPositionChanged: event => {
-            if (!pressed || !item.draggable || !(pressedButtons & Qt.LeftButton)) {
+            if (!pressed || !dockItem.draggable || !(pressedButtons & Qt.LeftButton)) {
                 return
             }
             if (!dragged && Math.hypot(event.x - pressPoint.x, event.y - pressPoint.y) > 8) {
                 dragged = true
-                item.dragStarted()
+                dockItem.dragStarted()
             }
             if (dragged) {
-                item.dragMoved(mapToItem(null, event.x, event.y))
+                dockItem.dragMoved(mapToItem(null, event.x, event.y))
             }
         }
-        onReleased: if (dragged) item.dragEnded()
-        onCanceled: if (dragged) { dragged = false; item.dragEnded() }
+        onReleased: if (dragged) dockItem.dragEnded()
+        onCanceled: if (dragged) { dragged = false; dockItem.dragEnded() }
         onPressAndHold: event => {
             if (!dragged && event.button === Qt.LeftButton) {
                 menuShown = true
-                item.menuRequested()
+                dockItem.menuRequested()
             }
         }
         onClicked: event => {
@@ -229,11 +229,11 @@ Item {
                 return
             }
             if (event.button === Qt.RightButton) {
-                item.menuRequested()
+                dockItem.menuRequested()
             } else if (event.button === Qt.MiddleButton) {
-                item.newInstanceRequested()
+                dockItem.newInstanceRequested()
             } else {
-                item.activated()
+                dockItem.activated()
             }
         }
     }

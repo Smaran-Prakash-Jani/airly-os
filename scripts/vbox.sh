@@ -8,6 +8,20 @@
 # Leave enough free memory on this computer: if it runs out, Linux stops VirtualBox.
 set -euo pipefail
 
+# Run in a systemd scope of its own (VBoxSVC and the VM process start inside it), so a VM that runs the
+# computer out of memory stops alone. Started straight from a terminal, VirtualBox lives in the terminal's
+# unit, and with OOMPolicy=stop the whole terminal closes when Linux kills the VM.
+if [[ -z "${VBOX_SCOPED:-}" ]] && command -v systemd-run > /dev/null; then
+    exec systemd-run --user --scope --quiet --unit="vanguard-vbox-$$" env VBOX_SCOPED=1 "$0" "$@"
+fi
+# VBoxSVC starts the VM process, so the VM lands wherever VBoxSVC runs. One left over from a VBoxManage call
+# in a terminal quits a few seconds after its last client: wait for it instead of starting the VM inside it.
+for _ in $(seq 30); do
+    svc="$(pgrep -x VBoxSVC | head -n 1)" || break
+    grep -q 'terminal' "/proc/$svc/cgroup" 2> /dev/null || break
+    sleep 1
+done
+
 NAME="${NAME:-Vanguard OS}"
 RAM="${RAM:-3072}"
 CPUS="${CPUS:-4}"

@@ -7,6 +7,10 @@ for (let i = 0; i < desktops.length; i++) {
     desktops[i].wallpaperPlugin = "org.kde.image";
     desktops[i].currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
     desktops[i].writeConfig("Image", wallpaper);
+    // Desktop icons line up from the top right, downwards, as on a Mac; the widgets have the left.
+    desktops[i].currentConfigGroup = ["General"];
+    desktops[i].writeConfig("arrangement", 1);
+    desktops[i].writeConfig("alignment", 1);
 }
 
 // Widgets on the desktop, like macOS Tahoe's: in the top left corner below the menu bar (Control

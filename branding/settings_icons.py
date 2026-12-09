@@ -274,9 +274,15 @@ def settings_icon(colour: str, glyph: str) -> str:
     k = GLYPH_SIZE / 24
     x, y = CX - GLYPH_SIZE / 2, CY - GLYPH_SIZE / 2
     art = GLYPHS[glyph]
-    # A faint shadow under the symbol, as if it sits a little above the tile.
-    return icon(top, bottom, f'''<g transform="translate({x:.2f},{y + 0.7:.2f}) scale({k:.4f})" opacity="0.16">{art.replace(W, "#000")}</g>
-  <g transform="translate({x:.2f},{y:.2f}) scale({k:.4f})">{art}</g>''')
+    # The symbol as a piece of glass: a soft shadow under it, as if it sits a little above the
+    # tile, and a little of the tile's colour showing through towards its foot.
+    fade = (f'<linearGradient id="vg-fade" gradientUnits="userSpaceOnUse" x1="0" y1="{y:.2f}" x2="0" '
+            f'y2="{y + GLYPH_SIZE:.2f}"><stop offset="0" stop-color="#fff"/>'
+            f'<stop offset="1" stop-color="#fff" stop-opacity="0.8"/></linearGradient>'
+            f'<mask id="vg-glyph" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">'
+            f'<rect width="64" height="64" fill="url(#vg-fade)"/></mask>')
+    return icon(top, bottom, f'''<g opacity="0.3" filter="url(#vg-piece-shadow)"><g transform="translate({x:.2f},{y + 1.2:.2f}) scale({k:.4f})">{art.replace(W, "#000")}</g></g>
+  <g mask="url(#vg-glyph)"><g transform="translate({x:.2f},{y:.2f}) scale({k:.4f})">{art}</g></g>''', fade)
 
 
 def sheet(path: Path) -> None:

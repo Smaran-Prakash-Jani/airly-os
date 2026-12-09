@@ -48,8 +48,90 @@ def squircle_path(x: float, y: float, size: float, exponent: float = 5.0, points
 
 
 TILE = squircle_path(BODY_X, BODY_Y, BODY)
-SHADOW_NEAR = squircle_path(BODY_X, BODY_Y + 1.0, BODY)
-SHADOW_FAR = squircle_path(BODY_X - 0.5, BODY_Y + 2.2, BODY + 1)
+
+# The Liquid Glass finish every Vanguard tile shares (hand-made icons, Papirus tiles, Settings
+# panes): a soft shadow under the tile, light pooling at the top and a little shade at the
+# bottom, then over the art a soft glow along the inside of the edge and a rim lit from the
+# upper left and lower right, like the edge of a glass tile. Qt's SVG renderer (KDE's) draws the
+# blur filters and gradient strokes used here the same as librsvg (GTK's) does.
+FINISH_DEFS = (
+    '<filter id="vg-soft" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="1.5"/></filter>'
+    '<filter id="vg-softer" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="0.6"/></filter>'
+    '<filter id="vg-glow" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="1"/></filter>'
+    '<filter id="vg-piece-shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.1"/></filter>'
+    '<filter id="vg-piece-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="0.7"/></filter>'
+    f'<clipPath id="vg-clip"><path d="{TILE}"/></clipPath>'
+    '<radialGradient id="vg-pool" cx="0.3" cy="0" r="0.95">'
+    '<stop offset="0" stop-color="#fff" stop-opacity="0.34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+    '<linearGradient id="vg-shade" x1="0" y1="0" x2="0" y2="1">'
+    '<stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.13"/></linearGradient>'
+    '<linearGradient id="vg-rim" x1="0.2" y1="0" x2="0.8" y2="1">'
+    '<stop offset="0" stop-color="#fff" stop-opacity="0.95"/><stop offset="0.42" stop-color="#fff" stop-opacity="0.14"/>'
+    '<stop offset="0.62" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#fff" stop-opacity="0.6"/></linearGradient>'
+)
+
+
+def finish_under() -> str:
+    """The tile's shadow: wide and soft, with a tighter one where it meets the ground."""
+    return (f'<path d="{TILE}" fill="#000" fill-opacity="0.30" filter="url(#vg-soft)" transform="translate(0,1.7)"/>'
+            f'<path d="{TILE}" fill="#000" fill-opacity="0.16" filter="url(#vg-softer)" transform="translate(0,0.5)"/>')
+
+
+def finish_light() -> str:
+    """Over the tile's background, under its art: light pooling at the top, shade at the bottom."""
+    return f'<path d="{TILE}" fill="url(#vg-pool)"/><path d="{TILE}" fill="url(#vg-shade)"/>'
+
+
+def finish_over() -> str:
+    """Over the art: the glow inside the edge, the lit rim, and a hairline for light backgrounds."""
+    return (f'<g clip-path="url(#vg-clip)">'
+            f'<path d="{TILE}" fill="none" stroke="#fff" stroke-opacity="0.24" stroke-width="3.4" filter="url(#vg-glow)"/>'
+            f'<path d="{TILE}" fill="none" stroke="url(#vg-rim)" stroke-width="1.6"/>'
+            '</g>'
+            f'<path d="{TILE}" fill="none" stroke="#000" stroke-opacity="0.16" stroke-width="0.5"/>')
+
+
+class Glass:
+    """Glass pieces for the art on a tile: each a translucent body with a sheen at the top, a rim
+    lit like the tile's and a soft shadow under it. Collects the gradients the pieces need."""
+
+    def __init__(self, prefix: str = "vg-g"):
+        self.prefix = prefix
+        self.count = 0
+        self.defs: list[str] = []
+
+    def piece(self, d: str, color: str = "#ffffff", alpha: float = 0.94, shadow: float = 1.0,
+              sheen: float = 0.42, rim: float = 0.9, evenodd: bool = False, glow: float = 0.55) -> str:
+        self.count += 1
+        gid = f"{self.prefix}{self.count}"
+        self.defs.append(
+            f'<linearGradient id="{gid}b" x1="0" y1="0" x2="0" y2="1">'
+            f'<stop offset="0" stop-color="{color}" stop-opacity="{alpha:.3f}"/>'
+            f'<stop offset="1" stop-color="{color}" stop-opacity="{alpha * 0.74:.3f}"/></linearGradient>'
+            f'<linearGradient id="{gid}s" x1="0" y1="0" x2="0" y2="1">'
+            f'<stop offset="0" stop-color="#fff" stop-opacity="{sheen:.3f}"/>'
+            f'<stop offset="0.55" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+            f'<linearGradient id="{gid}r" x1="0.15" y1="0" x2="0.85" y2="1">'
+            f'<stop offset="0" stop-color="#fff" stop-opacity="{rim:.3f}"/>'
+            f'<stop offset="0.5" stop-color="#fff" stop-opacity="{rim * 0.13:.3f}"/>'
+            f'<stop offset="1" stop-color="#fff" stop-opacity="{rim * 0.5:.3f}"/></linearGradient>')
+        rule = ' fill-rule="evenodd"' if evenodd else ""
+        if glow:
+            # The glow inside the piece's edges: light caught in the thickness of the glass.
+            self.defs.append(f'<clipPath id="{gid}c"><path d="{d}"{rule.replace("fill-", "clip-")}/></clipPath>')
+        out = []
+        if shadow:
+            out.append(f'<path d="{d}"{rule} fill="#000" fill-opacity="{0.24 * shadow:.3f}" '
+                       'filter="url(#vg-piece-shadow)" transform="translate(0,1.3)"/>')
+        out.append(f'<path d="{d}"{rule} fill="url(#{gid}b)"/>')
+        if glow:
+            out.append(f'<g clip-path="url(#{gid}c)"><path d="{d}" fill="none" stroke="#fff" '
+                       f'stroke-opacity="{glow:.3f}" stroke-width="2.4" filter="url(#vg-piece-glow)"/></g>')
+        if sheen:
+            out.append(f'<path d="{d}"{rule} fill="url(#{gid}s)"/>')
+        if rim:
+            out.append(f'<path d="{d}"{rule} fill="none" stroke="url(#{gid}r)" stroke-width="0.7"/>')
+        return "".join(out)
 
 ROOT = re.compile(r"<svg\b[^>]*>", re.S)
 ATTR = re.compile(r'([\w:-]+)\s*=\s*"([^"]*)"')
@@ -114,8 +196,7 @@ def tile_rect(svg: str) -> tuple[float, float, float, float] | None:
 
 
 def wrap(svg: str) -> str | None:
-    shadows = (f'<path d="{SHADOW_FAR}" fill="#000" fill-opacity="0.06"/>'
-               f'<path d="{SHADOW_NEAR}" fill="#000" fill-opacity="0.13"/>')
+    shadows = f"<defs>{FINISH_DEFS}</defs>{finish_under()}"
     rect = tile_rect(svg)
     if rect:
         # Already a square tile: scale its background to cover the squircle, art centred.
@@ -125,18 +206,16 @@ def wrap(svg: str) -> str | None:
         inner = nested(svg, CANVAS / 2 - (x + w / 2) * scale, BODY_Y + BODY / 2 - (y + h / 2) * scale, size)
         if inner is None:
             return None
-        body = (f'<clipPath id="vg-tile"><path d="{TILE}"/></clipPath>'
-                f'<g clip-path="url(#vg-tile)">{inner}</g>'
-                f'<path d="{TILE}" fill="none" stroke="#000" stroke-opacity="0.10" stroke-width="0.6"/>')
+        body = (f'<g clip-path="url(#vg-clip)">{inner}</g>'
+                f'{finish_light()}{finish_over()}')
     else:
         inner = nested(svg, (CANVAS - GLYPH) / 2, BODY_Y + (BODY - GLYPH) / 2, GLYPH)
         if inner is None:
             return None
         body = ('<linearGradient id="vg-face" x1="0" y1="0" x2="0" y2="1">'
-                '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eceef3"/></linearGradient>'
-                f'<path d="{TILE}" fill="url(#vg-face)"/>'
-                f'<path d="{TILE}" fill="none" stroke="#000" stroke-opacity="0.09" stroke-width="0.6"/>'
-                f"{inner}")
+                '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6e9ef"/></linearGradient>'
+                f'<path d="{TILE}" fill="url(#vg-face)"/>{finish_light()}'
+                f"{inner}{finish_over()}")
     namespaces = {'xmlns:xlink="http://www.w3.org/1999/xlink"'} | NAMESPACES
     NAMESPACES.clear()
     return (f'<svg xmlns="http://www.w3.org/2000/svg" {" ".join(sorted(namespaces))} '

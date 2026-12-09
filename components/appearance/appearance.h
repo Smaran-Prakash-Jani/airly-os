@@ -50,6 +50,9 @@ class VanguardAppearance : public KQuickConfigModule
     Q_PROPERTY(bool notch READ notch WRITE setNotch NOTIFY dockChanged)
     /// Windows minimise into their app's icon instead of beside the Trash.
     Q_PROPERTY(bool dockMinimizeToApp READ dockMinimizeToApp WRITE setDockMinimizeToApp NOTIFY dockChanged)
+    // Pixel snow after some idle minutes (components/screensaver).
+    Q_PROPERTY(bool screenSaver READ screenSaver WRITE setScreenSaver NOTIFY screenSaverChanged)
+    Q_PROPERTY(int screenSaverMinutes READ screenSaverMinutes WRITE setScreenSaverMinutes NOTIFY screenSaverChanged)
 
 public:
     VanguardAppearance(QObject *parent, const KPluginMetaData &data);
@@ -94,6 +97,12 @@ public:
     void setNotch(bool on);
     bool dockMinimizeToApp() const;
     void setDockMinimizeToApp(bool on);
+    bool screenSaver() const;
+    void setScreenSaver(bool on);
+    int screenSaverMinutes() const;
+    void setScreenSaverMinutes(int minutes);
+
+    Q_INVOKABLE void previewScreenSaver();
 
 public Q_SLOTS:
     void load() override;
@@ -106,16 +115,20 @@ Q_SIGNALS:
     void widgetStyleChanged();
     void powerProfileChanged();
     void dockChanged();
+    void screenSaverChanged();
 
 private:
     void readPower();
     void readDock();
     void writeDock(const char *key, const QVariant &value);
+    void readScreenSaver();
+    void writeScreenSaver(const char *key, const QVariant &value);
     void callKWinEffects(const QString &method);
 
     KSharedConfigPtr m_globals;
     KSharedConfigPtr m_kwin;
     KSharedConfigPtr m_dock;
+    KSharedConfigPtr m_saver;
 
     int m_theme = 1;
     QColor m_accent;
@@ -136,4 +149,6 @@ private:
     bool m_dockHideForMaximized = true;
     bool m_notch = true;
     bool m_dockMinimizeToApp = false;
+    bool m_screenSaver = true;
+    int m_screenSaverMinutes = 3;
 };

@@ -39,6 +39,7 @@ VanguardAppearance::VanguardAppearance(QObject *parent, const KPluginMetaData &d
     , m_globals(KSharedConfig::openConfig(QStringLiteral("kdeglobals")))
     , m_kwin(KSharedConfig::openConfig(QStringLiteral("kwinrc")))
     , m_dock(KSharedConfig::openConfig(QStringLiteral("vanguarddockrc")))
+    , m_saver(KSharedConfig::openConfig(QStringLiteral("vanguardscreensaverrc")))
 {
     // Like the rest of Vanguard: changes apply as soon as they are made.
     setButtons(NoAdditionalButton);
@@ -74,6 +75,7 @@ void VanguardAppearance::load()
 
     readPower();
     readDock();
+    readScreenSaver();
 }
 
 // Light, dark or automatic ////////////////////////////////////////////////////
@@ -465,6 +467,58 @@ void VanguardAppearance::setDockMinimizeToApp(bool on)
     }
     m_dockMinimizeToApp = on;
     writeDock("MinimizeToApp", on);
+}
+
+void VanguardAppearance::readScreenSaver()
+{
+    m_saver->reparseConfiguration();
+    const KConfigGroup general = m_saver->group(QStringLiteral("General"));
+    m_screenSaver = general.readEntry("Enabled", true);
+    m_screenSaverMinutes = std::clamp(general.readEntry("IdleMinutes", 3), 1, 180);
+    Q_EMIT screenSaverChanged();
+}
+
+void VanguardAppearance::writeScreenSaver(const char *key, const QVariant &value)
+{
+    // Notify: the running screen saver watches this file and changes at once.
+    KConfigGroup general = m_saver->group(QStringLiteral("General"));
+    general.writeEntry(key, value, KConfig::Notify);
+    m_saver->sync();
+    Q_EMIT screenSaverChanged();
+}
+
+bool VanguardAppearance::screenSaver() const
+{
+    return m_screenSaver;
+}
+
+void VanguardAppearance::setScreenSaver(bool on)
+{
+    if (on == m_screenSaver) {
+        return;
+    }
+    m_screenSaver = on;
+    writeScreenSaver("Enabled", on);
+}
+
+int VanguardAppearance::screenSaverMinutes() const
+{
+    return m_screenSaverMinutes;
+}
+
+void VanguardAppearance::setScreenSaverMinutes(int minutes)
+{
+    minutes = std::clamp(minutes, 1, 180);
+    if (minutes == m_screenSaverMinutes) {
+        return;
+    }
+    m_screenSaverMinutes = minutes;
+    writeScreenSaver("IdleMinutes", minutes);
+}
+
+void VanguardAppearance::previewScreenSaver()
+{
+    QProcess::startDetached(QStringLiteral("vanguard-screensaver"), {QStringLiteral("--preview")});
 }
 
 #include "appearance.moc"

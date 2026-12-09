@@ -349,6 +349,50 @@ KCM.SimpleKCM {
             text: i18nc("@info", "Not available on this computer.")
         }
 
+        // Screen saver /////////////////////////////////////////////////////////
+        Item {
+            Kirigami.FormData.isSection: true
+        }
+
+        QQC2.CheckBox {
+            Kirigami.FormData.label: i18nc("@label", "Screen saver:")
+            text: i18nc("@option:check", "Let pixel snow fall when the computer is left alone")
+            checked: kcm.screenSaver
+            onToggled: kcm.screenSaver = checked
+        }
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Start after:")
+            enabled: kcm.screenSaver
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.ComboBox {
+                id: saverMinutes
+
+                readonly property var minutes: [1, 2, 3, 5, 10, 15, 20, 30, 60]
+
+                model: minutes.map(m => i18ncp("@item:inlistbox idle time", "%1 minute", "%1 minutes", m))
+                currentIndex: {
+                    // The closest choice to what is set.
+                    let best = 0
+                    for (let i = 1; i < minutes.length; ++i) {
+                        if (Math.abs(minutes[i] - kcm.screenSaverMinutes) < Math.abs(minutes[best] - kcm.screenSaverMinutes)) {
+                            best = i
+                        }
+                    }
+                    return best
+                }
+                onActivated: index => kcm.screenSaverMinutes = minutes[index]
+            }
+            QQC2.Button {
+                text: i18nc("@action:button", "Preview")
+                icon.name: "media-playback-start-symbolic"
+                onClicked: kcm.previewScreenSaver()
+            }
+        }
+        Caption {
+            text: i18nc("@info", "Any key, click or movement of the pointer ends it. Videos and presentations keep it away.")
+        }
+
         // Dock /////////////////////////////////////////////////////////////////
         Item {
             Kirigami.FormData.isSection: true

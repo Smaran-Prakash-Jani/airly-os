@@ -64,7 +64,19 @@ Item {
         width: dockItem.size
         height: dockItem.size
         opacity: dockItem.lifted ? 0 : 1
-        transform: Translate { id: lift }
+        // Stretched as it leaves the dock and squashed as it lands again, like a ball of jelly.
+        transform: [
+            Scale {
+                id: stretch
+                property real along: 1 // scale away from the screen edge
+                readonly property real across: 1 + (1 - along) * 0.7
+                origin.x: dockItem.edge === "left" ? 0 : dockItem.edge === "right" ? body.width : body.width / 2
+                origin.y: dockItem.edge === "bottom" ? body.height : body.height / 2
+                xScale: dockItem.vertical ? along : across
+                yScale: dockItem.vertical ? across : along
+            },
+            Translate { id: lift }
+        ]
 
         // A minimised window: a picture of it, the app's icon over its corner.
         Loader {
@@ -88,6 +100,16 @@ Item {
             anchors.fill: parent
             // Pressing, or files held over it, darken the icon a little.
             opacity: dockItem.highlighted ? 0.55 : (mouse.pressed && !mouse.dragged) ? 0.72 : 1
+            // A press squashes it a little towards the dock; let go, it springs back with a wobble.
+            transform: Scale {
+                readonly property bool held: mouse.pressed && !mouse.dragged
+                origin.x: dockItem.edge === "left" ? 0 : dockItem.edge === "right" ? art.width : art.width / 2
+                origin.y: dockItem.edge === "bottom" ? art.height : art.height / 2
+                xScale: held ? (dockItem.vertical ? 0.86 : 0.93) : 1
+                yScale: held ? (dockItem.vertical ? 0.93 : 0.86) : 1
+                Behavior on xScale { SpringAnimation { spring: 4.5; damping: 0.2; epsilon: 0.002 } }
+                Behavior on yScale { SpringAnimation { spring: 3.6; damping: 0.18; epsilon: 0.002 } }
+            }
 
             readonly property real restSize: Dock.iconSize
             readonly property real largeSize: Math.max(Dock.magnifiedSize, Dock.iconSize)
@@ -179,9 +201,19 @@ Item {
         loops: dockItem.launching ? Animation.Infinite : 3
         readonly property real distance: -Math.round(dockItem.size * 0.32) * (dockItem.edge === "right" ? -1 : 1)
         readonly property string axis: dockItem.vertical ? "x" : "y"
-        NumberAnimation { target: lift; property: bounce.axis; to: bounce.distance; duration: 260; easing.type: Easing.OutQuad }
-        NumberAnimation { target: lift; property: bounce.axis; to: 0; duration: 340; easing.type: Easing.OutBounce }
-        onStopped: { lift.x = 0; lift.y = 0 }
+        // Up, stretched for a moment as it leaves the dock...
+        ParallelAnimation {
+            NumberAnimation { target: lift; property: bounce.axis; to: bounce.distance; duration: 260; easing.type: Easing.OutQuad }
+            SequentialAnimation {
+                NumberAnimation { target: stretch; property: "along"; to: 1.1; duration: 90; easing.type: Easing.OutQuad }
+                NumberAnimation { target: stretch; property: "along"; to: 1; duration: 170; easing.type: Easing.InOutQuad }
+            }
+        }
+        // ...down, squashed as it lands, and back to its shape with a wobble.
+        NumberAnimation { target: lift; property: bounce.axis; to: 0; duration: 230; easing.type: Easing.InQuad }
+        NumberAnimation { target: stretch; property: "along"; to: 0.86; duration: 70; easing.type: Easing.OutQuad }
+        NumberAnimation { target: stretch; property: "along"; to: 1; duration: 380; easing.type: Easing.OutElastic; easing.amplitude: 1; easing.period: 0.45 }
+        onStopped: { lift.x = 0; lift.y = 0; stretch.along = 1 }
     }
     onLaunchingChanged: launching ? bounce.restart() : bounce.loops = 1
     onAttentionChanged: if (attention && !bounce.running) bounce.restart()

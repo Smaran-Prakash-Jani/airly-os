@@ -23,7 +23,8 @@ GlassTile {
     lit: checkable && checked && available
     opacity: available ? 1 : 0.45
     scale: tap.pressed ? 0.93 : 1
-    Behavior on scale { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
+    // Gives like jelly: let go, it springs back past its size and settles.
+    Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.2; epsilon: 0.002 } }
 
     activeFocusOnTab: available
     Accessible.role: checkable ? Accessible.CheckBox : Accessible.Button

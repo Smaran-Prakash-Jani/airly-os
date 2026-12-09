@@ -132,7 +132,8 @@ mv -T "${mactahoe}/out/Vanguard" /usr/share/icons/Vanguard
 mv -T "${mactahoe}/out/Vanguard-dark" /usr/share/icons/Vanguard-Dark
 python3 /ctx/mac-icons.py /usr/share/icons/Vanguard /usr/share/icons/Vanguard-Dark \
     /usr/share/icons/Vanguard-Tiles /usr/share/icons/Papirus \
-    /ctx/system_files/usr/share/icons/Vanguard-Tiles/scalable/apps
+    /ctx/system_files/usr/share/icons/Vanguard-Tiles/scalable/apps \
+    /ctx/system_files/usr/share/icons/hicolor
 test -z "$(find /usr/share/icons/Vanguard /usr/share/icons/Vanguard-Dark -xtype l -print -quit)"
 for theme in Vanguard Vanguard-Dark Vanguard-Tiles Vanguard-Tiles-Dark; do
     gtk-update-icon-cache -qf "/usr/share/icons/${theme}" || true

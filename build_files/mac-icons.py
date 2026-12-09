@@ -13,7 +13,11 @@ inherits from, so a shorter MacTahoe icon could stand in for it.
 App folders come first in the theme's folder list: KDE uses the first folder that has a name, and
 some names are both an app and a toolbar symbol in MacTahoe.
 
-    mac-icons.py <Vanguard> <Vanguard-Dark> <Vanguard-Tiles> <Papirus> <hand-made icon folder>
+MacTahoe also draws the Apple logo as KDE's "start here" icon (the Application Launcher, the
+Welcome Center's tour) in every size. Those go from every folder, and Vanguard's logo takes their
+place.
+
+    mac-icons.py <Vanguard> <Vanguard-Dark> <Vanguard-Tiles> <Papirus> <hand-made icon folder> <hicolor>
 """
 import configparser
 import os
@@ -57,6 +61,10 @@ video-television input-touchpad
 """.split()
 # Intel's logo.
 INTEL = "com.leinardi.gst hwinfo indicator-cpufreq preferences-devices-cpu cpu memory".split()
+# The Apple logo itself: KDE's "start here" menu icons and the folder icon for "apple", in the
+# places, status and mimes folders at every size.
+START_HERE = "start-here start-here-kde start-here-kde-plasma".split()
+APPLE_LOGO = {*START_HERE, *(f"{name}-symbolic" for name in START_HERE), "folder-apple", "folder-apple-symbolic"}
 
 EXTENSIONS = (".svg", ".svgz", ".png")
 
@@ -120,6 +128,39 @@ def denied_icons(theme: Path, deny: set[str]) -> list[tuple[Path, str]]:
     return found
 
 
+def apple_logos(theme: Path) -> list[Path]:
+    """The APPLE_LOGO icons and every icon linking to one (Xfce's menu icon does), in all of the
+    theme's own folders but the app folders: there, start-here-kde-plasma is Plasma's logo."""
+    found = []
+    for folder in folders(read_index(theme)):
+        if folder.split("/")[0] in ("apps", "apps@2x") or not own_folder(theme, folder):
+            continue
+        found += [icon for icon in sorted((theme / folder).iterdir()) if chain(icon) & APPLE_LOGO]
+    return found
+
+
+def put_logo(theme: Path, hicolor: Path, text: str) -> int:
+    """Vanguard's logo as the start-here icons: the colour logo in places/scalable, the
+    one-colour one in places/symbolic, in the text colour of the theme's other symbols (KDE
+    recolours it to the look in use; GTK apps keep this colour)."""
+    put = 0
+    for folder, suffix in (("places/scalable", ""), ("places/symbolic", "-symbolic")):
+        if not own_folder(theme, folder):
+            continue
+        if suffix:
+            drawing = (hicolor / "symbolic/apps/vanguard-os-symbolic.svg").read_text()
+            assert "#232629" in drawing, "vanguard-os-symbolic.svg: text colour not found"
+            drawing = drawing.replace("#232629", text)
+        else:
+            drawing = (hicolor / "scalable/apps/vanguard-os.svg").read_text()
+        first = theme / folder / f"{START_HERE[0]}{suffix}.svg"
+        first.write_text(drawing)
+        for name in START_HERE[1:]:
+            os.symlink(first.name, theme / folder / f"{name}{suffix}.svg")
+        put += len(START_HERE)
+    return put
+
+
 def replacement(name: str, tiles: Path, papirus: Path) -> Path | None:
     for ext in (".svgz", ".svg"):
         tile = tiles / "scalable" / "apps" / f"{name}{ext}"
@@ -154,13 +195,18 @@ def write_index(theme: Path, name: str, comment: str, inherits: str) -> None:
     (theme / "index.theme").write_text("\n".join(lines))
 
 
-def main(light: Path, dark: Path, tiles: Path, papirus: Path, handmade: Path) -> None:
+def main(light: Path, dark: Path, tiles: Path, papirus: Path, handmade: Path, hicolor: Path) -> None:
     own = {stem(icon) for icon in handmade.iterdir()}
     deny = set(APPLE) | set(HARDWARE) | set(INTEL) | own
     plan = {theme: denied_icons(theme, deny) for theme in (light, dark)}
     for icons in plan.values():
         for icon, _ in icons:
             icon.unlink()
+    logos = [icon for theme in (light, dark) for icon in apple_logos(theme)]
+    for icon in logos:
+        icon.unlink()
+    # MacTahoe's own text colours for symbols: dark grey, and light grey in the dark theme.
+    put = put_logo(light, hicolor, "#363636") + put_logo(dark, hicolor, "#dedede")
     removed = {stem(icon): context for icon, context in plan[light]}
     removed_dark = {stem(icon): context for icon, context in plan[dark]}
     replaced = 0
@@ -194,8 +240,9 @@ def main(light: Path, dark: Path, tiles: Path, papirus: Path, handmade: Path) ->
     write_index(dark, "Vanguard Dark", "Vanguard OS icons for the dark look, based on MacTahoe by Vince Liuice",
                 "Vanguard-Tiles-Dark,breeze,hicolor")
     print(f"Vanguard icons: {len(removed)} + {len(removed_dark)} (dark) MacTahoe icons taken out, "
-          f"{replaced} Vanguard icons put in their place")
+          f"{replaced} Vanguard icons put in their place; {len(logos)} Apple logos taken out, "
+          f"{put} Vanguard logos put in")
 
 
 if __name__ == "__main__":
-    main(*(Path(arg) for arg in sys.argv[1:6]))
+    main(*(Path(arg) for arg in sys.argv[1:7]))

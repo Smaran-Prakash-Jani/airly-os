@@ -30,34 +30,41 @@ vec2 edgeNormal(vec2 p)
     return n * vec2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0);
 }
 
+// Share of this pixel that lies between depths a and b (device pixels inside the edge). Exact on
+// straight edges, where the edge sits on whole pixels, and anti-aliased along the curved corners.
+float band(float depth, float aa, float a, float b)
+{
+    return clamp(0.5 + (depth - a) / aa, 0.0, 1.0) - clamp(0.5 + (depth - b) / aa, 0.0, 1.0);
+}
+
 void main(void)
 {
     float f = sdfRoundedBox(vertex, box.xy, box.zw, cornerRadius);
     float depth = -f; // device pixels inside the edge
     // A crisp line one device pixel wide (two from 3x up), like the lit lip of a glass pane, and a
-    // faint sheen just inside it: never a soft glow, so edges look sharp at any scale.
+    // soft glow inside it, as light caught in the thickness of the glass.
     float line = scale >= 2.75 ? 2.0 : 1.0;
-    float sheenDepth = 1.5 * scale;
-    if (depth > 2.0 * line + sheenDepth) {
+    float glowDepth = 6.0 * scale;
+    if (depth > 2.0 * line + glowDepth || depth < -1.0) {
         discard;
     }
 
-    vec2 light = normalize(vec2(-0.55, -1.0)); // from the top left; y points down
+    // Lit from the top left, with the light coming out again at the bottom right, as through a
+    // block of glass: the two opposite corners shine.
+    vec2 light = normalize(vec2(-0.55, -1.0)); // y points down
     float facing = dot(edgeNormal(vertex), light);
-    float lit = 0.10 + 0.62 * max(facing, 0.0) + 0.20 * max(-facing, 0.0);
+    float lit = 0.10 + 0.62 * pow(max(facing, 0.0), 1.3) + 0.34 * pow(max(-facing, 0.0), 1.6);
 
     // Like a Mac's menus and panels: one dark pixel on the very edge sets the glass apart from
-    // whatever is behind it, and the lit pixel just inside catches the light. Coverage is exact on
-    // straight edges and anti-aliased only along the curve of the corners.
+    // whatever is behind it, and the lit pixel just inside catches the light.
     float aa = max(fwidth(f), 0.0001);
-    float inside = clamp(0.5 + depth / aa, 0.0, 1.0);
-    float pastOuter = clamp(0.5 + (depth - line) / aa, 0.0, 1.0);
-    float pastLit = clamp(0.5 + (depth - 2.0 * line) / aa, 0.0, 1.0);
-    float outerCover = inside - pastOuter;
-    float litCover = pastOuter - pastLit;
-    float sheen = (1.0 - smoothstep(2.0 * line, 2.0 * line + sheenDepth, depth)) * pastLit * 0.12;
+    float outerCover = band(depth, aa, 0.0, line);
+    float litCover = band(depth, aa, line, 2.0 * line);
+    float past = clamp(0.5 + (depth - 2.0 * line) / aa, 0.0, 1.0);
+    float g = 1.0 - smoothstep(2.0 * line, 2.0 * line + glowDepth, depth);
+    float glow = g * g * past * (0.05 + 0.10 * max(facing, 0.0) + 0.05 * max(-facing, 0.0));
 
-    float white = (litCover + sheen) * lit * rimStrength * opacity;
+    float white = (litCover * lit + glow) * rimStrength * opacity;
     float dark = outerCover * outline * opacity;
     fragColor = vec4(vec3(white), white + dark); // premultiplied: white light over a dark edge
 }

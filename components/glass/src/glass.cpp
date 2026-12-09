@@ -628,22 +628,42 @@ GlassEffect::ShapeInfo GlassEffect::shapeOfRects(const QList<RectF> &rects)
         return info;
     }
 
-    // Panels and popups describe their rounded shape as a region made of horizontal strips.
-    // The first strip that reaches the left edge tells how far the top-left corner is rounded.
-    float firstFullTop = info.box.bottom();
+    // Panels and popups describe their rounded shape as a region made of horizontal strips, a
+    // staircase along the corners. A rounded rectangle has the area of its box minus (4 - pi) r^2
+    // at the corners, which gives the radius far more closely than where the steps begin.
     double area = 0;
     for (const RectF &rect : rects) {
         area += double(rect.width()) * rect.height();
-        if (rect.left() <= info.box.left() + 0.5f) {
-            firstFullTop = std::min<float>(firstFullTop, rect.top());
+    }
+    const double cut = std::max(0.0, double(width) * height - area);
+    const float radius = std::clamp<float>(std::sqrt(cut / (4.0 - M_PI)), 0.0f, std::min(width, height) / 2.0f);
+
+    // It is one rounded rectangle if every strip ends where the corner's curve is at that height,
+    // give or take a pixel and a half: no holes, notches or pieces sticking out.
+    const auto inset = [&info, radius](float y) {
+        const float fromEdge = std::max(0.0f, std::min(y - info.box.top(), info.box.bottom() - y));
+        if (fromEdge >= radius) {
+            return 0.0f;
+        }
+        const float k = radius - fromEdge;
+        return radius - std::sqrt(std::max(0.0f, radius * radius - k * k));
+    };
+    constexpr float tolerance = 1.5f;
+    bool simple = true;
+    for (const RectF &rect : rects) {
+        const float a = inset(rect.top());
+        const float b = inset(rect.bottom());
+        const float lo = std::min(a, b) - tolerance;
+        const float hi = std::max(a, b) + tolerance;
+        const float leftInset = rect.left() - info.box.left();
+        const float rightInset = info.box.right() - rect.right();
+        if (leftInset < lo || leftInset > hi || rightInset < lo || rightInset > hi) {
+            simple = false;
+            break;
         }
     }
-    float radius = std::clamp<float>(firstFullTop - info.box.top(), 0.0f, std::min(width, height) / 2.0f);
-
-    // One rounded rectangle has the area of its box minus (4 - pi) r^2 at the corners.
-    const double expected = double(width) * height - (4.0 - M_PI) * radius * radius;
-    info.simple = std::abs(area - expected) < 0.03 * double(width) * height;
-    info.radius = info.simple ? radius : 0.0f;
+    info.simple = simple;
+    info.radius = simple ? radius : 0.0f;
     return info;
 }
 
@@ -907,7 +927,8 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
             effectiveShape.append(rect.translated(-backgroundRect.topLeft()).scaled(viewport.scale()).rounded());
         }
     }
-    if (effectiveShape.isEmpty()) {
+    // Only a corner may need repainting: a rounded shape is drawn over its whole box (see below).
+    if (effectiveShape.isEmpty() && (deviceRegion == Region::infinite() || (deviceRegion & deviceBackgroundRect).isEmpty())) {
         return;
     }
 
@@ -985,12 +1006,95 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         groups.push_back(effectiveShape);
     }
 
+    // Each group is one shape: its box (centre and half size) and corner radii, device pixels.
+    struct GroupShape {
+        QVector4D box;
+        QVector4D radius;
+        bool edgeEffects = false;
+        bool whole = false; ///< one rounded rectangle: drawn over its whole box, the shader cuts the corners
+    };
+    std::vector<GroupShape> groupShapes;
+    if (m_clearWindows.contains(w) && !w->isFullScreen()) {
+        // The title bar paints its own top corners, so the window may report square ones there;
+        // client-side decorated apps report none. The glass follows the window's rounding.
+        // Like a Mac, windows keep their rounded corners when they fill the screen.
+        const qreal r = std::max({cornerRadius.topLeft(), cornerRadius.topRight(), cornerRadius.bottomLeft(), cornerRadius.bottomRight()});
+        const bool square = cornerRadius.isNull() && w->hasDecoration();
+        cornerRadius = square ? BorderRadius() : BorderRadius(r > 0 ? r : 14.0);
+    }
+    if (!cornerRadius.isNull()) {
+        // The client told us its corner radius; the shape is the (transformed) window.
+        const RectF transformedRect{
+            w->frameGeometry().x() + data.xTranslation(),
+            w->frameGeometry().y() + data.yTranslation(),
+            w->frameGeometry().width() * data.xScale(),
+            w->frameGeometry().height() * data.yScale(),
+        };
+        // Glass over all of the window (not just a part the app asked for) is drawn whole.
+        const ShapeInfo info = shapeOf(w, shape);
+        const bool whole = info.simple
+            && std::abs(info.box.left() - transformedRect.left()) < 2 && std::abs(info.box.top() - transformedRect.top()) < 2
+            && std::abs(info.box.right() - transformedRect.right()) < 2 && std::abs(info.box.bottom() - transformedRect.bottom()) < 2;
+        const RectF nativeBox = transformedRect.scaled(scale).rounded().translated(-scaledBackgroundRect.topLeft());
+        groupShapes.push_back({QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5),
+                               cornerRadius.scaled(scale * std::min(data.xScale(), data.yScale())).rounded().toVector(),
+                               glass.material,
+                               whole});
+    } else {
+        const std::vector<ShapeInfo> infos = pieces.empty() ? std::vector<ShapeInfo>{shapeOf(w, shape)} : pieces;
+        for (const ShapeInfo &info : infos) {
+            // Edges on whole device pixels: a straight edge that falls between two pixels looks soft.
+            const RectF nativeBox = info.box.scaled(scale).rounded().translated(-scaledBackgroundRect.topLeft());
+            const float r = std::round(info.radius * scale);
+            groupShapes.push_back({QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5),
+                                   QVector4D(r, r, r, r),
+                                   glass.material && info.simple,
+                                   info.simple});
+        }
+    }
+
+    // A region can only describe a rounded corner as a staircase of whole pixels. Drawn as it is,
+    // the smooth edge the shader works out would be cut back to those steps, so a rounded
+    // rectangle is drawn over its whole box (clipped to what is repainted) and the shader cuts
+    // the corners, anti-aliased.
+    for (size_t g = 0; g < groups.size() && g < groupShapes.size(); ++g) {
+        const GroupShape &groupShape = groupShapes[g];
+        if (!groupShape.whole) {
+            continue;
+        }
+        const RectF area(0, 0, scaledBackgroundRect.width(), scaledBackgroundRect.height());
+        const RectF box = RectF(groupShape.box.x() - groupShape.box.z(), groupShape.box.y() - groupShape.box.w(),
+                                2 * groupShape.box.z(), 2 * groupShape.box.w())
+                              .intersected(area);
+        if (box.isEmpty()) {
+            continue;
+        }
+        QList<RectF> rects;
+        if (deviceRegion != Region::infinite()) {
+            for (const Rect &clipRect : deviceRegion.rects()) {
+                const RectF deviceClipRect = clipRect.translated(-deviceBackgroundRect.topLeft());
+                if (const RectF intersected = deviceClipRect.intersected(box); !intersected.isEmpty()) {
+                    rects.append(intersected);
+                }
+            }
+        } else {
+            rects.append(box);
+        }
+        groups[g] = rects;
+    }
+
     // Geometry: 6 vertices for the offscreen passes, then the on-screen shape, group by group.
     GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
     vbo->reset();
     vbo->setAttribLayout(std::span(GLVertexBuffer::GLVertex2DLayout), sizeof(GLVertex2D));
 
-    const int vertexCount = effectiveShape.size() * 6;
+    int vertexCount = 0;
+    for (const QList<RectF> &group : std::as_const(groups)) {
+        vertexCount += group.size() * 6;
+    }
+    if (vertexCount == 0) {
+        return;
+    }
     if (auto result = vbo->map<GLVertex2D>(6 + vertexCount)) {
         auto map = *result;
         size_t index = 0;
@@ -1052,45 +1156,6 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
     }
 
     // The glass pass: final up-sample, shape, saturation, refraction, colour split and grain.
-    // Each group is one shape: its box (centre and half size) and corner radii, device pixels.
-    struct GroupShape {
-        QVector4D box;
-        QVector4D radius;
-        bool edgeEffects = false;
-    };
-    std::vector<GroupShape> groupShapes;
-    if (m_clearWindows.contains(w) && !w->isFullScreen()) {
-        // The title bar paints its own top corners, so the window may report square ones there;
-        // client-side decorated apps report none. The glass follows the window's rounding.
-        // Like a Mac, windows keep their rounded corners when they fill the screen.
-        const qreal r = std::max({cornerRadius.topLeft(), cornerRadius.topRight(), cornerRadius.bottomLeft(), cornerRadius.bottomRight()});
-        const bool square = cornerRadius.isNull() && w->hasDecoration();
-        cornerRadius = square ? BorderRadius() : BorderRadius(r > 0 ? r : 14.0);
-    }
-    if (!cornerRadius.isNull()) {
-        // The client told us its corner radius; the shape is the (transformed) window.
-        const RectF transformedRect{
-            w->frameGeometry().x() + data.xTranslation(),
-            w->frameGeometry().y() + data.yTranslation(),
-            w->frameGeometry().width() * data.xScale(),
-            w->frameGeometry().height() * data.yScale(),
-        };
-        const RectF nativeBox = transformedRect.scaled(scale).rounded().translated(-scaledBackgroundRect.topLeft());
-        groupShapes.push_back({QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5),
-                               cornerRadius.scaled(scale * std::min(data.xScale(), data.yScale())).rounded().toVector(),
-                               glass.material});
-    } else {
-        const std::vector<ShapeInfo> infos = pieces.empty() ? std::vector<ShapeInfo>{shapeOf(w, shape)} : pieces;
-        for (const ShapeInfo &info : infos) {
-            // Edges on whole device pixels: a straight edge that falls between two pixels looks soft.
-            const RectF nativeBox = info.box.scaled(scale).rounded().translated(-scaledBackgroundRect.topLeft());
-            const float r = std::round(info.radius * scale);
-            groupShapes.push_back({QVector4D(nativeBox.horizontalCenter(), nativeBox.verticalCenter(), nativeBox.width() * 0.5, nativeBox.height() * 0.5),
-                                   QVector4D(r, r, r, r),
-                                   glass.material && info.simple});
-        }
-    }
-
     const bool full = effectiveLevel() == Level::Full;
     {
         ShaderManager::instance()->pushShader(m_glassPass.shader.get());

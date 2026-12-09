@@ -7,6 +7,9 @@
   open and save dialog) get one-colour icons, as in the Finder's sidebar, instead of coloured
   folders.
 - Under each folder in the icon view, how many items it holds, as in the Finder's icon view.
+- The system's own root folder stays out of the sidebar's Devices. Vanguard OS mounts it as an
+  "overlay", which KDE lists on purpose for systems like this one, but with the last part of its
+  path, nothing, for a name: a row with no name.
 
 (Downloads is sorted newest first in date groups, Today, Yesterday and so on, by Dolphin itself.)
 
@@ -29,6 +32,13 @@ SYMBOLIC = {name: f"{name}-symbolic" for name in (
     "user-home", "user-desktop", "folder-documents", "folder-downloads", "folder-music", "folder-pictures",
     "folder-videos", "user-trash", "document-open-recent", "folder-open-recent")}
 SYMBOLIC["folder-network"] = "network-workgroup-symbolic"  # the icon theme has no folder-network one
+
+# The root folder as KDE knows it (Solid's fstab backend: "overlay" + the mount point), and the
+# hidden device entry that keeps it out of the sidebar, as KDE writes one (kfileplacesitem.cpp).
+ROOT_UDI = "/org/kde/fstab/overlay/"
+HIDDEN_ROOT = [" <separator>", "  <info>", '   <metadata owner="http://www.kde.org">',
+               f"    <UDI>{ROOT_UDI}</UDI>", "    <isSystemItem>true</isSystemItem>",
+               "    <IsHidden>true</IsHidden>", "   </metadata>", "  </info>", " </separator>"]
 
 
 def user_dir(name: str) -> Path | None:
@@ -76,6 +86,7 @@ def write_places(file: Path) -> None:
                 "   </metadata>", '   <metadata owner="http://www.kde.org">',
                 f"    <ID>{now}/{number}</ID>", "    <isSystemItem>true</isSystemItem>", "   </metadata>",
                 "  </info>", " </bookmark>"]
+    out += HIDDEN_ROOT
     out.append("</xbel>")
     file.write_text("\n".join(out) + "\n")
 
@@ -93,6 +104,18 @@ def places() -> None:
     changed = re.sub(r'(<bookmark:icon name=")(%s)("\s*/>)' % names, lambda m: m[1] + SYMBOLIC[m[2]] + m[3], text)
     if changed != text:
         file.write_text(changed)
+
+
+def hide_root(file: Path) -> None:
+    """For a places file made before Vanguard OS hid the root folder: adds the hidden entry,
+    unless KDE has one for it already (the user moved, hid or showed it)."""
+    if not file.exists():
+        return
+    text = file.read_text()
+    if f"<UDI>{ROOT_UDI}</UDI>" in text or "</xbel>" not in text:
+        return
+    end = text.rindex("</xbel>")
+    file.write_text(text[:end] + "\n".join(HIDDEN_ROOT) + "\n" + text[end:])
 
 
 def item_counts() -> None:
@@ -114,11 +137,14 @@ def item_counts() -> None:
 def main() -> None:
     state.mkdir(parents=True, exist_ok=True)
     done = state / "finder-defaults"
-    if done.exists():
-        return
-    places()
-    item_counts()
-    done.write_text("1\n")
+    if not done.exists():
+        places()
+        item_counts()
+        done.write_text("1\n")
+    root_done = state / "finder-root-hidden"
+    if not root_done.exists():
+        hide_root(data / "user-places.xbel")
+        root_done.write_text("1\n")
 
 
 if __name__ == "__main__":

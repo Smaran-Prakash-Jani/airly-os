@@ -31,6 +31,8 @@ class VanguardAppearance : public KQuickConfigModule
     // Glass behind the menu bar; off by default, like macOS Tahoe's see-through menu bar.
     Q_PROPERTY(bool menuBarBackground READ menuBarBackground WRITE setMenuBarBackground NOTIFY glassChanged)
     Q_PROPERTY(bool reducedMotion READ reducedMotion WRITE setReducedMotion NOTIFY reducedMotionChanged)
+    /// Desktop widgets: "clear" glass, or "tinted" in the desktop picture's colour (kdeglobals [Vanguard] WidgetStyle).
+    Q_PROPERTY(QString widgetStyle READ widgetStyle WRITE setWidgetStyle NOTIFY widgetStyleChanged)
     /// "power-saver", "balanced" or "performance"; empty when the power service isn't running.
     Q_PROPERTY(QString powerProfile READ powerProfile WRITE setPowerProfile NOTIFY powerProfileChanged)
     Q_PROPERTY(QStringList powerProfiles READ powerProfiles NOTIFY powerProfileChanged)
@@ -69,6 +71,8 @@ public:
 
     bool reducedMotion() const;
     void setReducedMotion(bool reduced);
+    QString widgetStyle() const;
+    void setWidgetStyle(const QString &style);
 
     QString powerProfile() const;
     QStringList powerProfiles() const;
@@ -99,6 +103,7 @@ Q_SIGNALS:
     void accentColorChanged();
     void glassChanged();
     void reducedMotionChanged();
+    void widgetStyleChanged();
     void powerProfileChanged();
     void dockChanged();
 
@@ -118,6 +123,7 @@ private:
     int m_windowClarity = 50;
     bool m_menuBarBackground = false;
     bool m_reducedMotion = false;
+    QString m_widgetStyle = QStringLiteral("clear");
     QString m_powerService;
     QString m_powerPath;
     QString m_powerProfile;

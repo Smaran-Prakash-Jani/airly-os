@@ -56,6 +56,7 @@ void VanguardAppearance::load()
         m_theme = kde.readEntry("LookAndFeelPackage", s_darkLook) == s_lightLook ? 0 : 1;
     }
     m_reducedMotion = kde.readEntry("AnimationDurationFactor", 1.0) <= 0.0;
+    m_widgetStyle = m_globals->group(QStringLiteral("Vanguard")).readEntry("WidgetStyle", QStringLiteral("clear")).toLower();
 
     const KConfigGroup general = m_globals->group(QStringLiteral("General"));
     m_accent = general.hasKey("AccentColor") ? general.readEntry("AccentColor", QColor()) : QColor();
@@ -67,6 +68,7 @@ void VanguardAppearance::load()
 
     Q_EMIT themeChanged();
     Q_EMIT reducedMotionChanged();
+    Q_EMIT widgetStyleChanged();
     Q_EMIT accentColorChanged();
     Q_EMIT glassChanged();
 
@@ -223,6 +225,23 @@ void VanguardAppearance::callKWinEffects(const QString &method)
 bool VanguardAppearance::reducedMotion() const
 {
     return m_reducedMotion;
+}
+
+QString VanguardAppearance::widgetStyle() const
+{
+    return m_widgetStyle;
+}
+
+void VanguardAppearance::setWidgetStyle(const QString &style)
+{
+    if (style == m_widgetStyle) {
+        return;
+    }
+    m_widgetStyle = style;
+    // Notify: the widgets on the desktop follow at once (WallpaperTone watches kdeglobals).
+    m_globals->group(QStringLiteral("Vanguard")).writeEntry("WidgetStyle", style, KConfig::Notify);
+    m_globals->sync();
+    Q_EMIT widgetStyleChanged();
 }
 
 void VanguardAppearance::setReducedMotion(bool reduced)

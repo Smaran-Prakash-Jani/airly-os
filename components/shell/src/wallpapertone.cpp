@@ -49,8 +49,31 @@ WallpaperTone::WallpaperTone(QObject *parent)
             // A light/dark switch: pictures with a dark variant change with it.
             QTimer::singleShot(300, this, &WallpaperTone::update);
         }
+        if (group.name() == "Vanguard"_L1) {
+            readWidgetStyle();
+        }
     });
+    readWidgetStyle();
     update();
+}
+
+void WallpaperTone::readWidgetStyle()
+{
+    const QString style = KSharedConfig::openConfig(u"kdeglobals"_s)->group(u"Vanguard"_s).readEntry("WidgetStyle", u"clear"_s).toLower();
+    if (style != m_widgetStyle) {
+        m_widgetStyle = style;
+        Q_EMIT widgetStyleChanged();
+    }
+}
+
+QString WallpaperTone::widgetStyle() const
+{
+    return m_widgetStyle;
+}
+
+QColor WallpaperTone::accent() const
+{
+    return m_accent;
 }
 
 qreal WallpaperTone::brightness() const
@@ -115,6 +138,7 @@ void WallpaperTone::update()
 {
     const QString picture = findPicture();
     qreal brightness = -1;
+    QColor accent;
     if (!picture.isEmpty()) {
         QImageReader reader(picture);
         reader.setAutoTransform(true);
@@ -134,12 +158,42 @@ void WallpaperTone::update()
                 }
             }
             brightness = sum / (255.0 * rows * image.width());
+
+            // The picture's colour: hues in 24 bins, each pixel counted by how vivid it is
+            // (saturation times value), so a large green field outweighs grey sky or dark shade.
+            // The colour is the average of the pixels in the heaviest bin.
+            constexpr int Bins = 24;
+            double weight[Bins] = {};
+            double red[Bins] = {};
+            double green[Bins] = {};
+            double blue[Bins] = {};
+            for (int y = 0; y < image.height(); ++y) {
+                const QRgb *line = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+                for (int x = 0; x < image.width(); ++x) {
+                    const QColor c = QColor::fromRgb(line[x]);
+                    const int hue = c.hsvHue();
+                    if (hue < 0) {
+                        continue; // grey
+                    }
+                    const double w = c.hsvSaturationF() * c.valueF();
+                    const int bin = std::min(Bins - 1, hue * Bins / 360);
+                    weight[bin] += w;
+                    red[bin] += w * qRed(line[x]);
+                    green[bin] += w * qGreen(line[x]);
+                    blue[bin] += w * qBlue(line[x]);
+                }
+            }
+            const int best = int(std::max_element(weight, weight + Bins) - weight);
+            if (weight[best] > 0) {
+                accent = QColor::fromRgbF(red[best] / weight[best] / 255.0, green[best] / weight[best] / 255.0, blue[best] / weight[best] / 255.0);
+            }
         }
     }
-    if (qFuzzyCompare(brightness + 2, m_brightness + 2) && picture == m_picture) {
+    if (qFuzzyCompare(brightness + 2, m_brightness + 2) && picture == m_picture && accent == m_accent) {
         return;
     }
     m_brightness = brightness;
     m_picture = picture;
+    m_accent = accent;
     Q_EMIT brightnessChanged();
 }

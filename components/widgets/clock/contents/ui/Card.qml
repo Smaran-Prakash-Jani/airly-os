@@ -20,12 +20,16 @@ Item {
     readonly property real radius: Math.min(width, height) * 0.14
     readonly property real padding: Math.round(Math.min(width, height) * 0.09)
     readonly property bool lightBehind: tone.bright
+    // Tinted (Appearance > Widgets): glass in the desktop picture's own colour, deep enough for
+    // white text, like macOS Tahoe's tinted widgets.
+    readonly property bool tinted: tone.widgetStyle === "tinted" && tone.accent.valid
+    readonly property color tint: Qt.hsla(tone.accent.hslHue, Math.min(Math.max(tone.accent.hslSaturation, 0.35), 0.7), 0.3, 0.62)
     // Where the card sits in its window (the desktop, so on the screen); kept up to date while
     // the widget is moved.
     property point origin: Qt.point(0, 0)
     readonly property real bleed: 40
 
-    Kirigami.Theme.textColor: lightBehind ? "#1d1d1f" : "#ffffff"
+    Kirigami.Theme.textColor: lightBehind && !tinted ? "#1d1d1f" : "#ffffff"
 
     function place() {
         const point = card.mapToItem(null, 0, 0)
@@ -118,9 +122,10 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: card.radius
-        color: card.lightBehind ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.08)
+        color: card.tinted ? card.tint : card.lightBehind ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.08)
         border.width: 1 / Screen.devicePixelRatio
-        border.color: Qt.rgba(1, 1, 1, card.lightBehind ? 0.35 : 0.14)
+        border.color: Qt.rgba(1, 1, 1, card.tinted ? 0.2 : card.lightBehind ? 0.35 : 0.14)
+        Behavior on color { ColorAnimation { duration: Kirigami.Units.longDuration } }
     }
     Repeater {
         model: 8

@@ -292,6 +292,26 @@ KCM.SimpleKCM {
                 : i18nc("@info", "The menu bar is see-through; its text turns black or white to suit the picture behind it.")
         }
 
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Widgets:")
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.RadioButton {
+                text: i18nc("@option:radio widget style", "Clear")
+                checked: kcm.widgetStyle !== "tinted"
+                onToggled: kcm.widgetStyle = "clear"
+            }
+            QQC2.RadioButton {
+                text: i18nc("@option:radio widget style", "Tinted")
+                checked: kcm.widgetStyle === "tinted"
+                onToggled: kcm.widgetStyle = "tinted"
+            }
+        }
+        Caption {
+            text: kcm.widgetStyle === "tinted" ? i18nc("@info", "Desktop widgets take on the colour of your desktop picture.")
+                : i18nc("@info", "Desktop widgets are clear glass over your desktop picture.")
+        }
+
         QQC2.CheckBox {
             Kirigami.FormData.label: i18nc("@label", "Motion:")
             text: i18nc("@option:check", "Reduce motion")

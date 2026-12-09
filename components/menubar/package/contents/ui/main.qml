@@ -32,6 +32,18 @@ PlasmoidItem {
     property string frontApp: ""
     property int frontRow: -1
     property bool frontFullScreen: false
+    // A full-screen window is on this Space. Full screen gives a window a Space of its own, so the
+    // menu bar is then over that window whichever app or popup has the focus (Plasma's own menus
+    // take it from the app while they're open).
+    property bool overFullScreen: false
+    function checkFullScreen() {
+        let found = false
+        for (let i = 0; i < rows.count && !found; ++i) {
+            const row = rows.objectAt(i)
+            found = !!row && row.fullScreen && !row.minimized
+        }
+        overFullScreen = found
+    }
     property bool frontHasMenu: false
     // Menus shown after the app's name when it has none of its own.
     readonly property var standardMenus: frontRow < 0 ? ["file", "go", "window", "help"]
@@ -114,8 +126,30 @@ PlasmoidItem {
     Shell.WallpaperTone { id: wallpaperTone }
     Shell.ThemeOverride {
         id: barTheme
-        active: wallpaperTone.brightness >= 0
-        textColor: wallpaperTone.bright ? "#1d1d1f" : "#ffffff"
+        // Over a full-screen app the bar is solid (below), so its words take the mode's colour.
+        // The override stays on for that: switching it off leaves Plasma's drawn symbols (the
+        // battery, the bell) on a stale palette.
+        active: wallpaperTone.brightness >= 0 || root.overFullScreen
+        textColor: root.overFullScreen ? solidBar.Kirigami.Theme.textColor
+                 : wallpaperTone.bright ? "#1d1d1f" : "#ffffff"
+    }
+    // Over a full-screen app (the bar comes down over it while the pointer rests on the top edge)
+    // the app is behind the bar, not the picture, and its toolbar would show through under the
+    // menus. Then, like a Mac's, the bar is solid frosted glass in the light or dark mode colour,
+    // with that mode's text colour. It sits behind the whole bar, under every widget in it.
+    Rectangle {
+        id: solidBar
+        parent: barTheme.target
+        anchors.fill: parent
+        z: -1
+        Kirigami.Theme.colorSet: Kirigami.Theme.Window
+        Kirigami.Theme.inherit: false
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.97)
+        opacity: root.overFullScreen ? 1 : 0
+        visible: parent !== null && opacity > 0
+        Behavior on opacity {
+            NumberAnimation { duration: Kirigami.Units.shortDuration }
+        }
     }
     // The bar's top item, found once this widget sits in the panel (and again if it moves).
     function findBar() {
@@ -156,6 +190,8 @@ PlasmoidItem {
     Instantiator {
         id: rows
         model: tasks
+        onObjectAdded: Qt.callLater(root.checkFullScreen)
+        onObjectRemoved: Qt.callLater(root.checkFullScreen)
         delegate: QtObject {
             required property int index
             required property var model
@@ -183,7 +219,13 @@ PlasmoidItem {
             onActiveChanged: claim()
             onIndexChanged: if (active) claim()
             onNameChanged: if (active) claim()
-            onFullScreenChanged: if (active) claim()
+            onFullScreenChanged: {
+                if (active) {
+                    claim()
+                }
+                Qt.callLater(root.checkFullScreen)
+            }
+            onMinimizedChanged: Qt.callLater(root.checkFullScreen)
             onMenuChanged: if (active) claim()
             Component.onCompleted: if (active) claim()
             Component.onDestruction: if (root.frontRow === index) { root.frontRow = -1; root.frontApp = "" }

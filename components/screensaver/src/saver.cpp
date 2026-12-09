@@ -100,7 +100,7 @@ void Saver::dismiss()
     }
     if (m_shown.isValid() && m_shown.elapsed() < GraceMs) {
         // Too soon: listen again once the grace time is over.
-        QTimer::singleShot(GraceMs - m_shown.elapsed() + 10, this, [this] {
+        QTimer::singleShot(int(GraceMs - m_shown.elapsed() + 10), this, [this] {
             if (m_active && !m_closing) {
                 watchForInput();
             }

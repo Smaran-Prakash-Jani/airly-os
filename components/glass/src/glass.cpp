@@ -641,7 +641,9 @@ GlassEffect::ShapeInfo GlassEffect::shapeOfRects(const QList<RectF> &rects)
     // It is one rounded rectangle if every strip ends where the corner's curve is at that height,
     // give or take a pixel and a half: no holes, notches or pieces sticking out.
     const auto inset = [&info, radius](float y) {
-        const float fromEdge = std::max(0.0f, std::min(y - info.box.top(), info.box.bottom() - y));
+        const float top = info.box.top();
+        const float bottom = info.box.bottom();
+        const float fromEdge = std::max(0.0f, std::min(y - top, bottom - y));
         if (fromEdge >= radius) {
             return 0.0f;
         }
@@ -651,12 +653,12 @@ GlassEffect::ShapeInfo GlassEffect::shapeOfRects(const QList<RectF> &rects)
     constexpr float tolerance = 1.5f;
     bool simple = true;
     for (const RectF &rect : rects) {
-        const float a = inset(rect.top());
-        const float b = inset(rect.bottom());
+        const float a = inset(float(rect.top()));
+        const float b = inset(float(rect.bottom()));
         const float lo = std::min(a, b) - tolerance;
         const float hi = std::max(a, b) + tolerance;
-        const float leftInset = rect.left() - info.box.left();
-        const float rightInset = info.box.right() - rect.right();
+        const float leftInset = float(rect.left() - info.box.left());
+        const float rightInset = float(info.box.right() - rect.right());
         if (leftInset < lo || leftInset > hi || rightInset < lo || rightInset > hi) {
             simple = false;
             break;

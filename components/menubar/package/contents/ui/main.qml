@@ -214,6 +214,9 @@ PlasmoidItem {
             background: Capsule { button: logo }
             icon.name: "vanguard-os-symbolic"
             display: PlasmaComponents.AbstractButton.IconOnly
+            // Room either side, so the capsule shows around the logo (which would hide one its own size).
+            leftPadding: Kirigami.Units.smallSpacing + 3
+            rightPadding: Kirigami.Units.smallSpacing + 3
             checkable: true
             checked: root.expanded
             onClicked: root.expanded = !root.expanded

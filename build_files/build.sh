@@ -162,6 +162,16 @@ if [[ "${plasma}" != 6.8.* ]]; then
 fi
 install -m 0644 /usr/share/vanguard/lockscreen/{LockScreenUi,MainBlock,GlassClock}.qml "${lockscreen}/"
 
+# The Welcome Center with Vanguard's fixes (components/welcome): KDE's 6.8.4 program built with a
+# small patch to two of its pages (no stray small icon or grey logo smudge around the install and
+# App Store buttons). Its pages are compiled in, so the whole program is replaced; the package's
+# other files stay. Placed after the packages above, so installing plasma-welcome can't undo it.
+welcome="$(rpm -q --queryformat '%{VERSION}' plasma-welcome)"
+if [[ "${welcome}" != 6.8.4 ]]; then
+    echo "::warning::plasma-welcome ${welcome}: Vanguard's Welcome Center is built from 6.8.4; update components/welcome."
+fi
+mv -f /usr/libexec/vanguard/plasma-welcome /usr/bin/plasma-welcome
+
 ### Signed updates #############################################################
 # Updates are only accepted when they carry our cosign signature.
 install -Dm0644 /ctx/cosign.pub /etc/pki/containers/vanguard-os.pub

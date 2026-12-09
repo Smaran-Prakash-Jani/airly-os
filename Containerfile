@@ -11,7 +11,7 @@ FROM ghcr.io/ublue-os/kinoite-main:${FEDORA_VERSION} AS components
 COPY components /src
 RUN --mount=type=cache,dst=/var/cache/libdnf5 \
     set -eux; \
-    parts="glass corners appearance display decoration dock menubar controlcentre osd search runner gestures widgets status shell actions"; \
+    parts="glass corners appearance display decoration dock menubar controlcentre osd search runner gestures widgets status shell actions screensaver"; \
     /src/install-build-deps.sh ${parts}; \
     for part in ${parts}; do \
         cmake -S "/src/${part}" -B "/build/${part}" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr; \

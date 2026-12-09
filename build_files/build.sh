@@ -186,6 +186,8 @@ systemctl --global enable vanguard-ai-tools.service
 systemctl --global enable vanguard-display-scale.service
 # The file manager gets the Finder's look for each user, once (see finder-defaults).
 systemctl --global enable vanguard-finder-defaults.service
+# Pixel snow after a few idle minutes (see components/screensaver).
+systemctl --global enable vanguard-screensaver.service
 
 ### NVIDIA #####################################################################
 if [[ "${VARIANT}" == "nvidia" ]]; then

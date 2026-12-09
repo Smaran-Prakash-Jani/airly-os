@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Screen Saver
+Comment=Pixel snow over every screen while the computer is left alone
+Exec=vanguard-screensaver --preview
+Icon=preferences-desktop-screensaver
+NoDisplay=true
+X-KDE-StartupNotify=false

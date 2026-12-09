@@ -1,0 +1,5 @@
+[General]
+# Pixel snow over every screen after this many minutes without input. Apps that keep the screen
+# awake (a video, a presentation) also hold off the screen saver.
+Enabled=true
+IdleMinutes=3

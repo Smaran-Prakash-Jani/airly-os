@@ -656,8 +656,10 @@ GlassEffect::ShapeInfo GlassEffect::shapeOfRects(const QList<RectF> &rects)
     const double cut = std::max(0.0, double(width) * height - area);
     const float radius = std::clamp<float>(std::sqrt(cut / (4.0 - M_PI)), 0.0f, std::min(width, height) / 2.0f);
 
-    // It is one rounded rectangle if every strip ends where the corner's curve is at that height,
-    // give or take a pixel and a half: no holes, notches or pieces sticking out.
+    // It is one rounded rectangle if the strips run from top to bottom without a gap and every
+    // strip ends where the corner's curve is at that height: no holes, notches or pieces sticking
+    // out. Clients draw the curve as a coarse polygon (Qt flattens it into a few straight lines),
+    // so the ends may be off by a pixel and a half and a little more on large corners.
     const auto inset = [&info, radius](float y) {
         const float top = info.box.top();
         const float bottom = info.box.bottom();
@@ -668,9 +670,24 @@ GlassEffect::ShapeInfo GlassEffect::shapeOfRects(const QList<RectF> &rects)
         const float k = radius - fromEdge;
         return radius - std::sqrt(std::max(0.0f, radius * radius - k * k));
     };
-    constexpr float tolerance = 1.5f;
+    const float tolerance = 1.5f + 0.12f * radius;
     bool simple = true;
+    QList<RectF> byTop = rects;
+    std::sort(byTop.begin(), byTop.end(), [](const RectF &a, const RectF &b) {
+        return a.top() < b.top();
+    });
+    double covered = info.box.top();
+    for (const RectF &rect : std::as_const(byTop)) {
+        if (rect.top() > covered + 0.5) {
+            simple = false; // a gap: separate pieces
+            break;
+        }
+        covered = std::max<double>(covered, rect.bottom());
+    }
     for (const RectF &rect : rects) {
+        if (!simple) {
+            break;
+        }
         const float a = inset(float(rect.top()));
         const float b = inset(float(rect.bottom()));
         const float lo = std::min(a, b) - tolerance;

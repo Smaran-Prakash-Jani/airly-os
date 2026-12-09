@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Vanguard OS"
+            }
+        ],
+        "Category": "Graphics",
+        "Description": "Your photos on the desktop, a new one every so often, like a Mac's Photos widget",
+        "Icon": "folder-pictures",
+        "Id": "org.vanguard.widget.photos",
+        "License": "GPL-3.0-or-later",
+        "Name": "Photos",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

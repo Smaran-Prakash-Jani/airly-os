@@ -165,6 +165,7 @@ GlassEffect::GlassEffect()
     m_rimPass.rimLocation = m_rimPass.shader->uniformLocation("rimStrength");
     m_rimPass.scaleLocation = m_rimPass.shader->uniformLocation("scale");
     m_rimPass.outlineLocation = m_rimPass.shader->uniformLocation("outline");
+    m_rimPass.glowLocation = m_rimPass.shader->uniformLocation("glow");
 
     // Liquid Clear draws a redirected window through this shader (KWin's own vertex shader).
     m_clearPass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture, QString(),
@@ -274,10 +275,13 @@ void GlassEffect::reconfigure(ReconfigureFlags flags)
     m_followPowerSaver = GlassConfig::followPowerSaver();
     m_timing = GlassConfig::gpuTiming();
 
-    const int strength = std::clamp(GlassConfig::strength(), 1, int(m_strengthValues.size())) - 1;
-    m_iterationCount = m_strengthValues[strength].iteration;
-    m_offset = m_strengthValues[strength].offset;
-    m_expandSize = m_offsets[m_iterationCount - 1].expandSize;
+    const auto blurLevel = [this](int setting) {
+        const int strength = std::clamp(setting, 1, int(m_strengthValues.size())) - 1;
+        const size_t iterations = m_strengthValues[strength].iteration;
+        return BlurLevel{iterations, m_strengthValues[strength].offset, m_offsets[iterations - 1].expandSize};
+    };
+    m_frosted = blurLevel(GlassConfig::strength());
+    m_liquid = blurLevel(GlassConfig::liquidStrength());
 
     m_colorMatrix = colorTransformMatrix(GlassConfig::saturation() / 100.0, GlassConfig::contrast() / 100.0);
     m_rimStrength = GlassConfig::rimStrength() / 100.0f;
@@ -301,7 +305,7 @@ void GlassEffect::reconfigure(ReconfigureFlags flags)
     }
 
     for (auto &[window, data] : m_windows) {
-        data.item->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
+        data.item->setPixelsToExpandRepaintsBelowOpaqueRegions(blurOf(data).expandSize);
     }
 
     effects->addRepaintFull();
@@ -378,6 +382,19 @@ bool GlassEffect::isNavigationLayer(const EffectWindow *w)
     return windowClass.contains(QLatin1String("plasmashell")) || windowClass.contains(QLatin1String("krunner"));
 }
 
+bool GlassEffect::isLiquid(const EffectWindow *w)
+{
+    if (w->isMenu() || w->isPopupMenu() || w->isDropdownMenu() || w->isComboBox() || w->isTooltip()
+        || w->isNotification() || w->isCriticalNotification() || w->isAppletPopup() || w->isPopupWindow()) {
+        return false;
+    }
+    if (w->isDock() || w->isOnScreenDisplay()) {
+        return true;
+    }
+    // Control Centre is a layer-shell window of plasmashell's, which KWin calls a normal window.
+    return w->windowClass().contains(QLatin1String("plasmashell")) && w->isNormalWindow();
+}
+
 void GlassEffect::updateGlassRegion(EffectWindow *w)
 {
     std::optional<RegionF> content;
@@ -435,10 +452,11 @@ void GlassEffect::updateGlassRegion(EffectWindow *w)
         data.content = content;
         data.frame = frame;
         data.material = isNavigationLayer(w);
+        data.liquid = isLiquid(w);
         if (!data.item) {
             data.item = std::make_unique<BackgroundEffectItem>(w->windowItem());
         }
-        data.item->setPixelsToExpandRepaintsBelowOpaqueRegions(m_expandSize);
+        data.item->setPixelsToExpandRepaintsBelowOpaqueRegions(blurOf(data).expandSize);
         data.item->setEffectBoundingRect(glassRegion(w).boundingRect());
     } else if (auto it = m_windows.find(w); it != m_windows.end()) {
         effects->makeOpenGLContextCurrent();
@@ -820,6 +838,8 @@ struct RimJob
     QVector4D radius;
     float scale = 1;
     float opacity = 1;
+    float rim = 1; ///< brightness of the lit line
+    float glow = 1; ///< strength of the light caught inside the edge
 };
 std::vector<RimJob> s_rimJobs;
 }
@@ -939,12 +959,13 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
     if (renderTarget.texture()) {
         textureFormat = renderTarget.texture()->internalFormat();
     }
-    if (render.framebuffers.size() != (m_iterationCount + 1) || render.textures[0]->size() != backgroundRect.size() || render.textures[0]->internalFormat() != textureFormat) {
+    const BlurLevel &blur = blurOf(glass);
+    if (render.framebuffers.size() != (blur.iterations + 1) || render.textures[0]->size() != backgroundRect.size() || render.textures[0]->internalFormat() != textureFormat) {
         render.framebuffers.clear();
         render.textures.clear();
 
         glClearColor(0, 0, 0, 0);
-        for (size_t i = 0; i <= m_iterationCount; ++i) {
+        for (size_t i = 0; i <= blur.iterations; ++i) {
             auto texture = GLTexture::allocate(textureFormat, backgroundRect.size() / (1 << i));
             if (!texture) {
                 qCWarning(VANGUARD_GLASS) << "Failed to allocate an offscreen texture";
@@ -1121,7 +1142,7 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         QMatrix4x4 projection;
         projection.ortho(QRectF(0.0, 0.0, backgroundRect.width(), backgroundRect.height()));
         m_downsamplePass.shader->setUniform(m_downsamplePass.mvpMatrixLocation, projection);
-        m_downsamplePass.shader->setUniform(m_downsamplePass.offsetLocation, float(m_offset));
+        m_downsamplePass.shader->setUniform(m_downsamplePass.offsetLocation, blur.offset);
 
         for (size_t i = 1; i < render.framebuffers.size(); ++i) {
             const auto &read = render.framebuffers[i - 1];
@@ -1143,7 +1164,7 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         QMatrix4x4 projection;
         projection.ortho(QRectF(0.0, 0.0, backgroundRect.width(), backgroundRect.height()));
         m_upsamplePass.shader->setUniform(m_upsamplePass.mvpMatrixLocation, projection);
-        m_upsamplePass.shader->setUniform(m_upsamplePass.offsetLocation, float(m_offset));
+        m_upsamplePass.shader->setUniform(m_upsamplePass.offsetLocation, blur.offset);
 
         for (size_t i = render.framebuffers.size() - 1; i > 1; --i) {
             GLFramebuffer::popFramebuffer();
@@ -1172,7 +1193,7 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         m_glassPass.shader->setUniform(m_glassPass.mvpMatrixLocation, projection);
         m_glassPass.shader->setUniform(m_glassPass.colorMatrixLocation, m_colorMatrix);
         m_glassPass.shader->setUniform(m_glassPass.halfpixelLocation, halfpixel);
-        m_glassPass.shader->setUniform(m_glassPass.offsetLocation, float(m_offset));
+        m_glassPass.shader->setUniform(m_glassPass.offsetLocation, blur.offset);
         m_glassPass.shader->setUniform(m_glassPass.opacityLocation, opacity * opacity);
         m_glassPass.shader->setUniform(m_glassPass.grainLocation, m_grain);
         m_glassPass.shader->setUniform(m_glassPass.texSizeLocation, QVector2D(scaledBackgroundRect.width(), scaledBackgroundRect.height()));
@@ -1191,14 +1212,15 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
             // Small glass (the dock, buttons, pills) bends light along a deep edge, like a thick lens.
             // Large glass (menus, notifications, panels) only along a thin lip, so what is written on
             // it, and what shows through, stays sharp.
+            // Liquid glass is a thicker lens: a deeper edge that pulls the image further in.
             const float shortSide = 2.0f * std::min(groupShape.box.z(), groupShape.box.w());
-            const float maxEdge = (shortSide < 120.0f * scale ? 18.0f : 10.0f) * scale;
-            const float edgeWidth = groupShape.edgeEffects && full ? std::clamp(shortSide * 0.26f, 6.0f * scale, maxEdge) : 0.0f;
+            const float maxEdge = (shortSide < 120.0f * scale ? (glass.liquid ? 22.0f : 18.0f) : (glass.liquid ? 14.0f : 10.0f)) * scale;
+            const float edgeWidth = groupShape.edgeEffects && full ? std::clamp(shortSide * (glass.liquid ? 0.3f : 0.26f), 6.0f * scale, maxEdge) : 0.0f;
             m_glassPass.shader->setUniform(m_glassPass.boxLocation, groupShape.box);
             m_glassPass.shader->setUniform(m_glassPass.radiusLocation, groupShape.radius);
             m_glassPass.shader->setUniform(m_glassPass.edgeWidthLocation, edgeWidth);
-            m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? 0.55f : 0.0f);
-            m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? 0.10f : 0.0f);
+            m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? (glass.liquid ? 0.75f : 0.55f) : 0.0f);
+            m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? (glass.liquid ? 0.14f : 0.10f) : 0.0f);
             vbo->draw(GL_TRIANGLES, first, count);
             first += count;
         }
@@ -1222,6 +1244,9 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
             job.radius = groupShapes[g].radius;
             job.scale = scale;
             job.opacity = opacity;
+            // Liquid glass catches the light brightly along its edge; frosted glass only shows a fine line.
+            job.rim = m_rimStrength * (glass.liquid ? 1.25f : 0.85f);
+            job.glow = glass.liquid ? 1.0f : 0.35f;
             s_rimJobs.push_back(std::move(job));
         }
     }
@@ -1255,7 +1280,8 @@ void GlassEffect::drawRim(const RenderViewport &viewport, EffectWindow *w, const
         m_rimPass.shader->setUniform(m_rimPass.boxLocation, job.box);
         m_rimPass.shader->setUniform(m_rimPass.radiusLocation, job.radius);
         m_rimPass.shader->setUniform(m_rimPass.opacityLocation, job.opacity);
-        m_rimPass.shader->setUniform(m_rimPass.rimLocation, m_rimStrength);
+        m_rimPass.shader->setUniform(m_rimPass.rimLocation, job.rim);
+        m_rimPass.shader->setUniform(m_rimPass.glowLocation, job.glow);
         m_rimPass.shader->setUniform(m_rimPass.scaleLocation, job.scale);
         m_rimPass.shader->setUniform(m_rimPass.outlineLocation, m_dark ? 0.42f : 0.15f);
 

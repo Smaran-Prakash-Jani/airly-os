@@ -51,6 +51,7 @@ struct GlassWindowData
     std::optional<RegionF> content; ///< glass region behind the window contents
     std::optional<RegionF> frame; ///< glass region behind the decoration
     bool material = false; ///< part of the navigation layer: gets the full material (rim, refraction)
+    bool liquid = false; ///< Liquid glass (see isLiquid): clearer, a deeper lens edge, a brighter rim
     std::unordered_map<RenderView *, GlassRenderData> render;
     std::unique_ptr<BackgroundEffectItem> item;
 };
@@ -111,6 +112,12 @@ private:
     bool shouldDraw(const EffectWindow *w, int mask, const WindowPaintData &data) const;
     static bool isMenuBar(const EffectWindow *w);
     static bool isNavigationLayer(const EffectWindow *w);
+    /// Two materials, like a Mac's. Liquid: glass you look through at what is behind (the dock,
+    /// Control Centre, the volume and brightness pop-ups), only lightly blurred, bending light
+    /// along a deep edge, with a bright lit rim. Frosted: glass that carries text to read (menus,
+    /// popups, tooltips, notifications, the launcher, app windows), blurred more, so the words
+    /// stay easy to read whatever is behind.
+    static bool isLiquid(const EffectWindow *w);
     void updateGlassRegion(EffectWindow *w);
     void drawGlass(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data);
     void drawRim(const RenderViewport &viewport, EffectWindow *w, const WindowPaintData &data);
@@ -177,6 +184,7 @@ private:
         int rimLocation;
         int scaleLocation;
         int outlineLocation;
+        int glowLocation;
     } m_rimPass;
 
     static constexpr int MaxClearKeys = 8;
@@ -230,9 +238,20 @@ private:
     float m_rimStrength = 1.0;
     float m_grain = 0.012;
 
-    size_t m_iterationCount = 3;
-    float m_offset = 4.0;
-    int m_expandSize = 50;
+    /// How much a material blurs: down-sampling iterations, the sampling offset, and how far
+    /// repaints below it must reach.
+    struct BlurLevel
+    {
+        size_t iterations = 3;
+        float offset = 4.0;
+        int expandSize = 50;
+    };
+    BlurLevel m_frosted;
+    BlurLevel m_liquid{2, 3.0f, 20};
+    const BlurLevel &blurOf(const GlassWindowData &data) const
+    {
+        return data.liquid ? m_liquid : m_frosted;
+    }
 
     struct OffsetStruct
     {

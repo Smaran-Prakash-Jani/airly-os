@@ -10,6 +10,7 @@ uniform float opacity;
 uniform float rimStrength;
 uniform float scale;
 uniform float outline;      // strength of the dark outer pixel (more in dark mode)
+uniform float glow;         // strength of the light caught inside the edge (Liquid glass: 1)
 
 in vec2 uv;
 in vec2 vertex;
@@ -62,9 +63,9 @@ void main(void)
     float litCover = band(depth, aa, line, 2.0 * line);
     float past = clamp(0.5 + (depth - 2.0 * line) / aa, 0.0, 1.0);
     float g = 1.0 - smoothstep(2.0 * line, 2.0 * line + glowDepth, depth);
-    float glow = g * g * past * (0.05 + 0.10 * max(facing, 0.0) + 0.05 * max(-facing, 0.0));
+    float inner = g * g * past * (0.05 + 0.10 * max(facing, 0.0) + 0.05 * max(-facing, 0.0)) * glow;
 
-    float white = (litCover * lit + glow) * rimStrength * opacity;
+    float white = (litCover * lit + inner) * rimStrength * opacity;
     float dark = outerCover * outline * opacity;
     fragColor = vec4(vec3(white), white + dark); // premultiplied: white light over a dark edge
 }

@@ -17,6 +17,13 @@
             <min>1</min>
             <max>15</max>
         </entry>
+        <!-- Blur of Liquid glass (the dock, Control Centre, volume and brightness): lighter than
+             Strength, which is the blur of Frosted glass (menus, popups, notifications). -->
+        <entry name="LiquidStrength" type="Int">
+            <default>4</default>
+            <min>1</min>
+            <max>15</max>
+        </entry>
         <!-- Percent. -->
         <entry name="Saturation" type="Int">
             <default>160</default>

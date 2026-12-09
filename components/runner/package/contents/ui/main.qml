@@ -64,6 +64,17 @@ PlasmoidItem {
     compactRepresentation: PlasmaComponents.ToolButton {
         id: button
 
+        // A capsule behind the cat while its menu is open (and a fainter one on hover), like the
+        // other symbols in the menu bar; it gives a little when pressed.
+        topInset: 3
+        bottomInset: 3
+        background: Rectangle {
+            radius: height / 2
+            color: Qt.alpha(Kirigami.Theme.textColor, button.checked || button.down ? 0.2 : button.hovered ? 0.1 : 0)
+            scale: button.down ? 0.92 : 1
+            Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+            Behavior on scale { SpringAnimation { spring: 5; damping: 0.28; epsilon: 0.002 } }
+        }
         display: PlasmaComponents.AbstractButton.IconOnly
         text: i18nc("@action:button", "Runner")
         checkable: true

@@ -17,7 +17,7 @@ import sys
 FRAMES = {
     "dialogs/background": (14, 0.55, 0.98, 8, "menu"),
     "widgets/tooltip": (10, 0.66, 0.98, 6, "tip"),
-    "widgets/panel-background": (0, 0.24, 0.97, 2, None),
+    "widgets/panel-background": (0, 0, 0.97, 2, None),  # see-through: the menu bar is words over the wallpaper
 }
 EDGE_OPACITY = 0.13  # the hairline around frames, in the text colour
 CENTRE = 8  # size of the stretchable middle pieces
@@ -74,7 +74,7 @@ def ring_path(x, y, r, corner, width):
             f"L {f(cx)} {f(cy + sy * ri)} A {f(ri)} {f(ri)} 0 0 {1 - sweep} {f(cx + sx * ri)} {f(cy)} Z")
 
 
-def nine(svg, prefix, r, opacity, edge, edges=("top", "bottom", "left", "right")):
+def nine(svg, prefix, r, opacity, edge, edges=("top", "bottom", "left", "right"), edge_opacity=EDGE_OPACITY):
     """Adds the nine pieces of one frame. r == 0 gives square corners (a 1px corner box)."""
     c = max(r, 1)
     y0 = svg.y
@@ -84,7 +84,7 @@ def nine(svg, prefix, r, opacity, edge, edges=("top", "bottom", "left", "right")
     size = {"topleft": (c, c), "top": (CENTRE, c), "topright": (c, c), "left": (c, CENTRE), "center": (CENTRE, CENTRE),
             "right": (c, CENTRE), "bottomleft": (c, c), "bottom": (CENTRE, c), "bottomright": (c, c)}
     tint = f'class="ColorScheme-Background" fill="currentColor" fill-opacity="{f(opacity)}"'
-    line = f'class="ColorScheme-Text" fill="currentColor" fill-opacity="{f(EDGE_OPACITY)}"'
+    line = f'class="ColorScheme-Text" fill="currentColor" fill-opacity="{f(edge_opacity)}"'
     for name, (px, py) in pos.items():
         x, y = px, py + y0
         w, h = size[name]
@@ -232,10 +232,10 @@ def shadow(svg, r, kind):
     svg.y = y + 4
 
 
-def build(radius, opacity, margin, shadow_kind, square_edges=None):
+def build(radius, opacity, margin, shadow_kind, square_edges=None, edge_opacity=EDGE_OPACITY):
     svg = Svg()
     edges = square_edges or ("top", "bottom", "left", "right")
-    nine(svg, "", radius, opacity, True, edges)
+    nine(svg, "", radius, opacity, True, edges, edge_opacity)
     hints(svg, "", (margin, margin, margin, margin))
     mask(svg, "mask-", radius)
     if shadow_kind:
@@ -243,6 +243,44 @@ def build(radius, opacity, margin, shadow_kind, square_edges=None):
     svg.add('<rect id="hint-stretch-borders" x="0" y="0" width="1" height="1" fill="none"/>')
     width = 2 * max(radius, 1) + CENTRE + 2 * (SHADOWS.get(shadow_kind, (0, 0, 0))[0] + radius) + 8
     return svg.text(max(width, 80), svg.y + 4)
+
+
+def pill(svg, prefix, r, inset, opacity):
+    """A highlight capsule for menu titles: rounded ends of radius r, inset from the top and the
+    bottom of the frame, filled with the text colour (the menu bar's black or white)."""
+    y0 = svg.y
+    row = inset + r  # height of the top and bottom rows
+    pos = {"topleft": (0, 0), "top": (r, 0), "topright": (r + CENTRE, 0),
+           "left": (0, row), "center": (r, row), "right": (r + CENTRE, row),
+           "bottomleft": (0, row + CENTRE), "bottom": (r, row + CENTRE), "bottomright": (r + CENTRE, row + CENTRE)}
+    size = {"topleft": (r, row), "top": (CENTRE, row), "topright": (r, row), "left": (r, CENTRE), "center": (CENTRE, CENTRE),
+            "right": (r, CENTRE), "bottomleft": (r, row), "bottom": (CENTRE, row), "bottomright": (r, row)}
+    fill = f'class="ColorScheme-Text" fill="currentColor" fill-opacity="{f(opacity)}"'
+    for name, (px, py) in pos.items():
+        x, y = px, py + y0
+        w, h = size[name]
+        body = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="none" opacity="0"/>']
+        if opacity > 0:
+            # The capsule sits `inset` below the top of the top row and above the bottom of the bottom row.
+            top = y + inset if name.startswith("top") else y
+            height = r if name.startswith(("top", "bottom")) else h
+            if name in ("topleft", "topright", "bottomleft", "bottomright"):
+                body.append(f'<path {fill} d="{corner_path(x, top, r, name)}"/>')
+            else:
+                body.append(f'<rect {fill} x="{x}" y="{top}" width="{w}" height="{height}"/>')
+        svg.add(f'<g id="{prefix}{name}">' + "".join(body) + "</g>")
+    svg.y += 2 * row + CENTRE + 4
+
+
+def menubar_item():
+    """widgets/menubaritem: behind an app's menu titles in the menu bar. Nothing at rest, a faint
+    capsule on hover and a stronger one while the menu is open, like the Vanguard menu titles
+    and the symbols on the right; Plasma's default is a square box in the accent colour."""
+    svg = Svg()
+    for prefix, opacity in (("normal", 0), ("hover", 0.10), ("pressed", 0.20)):
+        pill(svg, prefix + "-", 12, 3, opacity)
+        hints(svg, prefix + "-", (8, 8, 8, 8))  # the same room around each title as Breeze gives
+    return svg.text(80, svg.y + 4)
 
 
 def main():
@@ -254,7 +292,10 @@ def main():
             path = os.path.join(root, sub, name + ".svg")
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w") as out:
-                out.write(build(radius, opacity, margin, shadow_kind, edges))
+                # Over glass the lit rim Vanguard Glass draws is the edge, so no hairline there.
+                out.write(build(radius, opacity, margin, shadow_kind, edges, 0 if sub else EDGE_OPACITY))
+    with open(os.path.join(root, "widgets/menubaritem.svg"), "w") as out:
+        out.write(menubar_item())
     print("plasma style written to", root)
 
 

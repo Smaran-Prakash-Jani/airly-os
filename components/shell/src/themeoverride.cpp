@@ -87,4 +87,7 @@ void ThemeOverride::apply(QQuickItem *item, bool set)
     faded.setAlphaF(0.55);
     theme->setCustomTextColor(on ? m_textColor : QColor());
     theme->setCustomDisabledTextColor(on ? faded : QColor());
+    // App menu titles switch to the "highlighted" text colour while hovered or open. Their
+    // highlight is a faint capsule, not an accent-coloured box, so the words keep their colour.
+    theme->setCustomHighlightedTextColor(on ? m_textColor : QColor());
 }

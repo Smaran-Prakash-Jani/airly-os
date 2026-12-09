@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="166" viewBox="0 0 80 166">
+<style id="current-color-scheme" type="text/css">
+.ColorScheme-Background { color:#eff0f1; }
+.ColorScheme-Text { color:#232629; }
+</style>
+<defs>
+
+</defs>
+<g id="normal-topleft"><rect x="0" y="0" width="12" height="15" fill="none" stroke="none" opacity="0"/></g>
+<g id="normal-top"><rect x="12" y="0" width="8" height="15" fill="none" stroke="none" opacity="0"/></g>
+<g id="normal-topright"><rect x="20" y="0" width="12" height="15" fill="none" stroke="none" opacity="0"/></g>
+<g id="normal-left"><rect x="0" y="15" width="12" height="8" fill="none" stroke="none" opacity="0"/></g>
+<g id="normal-center"><rect x="12" y="15" width="8" height="8" fill="none" stroke="none" opacity="0"/></g>
+<g id="normal-right"><rect x="20" y="15" width="12" height="8" fill="none" stroke="none" opacity="0"/></g>
+<g id="normal-bottomleft"><rect x="0" y="23" width="12" height="15" fill="none" stroke="none" opacity="0"/></g>
+<g id="normal-bottom"><rect x="12" y="23" width="8" height="15" fill="none" stroke="none" opacity="0"/></g>
+<g id="normal-bottomright"><rect x="20" y="23" width="12" height="15" fill="none" stroke="none" opacity="0"/></g>
+<rect id="normal-hint-top-margin" x="18" y="42" width="1" height="8" fill="none"/>
+<rect id="normal-hint-bottom-margin" x="20" y="42" width="1" height="8" fill="none"/>
+<rect id="normal-hint-left-margin" x="22" y="42" width="8" height="1" fill="none"/>
+<rect id="normal-hint-right-margin" x="24" y="42" width="8" height="1" fill="none"/>
+<g id="hover-topleft"><rect x="0" y="54" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.1" d="M 12 69 L 0 69 A 12 12 0 0 1 12 57 Z"/></g>
+<g id="hover-top"><rect x="12" y="54" width="8" height="15" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.1" x="12" y="57" width="8" height="12"/></g>
+<g id="hover-topright"><rect x="20" y="54" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.1" d="M 20 69 L 32 69 A 12 12 0 0 0 20 57 Z"/></g>
+<g id="hover-left"><rect x="0" y="69" width="12" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.1" x="0" y="69" width="12" height="8"/></g>
+<g id="hover-center"><rect x="12" y="69" width="8" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.1" x="12" y="69" width="8" height="8"/></g>
+<g id="hover-right"><rect x="20" y="69" width="12" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.1" x="20" y="69" width="12" height="8"/></g>
+<g id="hover-bottomleft"><rect x="0" y="77" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.1" d="M 12 77 L 0 77 A 12 12 0 0 0 12 89 Z"/></g>
+<g id="hover-bottom"><rect x="12" y="77" width="8" height="15" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.1" x="12" y="77" width="8" height="12"/></g>
+<g id="hover-bottomright"><rect x="20" y="77" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.1" d="M 20 77 L 32 77 A 12 12 0 0 1 20 89 Z"/></g>
+<rect id="hover-hint-top-margin" x="44" y="96" width="1" height="8" fill="none"/>
+<rect id="hover-hint-bottom-margin" x="46" y="96" width="1" height="8" fill="none"/>
+<rect id="hover-hint-left-margin" x="48" y="96" width="8" height="1" fill="none"/>
+<rect id="hover-hint-right-margin" x="50" y="96" width="8" height="1" fill="none"/>
+<g id="pressed-topleft"><rect x="0" y="108" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 12 123 L 0 123 A 12 12 0 0 1 12 111 Z"/></g>
+<g id="pressed-top"><rect x="12" y="108" width="8" height="15" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="111" width="8" height="12"/></g>
+<g id="pressed-topright"><rect x="20" y="108" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 20 123 L 32 123 A 12 12 0 0 0 20 111 Z"/></g>
+<g id="pressed-left"><rect x="0" y="123" width="12" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="0" y="123" width="12" height="8"/></g>
+<g id="pressed-center"><rect x="12" y="123" width="8" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="123" width="8" height="8"/></g>
+<g id="pressed-right"><rect x="20" y="123" width="12" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="20" y="123" width="12" height="8"/></g>
+<g id="pressed-bottomleft"><rect x="0" y="131" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 12 131 L 0 131 A 12 12 0 0 0 12 143 Z"/></g>
+<g id="pressed-bottom"><rect x="12" y="131" width="8" height="15" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="131" width="8" height="12"/></g>
+<g id="pressed-bottomright"><rect x="20" y="131" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 20 131 L 32 131 A 12 12 0 0 1 20 143 Z"/></g>
+<rect id="pressed-hint-top-margin" x="70" y="150" width="1" height="8" fill="none"/>
+<rect id="pressed-hint-bottom-margin" x="72" y="150" width="1" height="8" fill="none"/>
+<rect id="pressed-hint-left-margin" x="74" y="150" width="8" height="1" fill="none"/>
+<rect id="pressed-hint-right-margin" x="76" y="150" width="8" height="1" fill="none"/>
+</svg>

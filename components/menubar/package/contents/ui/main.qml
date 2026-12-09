@@ -89,8 +89,22 @@ PlasmoidItem {
         onTriggered: if (root.frontMenu !== "") root.probeMenu()
     }
 
+    // The title whose menu is open keeps its capsule until the menu closes, like on a Mac.
+    property Item openFor: null
     function openMenu(menu, button) {
         menu.visualParent = button
+        if (menu.status !== undefined) {
+            root.openFor = button
+            const closed = () => {
+                if (menu.status === (PlasmaExtras.Menu.Closed ?? 3)) {
+                    menu.statusChanged.disconnect(closed)
+                    if (root.openFor === button) {
+                        root.openFor = null
+                    }
+                }
+            }
+            menu.statusChanged.connect(closed)
+        }
         menu.open(0, button.height)
     }
 
@@ -176,6 +190,17 @@ PlasmoidItem {
         }
     }
 
+    // The highlight behind a menu title or the logo: a capsule while its menu is open (and a
+    // fainter one on hover), like the symbols on the right of the menu bar, not Plasma's square.
+    component Capsule: Rectangle {
+        required property var button
+        radius: height / 2
+        color: Qt.alpha(Kirigami.Theme.textColor, button.checked || button.down || button.open ? 0.2 : button.hovered ? 0.1 : 0)
+        scale: button.down ? 0.94 : 1
+        Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
+        Behavior on scale { SpringAnimation { spring: 5; damping: 0.28; epsilon: 0.002 } }
+    }
+
     compactRepresentation: RowLayout {
         spacing: 0
 
@@ -183,6 +208,10 @@ PlasmoidItem {
         PlasmaComponents.ToolButton {
             id: logo
             Layout.fillHeight: true
+            readonly property bool open: false
+            topInset: 3
+            bottomInset: 3
+            background: Capsule { button: logo }
             icon.name: "vanguard-os-symbolic"
             display: PlasmaComponents.AbstractButton.IconOnly
             checkable: true
@@ -195,6 +224,10 @@ PlasmoidItem {
         PlasmaComponents.ToolButton {
             id: appName
             Layout.fillHeight: true
+            readonly property bool open: root.openFor === appName
+            topInset: 3
+            bottomInset: 3
+            background: Capsule { button: appName }
             visible: text !== ""
             text: root.frontApp || i18nc("@label shown when no app is in front", "Desktop")
             font.weight: Font.Bold
@@ -209,6 +242,10 @@ PlasmoidItem {
                 id: menuButton
                 required property string modelData
                 Layout.fillHeight: true
+                readonly property bool open: root.openFor === menuButton
+                topInset: 3
+                bottomInset: 3
+                background: Capsule { button: menuButton }
                 // The same room around each title as the app's own menus have.
                 leftPadding: Kirigami.Units.smallSpacing + 3
                 rightPadding: Kirigami.Units.smallSpacing + 3

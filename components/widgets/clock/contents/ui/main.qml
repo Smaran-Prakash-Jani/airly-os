@@ -5,6 +5,7 @@
 // numbers, an orange second hand and the first letters of the time zone's city.
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
@@ -13,6 +14,12 @@ import org.kde.plasma.plasmoid
 
 PlasmoidItem {
     id: root
+
+    // Fades back while an app is in use and doesn't show on a full-screen Space (Recede.qml).
+    Recede { id: recede }
+    opacity: recede.shown
+    layer.enabled: recede.muted > 0
+    layer.effect: MultiEffect { saturation: -recede.muted }
 
     property date now: new Date()
     readonly property bool night: now.getHours() < 6 || now.getHours() >= 18

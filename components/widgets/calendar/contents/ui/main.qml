@@ -5,6 +5,7 @@
 // month on the right with today circled. Weeks start on the day the language and region use.
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
@@ -12,6 +13,12 @@ import org.kde.plasma.plasmoid
 
 PlasmoidItem {
     id: root
+
+    // Fades back while an app is in use and doesn't show on a full-screen Space (Recede.qml).
+    Recede { id: recede }
+    opacity: recede.shown
+    layer.enabled: recede.muted > 0
+    layer.effect: MultiEffect { saturation: -recede.muted }
 
     property date now: new Date()
     readonly property int firstDay: Qt.locale().firstDayOfWeek // 0 Sunday … 6 Saturday

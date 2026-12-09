@@ -9,6 +9,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
@@ -17,6 +18,12 @@ import org.kde.plasma.plasmoid
 
 PlasmoidItem {
     id: root
+
+    // Fades back while an app is in use and doesn't show on a full-screen Space (Recede.qml).
+    Recede { id: recede }
+    opacity: recede.shown
+    layer.enabled: recede.muted > 0
+    layer.effect: MultiEffect { saturation: -recede.muted }
 
     readonly property bool placed: Plasmoid.configuration.city !== ""
     readonly property bool fahrenheit: Plasmoid.configuration.unit === "fahrenheit"

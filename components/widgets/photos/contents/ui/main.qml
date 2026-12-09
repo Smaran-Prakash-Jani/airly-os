@@ -20,6 +20,12 @@ import org.kde.plasma.plasmoid
 PlasmoidItem {
     id: root
 
+    // Fades back while an app is in use and doesn't show on a full-screen Space (Recede.qml).
+    Recede { id: recede }
+    opacity: recede.shown
+    layer.enabled: recede.muted > 0
+    layer.effect: MultiEffect { saturation: -recede.muted }
+
     readonly property url folder: Plasmoid.configuration.folder !== "" ? Plasmoid.configuration.folder
                                                                        : StandardPaths.writableLocation(StandardPaths.PicturesLocation)
     property int current: -1

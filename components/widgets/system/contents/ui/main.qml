@@ -5,6 +5,7 @@
 // memory apps are using, each as a ring that fills, with the figure in the middle.
 
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
@@ -14,6 +15,12 @@ import org.kde.plasma.plasmoid
 
 PlasmoidItem {
     id: root
+
+    // Fades back while an app is in use and doesn't show on a full-screen Space (Recede.qml).
+    Recede { id: recede }
+    opacity: recede.shown
+    layer.enabled: recede.muted > 0
+    layer.effect: MultiEffect { saturation: -recede.muted }
 
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation

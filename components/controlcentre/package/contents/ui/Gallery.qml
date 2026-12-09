@@ -47,6 +47,13 @@ GlassTile {
 
     // Clicks inside the gallery don't close Control Centre.
     MouseArea { anchors.fill: parent }
+    // A little more frost than the controls have: the gallery is words to read, and windows
+    // behind it shouldn't show through as shapes.
+    Rectangle {
+        anchors.fill: parent
+        radius: gallery.radius
+        color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.42)
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -272,7 +279,7 @@ GlassTile {
                     color: Qt.alpha(Kirigami.Theme.textColor, 0.1)
                 }
                 Kirigami.Icon {
-                    width: Math.round(preview.disc * (card.size === "slider" ? 0.3 : 0.4))
+                    width: Math.round(preview.disc * (card.size === "slider" ? 0.34 : 0.48))
                     height: width
                     x: card.size === "pill" ? pillDisc.x + (pillDisc.width - width) / 2
                      : card.size === "slider" ? Math.round(parent.height * 0.35)

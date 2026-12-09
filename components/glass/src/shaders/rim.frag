@@ -54,7 +54,8 @@ void main(void)
     // block of glass: the two opposite corners shine.
     vec2 light = normalize(vec2(-0.55, -1.0)); // y points down
     float facing = dot(edgeNormal(vertex), light);
-    float lit = 0.10 + 0.62 * pow(max(facing, 0.0), 1.3) + 0.34 * pow(max(-facing, 0.0), 1.6);
+    // Liquid glass (glow 1) also catches light evenly all round its edge, as a clear pane does.
+    float lit = 0.10 + 0.12 * glow + 0.62 * pow(max(facing, 0.0), 1.3) + 0.34 * pow(max(-facing, 0.0), 1.6);
 
     // Like a Mac's menus and panels: one dark pixel on the very edge sets the glass apart from
     // whatever is behind it, and the lit pixel just inside catches the light.
@@ -63,7 +64,7 @@ void main(void)
     float litCover = band(depth, aa, line, 2.0 * line);
     float past = clamp(0.5 + (depth - 2.0 * line) / aa, 0.0, 1.0);
     float g = 1.0 - smoothstep(2.0 * line, 2.0 * line + glowDepth, depth);
-    float inner = g * g * past * (0.05 + 0.10 * max(facing, 0.0) + 0.05 * max(-facing, 0.0)) * glow;
+    float inner = g * g * past * (0.09 + 0.07 * max(facing, 0.0) + 0.04 * max(-facing, 0.0)) * glow;
 
     float white = (litCover * lit + inner) * rimStrength * opacity;
     float dark = outerCover * outline * opacity;

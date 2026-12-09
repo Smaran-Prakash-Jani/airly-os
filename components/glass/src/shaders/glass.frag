@@ -4,6 +4,8 @@
 #include "sdf.glsl"
 
 uniform sampler2D texUnit;   // the blurred background at half resolution
+uniform sampler2D sharpUnit; // the background as it is, at full resolution
+uniform float clarity;       // how much of the sharp background shows: clear (Liquid) glass
 uniform mat4 colorMatrix;    // saturation and contrast
 uniform float offset;
 uniform vec2 halfpixel;
@@ -32,6 +34,20 @@ vec4 upsample(vec2 at)
     sum += texture(texUnit, at + vec2(0.0, -halfpixel.y * 2.0) * offset);
     sum += texture(texUnit, at + vec2(-halfpixel.x, -halfpixel.y) * offset) * 2.0;
     return sum / 12.0;
+}
+
+// What shows through the glass at `at`: the blurred background, or for clear glass mostly the
+// background as it is, so the glass reads by its edge, as in a pane of real glass.
+vec4 behind(vec2 at)
+{
+    vec4 soft = upsample(at);
+    return clarity > 0.0 ? mix(soft, texture(sharpUnit, at), clarity) : soft;
+}
+
+vec4 tap(vec2 at)
+{
+    vec4 soft = texture(texUnit, at);
+    return clarity > 0.0 ? mix(soft, texture(sharpUnit, at), clarity) : soft;
 }
 
 float cornerAt(vec2 d)
@@ -68,13 +84,13 @@ void main(void)
         vec2 shift = edgeNormal(vertex) * (t * t * edgeWidth * refraction) / textureSize;
         shift.y = -shift.y; // texture rows run bottom-up
         vec2 at = uv - shift;
-        color = upsample(at);
+        color = behind(at);
         if (dispersion > 0.0) {
-            color.r = texture(texUnit, at - shift * dispersion).r;
-            color.b = texture(texUnit, at + shift * dispersion).b;
+            color.r = tap(at - shift * dispersion).r;
+            color.b = tap(at + shift * dispersion).b;
         }
     } else {
-        color = upsample(uv);
+        color = behind(uv);
     }
 
     color = color * colorMatrix;

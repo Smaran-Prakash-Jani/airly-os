@@ -24,6 +24,13 @@
             <min>1</min>
             <max>15</max>
         </entry>
+        <!-- Percent of the background that shows through Liquid glass as it is, unblurred:
+             clear glass that reads by its bent, colour-split edge. -->
+        <entry name="LiquidClarity" type="Int">
+            <default>80</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
         <!-- Percent. -->
         <entry name="Saturation" type="Int">
             <default>160</default>

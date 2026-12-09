@@ -172,6 +172,8 @@ private:
         int dispersionLocation;
         int grainLocation;
         int texSizeLocation;
+        int sharpLocation;
+        int clarityLocation;
     } m_glassPass;
 
     struct
@@ -236,6 +238,7 @@ private:
     bool m_timing = false;
     QMatrix4x4 m_colorMatrix;
     float m_rimStrength = 1.0;
+    float m_liquidClarity = 0.8f; // share of the sharp background through Liquid glass
     float m_grain = 0.012;
 
     /// How much a material blurs: down-sampling iterations, the sampling offset, and how far

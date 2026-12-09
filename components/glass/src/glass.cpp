@@ -152,6 +152,8 @@ GlassEffect::GlassEffect()
     m_glassPass.dispersionLocation = m_glassPass.shader->uniformLocation("dispersion");
     m_glassPass.grainLocation = m_glassPass.shader->uniformLocation("grain");
     m_glassPass.texSizeLocation = m_glassPass.shader->uniformLocation("textureSize");
+    m_glassPass.sharpLocation = m_glassPass.shader->uniformLocation("sharpUnit");
+    m_glassPass.clarityLocation = m_glassPass.shader->uniformLocation("clarity");
 
     m_rimPass.shader = load(QStringLiteral("shape.vert"), QStringLiteral("rim.frag"));
     if (!m_rimPass.shader) {
@@ -285,6 +287,7 @@ void GlassEffect::reconfigure(ReconfigureFlags flags)
 
     m_colorMatrix = colorTransformMatrix(GlassConfig::saturation() / 100.0, GlassConfig::contrast() / 100.0);
     m_rimStrength = GlassConfig::rimStrength() / 100.0f;
+    m_liquidClarity = std::clamp(GlassConfig::liquidClarity(), 0, 100) / 100.0f;
     m_grain = GlassConfig::grain() / 1000.0f;
 
     // The genie (Magic Lamp) runs this long; the glass waits for it.
@@ -1215,6 +1218,17 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         m_glassPass.shader->setUniform(m_glassPass.grainLocation, m_grain);
         m_glassPass.shader->setUniform(m_glassPass.texSizeLocation, QVector2D(scaledBackgroundRect.width(), scaledBackgroundRect.height()));
 
+        // Liquid glass is clear: the background as it is (the first framebuffer, before the
+        // blur) shows through, on texture unit 1, mostly instead of the blurred one.
+        const bool clear = glass.liquid && full && m_liquidClarity > 0.0f;
+        if (clear) {
+            glActiveTexture(GL_TEXTURE1);
+            render.framebuffers[0]->colorAttachment()->bind();
+            glActiveTexture(GL_TEXTURE0);
+        }
+        m_glassPass.shader->setUniform(m_glassPass.sharpLocation, 1);
+        m_glassPass.shader->setUniform(m_glassPass.clarityLocation, clear ? m_liquidClarity : 0.0f);
+
         read->colorAttachment()->bind();
 
         glEnable(GL_BLEND);
@@ -1232,16 +1246,23 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
             // Liquid glass is a thicker lens: a deeper edge that pulls the image further in.
             const float shortSide = 2.0f * std::min(groupShape.box.z(), groupShape.box.w());
             const float maxEdge = (shortSide < 120.0f * scale ? (glass.liquid ? 22.0f : 18.0f) : (glass.liquid ? 14.0f : 10.0f)) * scale;
-            const float edgeWidth = groupShape.edgeEffects && full ? std::clamp(shortSide * (glass.liquid ? 0.3f : 0.26f), 6.0f * scale, maxEdge) : 0.0f;
+            const float edgeWidth = groupShape.edgeEffects && full ? std::clamp(shortSide * 0.26f, 6.0f * scale, maxEdge) : 0.0f;
             m_glassPass.shader->setUniform(m_glassPass.boxLocation, groupShape.box);
             m_glassPass.shader->setUniform(m_glassPass.radiusLocation, groupShape.radius);
             m_glassPass.shader->setUniform(m_glassPass.edgeWidthLocation, edgeWidth);
-            m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? (glass.liquid ? 0.75f : 0.55f) : 0.0f);
-            m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? (glass.liquid ? 0.14f : 0.10f) : 0.0f);
+            // Clear glass bends the image more at its edge and splits its colours more, which
+            // is all that shows where it is.
+            m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? (glass.liquid ? 1.0f : 0.55f) : 0.0f);
+            m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? (glass.liquid ? 0.3f : 0.10f) : 0.0f);
             vbo->draw(GL_TRIANGLES, first, count);
             first += count;
         }
         glDisable(GL_BLEND);
+        if (clear) {
+            glActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, 0);
+            glActiveTexture(GL_TEXTURE0);
+        }
 
         ShaderManager::instance()->popShader();
     }

@@ -73,7 +73,8 @@ PlasmoidItem {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 9
         Layout.preferredHeight: Kirigami.Units.gridUnit * 9
 
-        readonly property real radius: Math.min(width, height) * 0.14
+        // The same corner radius as the other widgets (see Card.qml).
+        readonly property real radius: Math.min(width, height, 176) * 0.14
 
         // No photos yet: a glass card that says where to put them.
         Card {

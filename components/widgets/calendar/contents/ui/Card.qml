@@ -17,7 +17,8 @@ Item {
 
     default property alias content: inside.data
     readonly property bool dark: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
-    readonly property real radius: Math.min(width, height) * 0.14
+    // One corner radius for every size, like a Mac's widgets: a small widget's (176 px) at most.
+    readonly property real radius: Math.min(width, height, 176) * 0.14
     readonly property real padding: Math.round(Math.min(width, height) * 0.09)
     readonly property bool lightBehind: tone.bright
     // Tinted (Appearance > Widgets): glass in the desktop picture's own colour, deep enough for

@@ -58,6 +58,10 @@ PlasmoidItem {
                     spacing: 0
 
                     Text {
+                        // Long names ("WEDNESDAY") shrink to the column rather than run into the month.
+                        Layout.fillWidth: true
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: Math.round(card.unit * 0.6)
                         text: Qt.locale().dayName(root.now.getDay(), Locale.LongFormat).toUpperCase()
                         color: card.red
                         font.family: "Inter"

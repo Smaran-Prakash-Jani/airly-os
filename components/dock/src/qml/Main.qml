@@ -73,6 +73,12 @@ Window {
     property var recents: []
     property var minimized: []
 
+    // The title without the app's name, as the window frames show it: "Home", not "Home — Dolphin".
+    function documentTitle(caption) {
+        const separator = caption.lastIndexOf(" \u2014 ")
+        return separator > 0 ? caption.slice(0, separator) : caption
+    }
+
     function sizeAt(restCentre) {
         const at = pointer >= 0 ? pointer : lastPointer
         if (at < 0 || peak === base || magnify === 0) {
@@ -194,7 +200,7 @@ Window {
         if (!w.winId || minimized.some(m => m.id === w.winId)) {
             return
         }
-        minimized = minimized.concat([{ id: w.winId, icon: w.model.decoration, title: w.model.display || "" }])
+        minimized = minimized.concat([{ id: w.winId, icon: w.model.decoration, title: root.documentTitle(w.model.display || "") }])
     }
     function removeMinimized(id) {
         if (minimized.some(m => m.id === id)) {
@@ -860,7 +866,7 @@ Window {
                                 active: tasks.data(child, TaskManager.AbstractTasksModel.IsActive) === true })
                 }
             } else if (task.IsWindow) {
-                list.push({ title: task.display || "", child: -1, active: task.IsActive === true })
+                list.push({ title: root.documentTitle(task.display || ""), child: -1, active: task.IsActive === true })
             }
             taskMenu.windowList = list
             taskMenu.autostart = launcherUrl !== "" && Dock.isAutostart(launcherUrl)

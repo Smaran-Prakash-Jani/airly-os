@@ -137,10 +137,10 @@ ForegroundPositive=30,138,85
 ForegroundVisited=122,72,200
 
 [General]
-font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-menuFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-toolBarFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-smallestReadableFont=Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+font=Inter,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Inter,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Inter,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Inter,8,-1,5,500,0,0,0,0,0,0,0,0,0,0,1
 XftAntialias=true
 XftHintStyle=hintslight
 XftSubPixel=none

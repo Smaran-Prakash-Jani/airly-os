@@ -23,6 +23,12 @@ Window {
     readonly property bool wanted: Dock.titleBarShown && window !== null
     readonly property int barHeight: 30
 
+    // The title without the app's name, as the window frames show it: "Home", not "Home — Dolphin".
+    function documentTitle(caption) {
+        const separator = caption.lastIndexOf(" \u2014 ")
+        return separator > 0 ? caption.slice(0, separator) : caption
+    }
+
     function act(request) {
         if (!window || !tasks) {
             return
@@ -141,7 +147,7 @@ Window {
                 width: Math.min(implicitWidth, parent.width - 2 * (lights.width + 24))
                 elide: Text.ElideRight
                 horizontalAlignment: Text.AlignHCenter
-                text: bar.window && bar.window.model ? (bar.window.model.display || "") : ""
+                text: bar.window && bar.window.model ? bar.documentTitle(bar.window.model.display || "") : ""
                 color: Kirigami.Theme.textColor
                 font.family: "Inter"
                 font.pointSize: 10

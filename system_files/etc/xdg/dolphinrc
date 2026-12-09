@@ -2,3 +2,10 @@
 # of in a small box in the corner.
 [General]
 ShowStatusBar=FullWidth
+
+# Icons laid out on a roomy grid like the Finder's: the widest columns ("Large" text width), so
+# names sit apart instead of running into the next item, and 64 px icons.
+[IconsMode]
+TextWidthIndex=2
+IconSize=64
+PreviewSize=64

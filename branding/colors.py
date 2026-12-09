@@ -15,13 +15,15 @@ KDEGLOBALS = Path(__file__).resolve().parent.parent / "system_files/etc/xdg/kdeg
 
 # Everything else a new user gets in kdeglobals. KDE apps read colours from kdeglobals itself,
 # not from the scheme's name, so the full default scheme is written in as well.
+# Inter Medium: Linux draws text thinner than a Mac does, so Regular looked faint and spindly.
+UI_FONT = ",10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1"
 FONT = ",10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
 KDEGLOBALS_EXTRA = {
     "General": [
-        f"font=Inter{FONT}",
-        f"menuFont=Inter{FONT}",
-        f"toolBarFont=Inter{FONT}",
-        "smallestReadableFont=Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1",
+        f"font=Inter{UI_FONT}",
+        f"menuFont=Inter{UI_FONT}",
+        f"toolBarFont=Inter{UI_FONT}",
+        "smallestReadableFont=Inter,8,-1,5,500,0,0,0,0,0,0,0,0,0,0,1",
         # Text rendered like a Mac's (see /etc/fonts/conf.d/50-vanguard-fonts.conf).
         "XftAntialias=true",
         "XftHintStyle=hintslight",

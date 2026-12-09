@@ -283,6 +283,19 @@ def menubar_item():
     return svg.text(80, svg.y + 4)
 
 
+def tab_bar():
+    """widgets/tabbar: Plasma marks a menu bar item whose popup is open with "north-active-tab"
+    (a line under it, from Breeze). Vanguard's menu bar items draw their own capsule while open,
+    and the Vanguard menu belongs to the logo, app name and menu titles together, so along the
+    top edge the mark is empty. The other edges (and tabs) get a capsule."""
+    svg = Svg()
+    for prefix, opacity, margins in (("north-active-tab", 0, (10, 10, 6, 6)), ("south-active-tab", 0.20, (10, 10, 6, 6)),
+                                     ("east-active-tab", 0.20, (5, 5, 8, 4)), ("west-active-tab", 0.20, (5, 5, 4, 8))):
+        pill(svg, prefix + "-", 12, 3, opacity)
+        hints(svg, prefix + "-", margins)
+    return svg.text(80, svg.y + 4)
+
+
 def main():
     root = os.path.join(sys.argv[1] if len(sys.argv) > 1 else "system_files", "usr/share/plasma/desktoptheme/vanguard")
     for name, (radius, see_through, solid, margin, shadow_kind) in FRAMES.items():
@@ -296,6 +309,8 @@ def main():
                 out.write(build(radius, opacity, margin, shadow_kind, edges, 0 if sub else EDGE_OPACITY))
     with open(os.path.join(root, "widgets/menubaritem.svg"), "w") as out:
         out.write(menubar_item())
+    with open(os.path.join(root, "widgets/tabbar.svg"), "w") as out:
+        out.write(tab_bar())
     print("plasma style written to", root)
 
 

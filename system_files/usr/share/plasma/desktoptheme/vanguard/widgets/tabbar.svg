@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="224" viewBox="0 0 80 224">
+<style id="current-color-scheme" type="text/css">
+.ColorScheme-Background { color:#eff0f1; }
+.ColorScheme-Text { color:#232629; }
+</style>
+<defs>
+
+</defs>
+<g id="north-active-tab-topleft"><rect x="0" y="0" width="12" height="15" fill="none" stroke="none" opacity="0"/></g>
+<g id="north-active-tab-top"><rect x="12" y="0" width="8" height="15" fill="none" stroke="none" opacity="0"/></g>
+<g id="north-active-tab-topright"><rect x="20" y="0" width="12" height="15" fill="none" stroke="none" opacity="0"/></g>
+<g id="north-active-tab-left"><rect x="0" y="15" width="12" height="8" fill="none" stroke="none" opacity="0"/></g>
+<g id="north-active-tab-center"><rect x="12" y="15" width="8" height="8" fill="none" stroke="none" opacity="0"/></g>
+<g id="north-active-tab-right"><rect x="20" y="15" width="12" height="8" fill="none" stroke="none" opacity="0"/></g>
+<g id="north-active-tab-bottomleft"><rect x="0" y="23" width="12" height="15" fill="none" stroke="none" opacity="0"/></g>
+<g id="north-active-tab-bottom"><rect x="12" y="23" width="8" height="15" fill="none" stroke="none" opacity="0"/></g>
+<g id="north-active-tab-bottomright"><rect x="20" y="23" width="12" height="15" fill="none" stroke="none" opacity="0"/></g>
+<rect id="north-active-tab-hint-top-margin" x="18" y="42" width="1" height="10" fill="none"/>
+<rect id="north-active-tab-hint-bottom-margin" x="20" y="42" width="1" height="10" fill="none"/>
+<rect id="north-active-tab-hint-left-margin" x="22" y="42" width="6" height="1" fill="none"/>
+<rect id="north-active-tab-hint-right-margin" x="24" y="42" width="6" height="1" fill="none"/>
+<g id="south-active-tab-topleft"><rect x="0" y="56" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 12 71 L 0 71 A 12 12 0 0 1 12 59 Z"/></g>
+<g id="south-active-tab-top"><rect x="12" y="56" width="8" height="15" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="59" width="8" height="12"/></g>
+<g id="south-active-tab-topright"><rect x="20" y="56" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 20 71 L 32 71 A 12 12 0 0 0 20 59 Z"/></g>
+<g id="south-active-tab-left"><rect x="0" y="71" width="12" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="0" y="71" width="12" height="8"/></g>
+<g id="south-active-tab-center"><rect x="12" y="71" width="8" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="71" width="8" height="8"/></g>
+<g id="south-active-tab-right"><rect x="20" y="71" width="12" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="20" y="71" width="12" height="8"/></g>
+<g id="south-active-tab-bottomleft"><rect x="0" y="79" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 12 79 L 0 79 A 12 12 0 0 0 12 91 Z"/></g>
+<g id="south-active-tab-bottom"><rect x="12" y="79" width="8" height="15" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="79" width="8" height="12"/></g>
+<g id="south-active-tab-bottomright"><rect x="20" y="79" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 20 79 L 32 79 A 12 12 0 0 1 20 91 Z"/></g>
+<rect id="south-active-tab-hint-top-margin" x="44" y="98" width="1" height="10" fill="none"/>
+<rect id="south-active-tab-hint-bottom-margin" x="46" y="98" width="1" height="10" fill="none"/>
+<rect id="south-active-tab-hint-left-margin" x="48" y="98" width="6" height="1" fill="none"/>
+<rect id="south-active-tab-hint-right-margin" x="50" y="98" width="6" height="1" fill="none"/>
+<g id="east-active-tab-topleft"><rect x="0" y="112" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 12 127 L 0 127 A 12 12 0 0 1 12 115 Z"/></g>
+<g id="east-active-tab-top"><rect x="12" y="112" width="8" height="15" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="115" width="8" height="12"/></g>
+<g id="east-active-tab-topright"><rect x="20" y="112" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 20 127 L 32 127 A 12 12 0 0 0 20 115 Z"/></g>
+<g id="east-active-tab-left"><rect x="0" y="127" width="12" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="0" y="127" width="12" height="8"/></g>
+<g id="east-active-tab-center"><rect x="12" y="127" width="8" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="127" width="8" height="8"/></g>
+<g id="east-active-tab-right"><rect x="20" y="127" width="12" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="20" y="127" width="12" height="8"/></g>
+<g id="east-active-tab-bottomleft"><rect x="0" y="135" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 12 135 L 0 135 A 12 12 0 0 0 12 147 Z"/></g>
+<g id="east-active-tab-bottom"><rect x="12" y="135" width="8" height="15" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="135" width="8" height="12"/></g>
+<g id="east-active-tab-bottomright"><rect x="20" y="135" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 20 135 L 32 135 A 12 12 0 0 1 20 147 Z"/></g>
+<rect id="east-active-tab-hint-top-margin" x="70" y="154" width="1" height="5" fill="none"/>
+<rect id="east-active-tab-hint-bottom-margin" x="72" y="154" width="1" height="5" fill="none"/>
+<rect id="east-active-tab-hint-left-margin" x="74" y="154" width="8" height="1" fill="none"/>
+<rect id="east-active-tab-hint-right-margin" x="76" y="154" width="4" height="1" fill="none"/>
+<g id="west-active-tab-topleft"><rect x="0" y="166" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 12 181 L 0 181 A 12 12 0 0 1 12 169 Z"/></g>
+<g id="west-active-tab-top"><rect x="12" y="166" width="8" height="15" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="169" width="8" height="12"/></g>
+<g id="west-active-tab-topright"><rect x="20" y="166" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 20 181 L 32 181 A 12 12 0 0 0 20 169 Z"/></g>
+<g id="west-active-tab-left"><rect x="0" y="181" width="12" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="0" y="181" width="12" height="8"/></g>
+<g id="west-active-tab-center"><rect x="12" y="181" width="8" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="181" width="8" height="8"/></g>
+<g id="west-active-tab-right"><rect x="20" y="181" width="12" height="8" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="20" y="181" width="12" height="8"/></g>
+<g id="west-active-tab-bottomleft"><rect x="0" y="189" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 12 189 L 0 189 A 12 12 0 0 0 12 201 Z"/></g>
+<g id="west-active-tab-bottom"><rect x="12" y="189" width="8" height="15" fill="none" stroke="none" opacity="0"/><rect class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" x="12" y="189" width="8" height="12"/></g>
+<g id="west-active-tab-bottomright"><rect x="20" y="189" width="12" height="15" fill="none" stroke="none" opacity="0"/><path class="ColorScheme-Text" fill="currentColor" fill-opacity="0.2" d="M 20 189 L 32 189 A 12 12 0 0 1 20 201 Z"/></g>
+<rect id="west-active-tab-hint-top-margin" x="16" y="208" width="1" height="5" fill="none"/>
+<rect id="west-active-tab-hint-bottom-margin" x="18" y="208" width="1" height="5" fill="none"/>
+<rect id="west-active-tab-hint-left-margin" x="20" y="208" width="4" height="1" fill="none"/>
+<rect id="west-active-tab-hint-right-margin" x="22" y="208" width="8" height="1" fill="none"/>
+</svg>

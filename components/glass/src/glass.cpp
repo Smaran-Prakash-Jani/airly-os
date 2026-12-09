@@ -1252,8 +1252,8 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
             m_glassPass.shader->setUniform(m_glassPass.edgeWidthLocation, edgeWidth);
             // Clear glass bends the image more at its edge and splits its colours more, which
             // is all that shows where it is.
-            m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? (glass.liquid ? 1.0f : 0.55f) : 0.0f);
-            m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? (glass.liquid ? 0.3f : 0.10f) : 0.0f);
+            m_glassPass.shader->setUniform(m_glassPass.refractionLocation, edgeWidth > 0 ? (glass.liquid ? 0.9f : 0.55f) : 0.0f);
+            m_glassPass.shader->setUniform(m_glassPass.dispersionLocation, edgeWidth > 0 ? (glass.liquid ? 0.18f : 0.10f) : 0.0f);
             vbo->draw(GL_TRIANGLES, first, count);
             first += count;
         }

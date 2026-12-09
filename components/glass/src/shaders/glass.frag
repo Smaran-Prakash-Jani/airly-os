@@ -38,16 +38,17 @@ vec4 upsample(vec2 at)
 
 // What shows through the glass at `at`: the blurred background, or for clear glass mostly the
 // background as it is, so the glass reads by its edge, as in a pane of real glass.
-vec4 behind(vec2 at)
+// `clear` is the share of the sharp background at this pixel.
+vec4 behind(vec2 at, float clear)
 {
     vec4 soft = upsample(at);
-    return clarity > 0.0 ? mix(soft, texture(sharpUnit, at), clarity) : soft;
+    return clear > 0.0 ? mix(soft, texture(sharpUnit, at), clear) : soft;
 }
 
-vec4 tap(vec2 at)
+vec4 tap(vec2 at, float clear)
 {
     vec4 soft = texture(texUnit, at);
-    return clarity > 0.0 ? mix(soft, texture(sharpUnit, at), clarity) : soft;
+    return clear > 0.0 ? mix(soft, texture(sharpUnit, at), clear) : soft;
 }
 
 float cornerAt(vec2 d)
@@ -84,13 +85,16 @@ void main(void)
         vec2 shift = edgeNormal(vertex) * (t * t * edgeWidth * refraction) / textureSize;
         shift.y = -shift.y; // texture rows run bottom-up
         vec2 at = uv - shift;
-        color = behind(at);
+        // Towards the very edge the bent image softens, so the split colours glow as soft
+        // fringes rather than hard lines.
+        float clear = clarity * (1.0 - 0.75 * t);
+        color = behind(at, clear);
         if (dispersion > 0.0) {
-            color.r = tap(at - shift * dispersion).r;
-            color.b = tap(at + shift * dispersion).b;
+            color.r = tap(at - shift * dispersion, clear).r;
+            color.b = tap(at + shift * dispersion, clear).b;
         }
     } else {
-        color = behind(uv);
+        color = behind(uv, clarity);
     }
 
     color = color * colorMatrix;

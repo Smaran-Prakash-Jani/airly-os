@@ -947,7 +947,7 @@ static void appendQuad(std::span<GLVertex2D> map, size_t &index, const RectF &re
 }
 
 void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data,
-                            const GLTexture *coverage, const Rect &coverageArea)
+                            GLTexture *coverage, const Rect &coverageArea)
 {
     auto it = m_windows.find(w);
     if (it == m_windows.end()) {

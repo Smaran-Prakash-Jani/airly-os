@@ -127,7 +127,7 @@ private:
     /// With `coverage`, the glass fills `coverageArea` (logical) wherever that texture holds the
     /// window: the genie's bent shape, which no rounded rectangle describes.
     void drawGlass(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data,
-                   const GLTexture *coverage = nullptr, const Rect &coverageArea = Rect());
+                   GLTexture *coverage = nullptr, const Rect &coverageArea = Rect());
     bool drawGenie(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data);
     void drawRim(const RenderViewport &viewport, EffectWindow *w, const WindowPaintData &data);
     void collectTimings();

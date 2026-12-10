@@ -44,6 +44,7 @@
 #endif
 
 #include <QDBusConnection>
+#include <QFile>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
@@ -887,6 +888,12 @@ bool GlassEffect::drawWindow(const RenderTarget &renderTarget, const RenderViewp
 {
     s_rimJobs.clear();
 
+    // DEBUG (temporary): touch /tmp/vanguard-genie-debug to log the genie path.
+    if (m_genie.contains(w) && QFile::exists(QStringLiteral("/tmp/vanguard-genie-debug"))) {
+        qCWarning(VANGUARD_GLASS) << "genie" << w->windowClass() << "glass" << m_windows.contains(w) << "bent" << shouldDraw(w, mask, data, true)
+                                  << "fullscreenEffect" << (effects->activeFullScreenEffect() != nullptr) << "clear" << m_clearWindows.contains(w)
+                                  << "minimized" << w->isMinimized() << "mask" << mask;
+    }
     if (m_genie.contains(w) && m_windows.contains(w) && shouldDraw(w, mask, data, true)) {
         return drawGenie(renderTarget, viewport, w, mask, deviceRegion, data);
     }
@@ -1429,6 +1436,11 @@ bool GlassEffect::drawGenie(const RenderTarget &renderTarget, const RenderViewpo
         painted = effects->drawWindow(target, bentViewport, w, mask, Region::infinite(), data);
     }
     GLFramebuffer::popFramebuffer();
+    if (QFile::exists(QStringLiteral("/tmp/vanguard-genie-debug")) && !m_genieGlass.contains(w)) {
+        qCWarning(VANGUARD_GLASS) << "drawGenie" << area.x() << area.y() << area.width() << area.height() << "painted" << painted
+                                  << "clarity" << m_clarity << "clearness" << clearness(w) << "keys" << m_clearKeys.size();
+        render.genieTexture->toImage().save(QStringLiteral("/tmp/genie-w.png"));
+    }
     if (!painted) {
         return false;
     }

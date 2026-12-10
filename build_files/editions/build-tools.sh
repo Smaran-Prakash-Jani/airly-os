@@ -37,12 +37,12 @@ install -Dm0755 /tmp/cargo/bin/feroxbuster "/out${bin}/feroxbuster"
 venv=/usr/lib/airly/security-venv
 python3 -m venv "${venv}"
 "${venv}/bin/pip" install --no-cache-dir \
-    sqlmap==1.10.12 wfuzz==3.1.0 volatility3==2.28.2 ROPgadget==7.7 mitmproxy==12.3.1 \
-    dnsrecon==0.10.1 fierce==1.6.0 arjun==2.2.7 \
-    "netexec @ git+https://github.com/Pennyw0rth/NetExec@v1.5.1"
+    sqlmap==1.10.12 volatility3==2.28.2 ROPgadget==7.7 mitmproxy==12.3.1 \
+    dnsrecon==0.10.1 arjun==2.2.7 \
+    "netexec @ git+https://github.com/Pennyw0rth/NetExec@b5f80040c76a022fa70b03c777a62f7186053dcd"
 mkdir -p "/out$(dirname "${venv}")"
 cp -a "${venv}" "/out${venv}"
-for tool in sqlmap wfuzz vol ROPgadget mitmproxy mitmweb mitmdump dnsrecon fierce arjun netexec nxc; do
+for tool in sqlmap vol ROPgadget mitmproxy mitmweb mitmdump dnsrecon arjun netexec nxc; do
     if [[ -x "${venv}/bin/${tool}" ]]; then ln -sf "${venv}/bin/${tool}" "/out${bin}/${tool}"; fi
 done
 

@@ -1,5 +1,5 @@
 /*
-    Vanguard Glass: the one glass material of Vanguard OS.
+    Airly Glass: the one glass material of Airly OS.
 
     It takes the place of KWin's Blur (and Background Contrast) effect, so every panel, menu,
     popup and app that asks for blur gets glass. Per frame it does exactly what blur does
@@ -12,7 +12,7 @@
     SPDX-FileCopyrightText: 2010 Fredrik Höglund <fredrik@kde.org>
     SPDX-FileCopyrightText: 2011 Philipp Knechtges <philipp-dev@knechtges.com>
     SPDX-FileCopyrightText: 2018 Alex Nemeth <alex.nemeth329@gmail.com>
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
 
     SPDX-License-Identifier: GPL-3.0-or-later
 */
@@ -60,14 +60,14 @@
 #include <cmath>
 #include <span>
 
-Q_LOGGING_CATEGORY(VANGUARD_GLASS, "vanguard.glass", QtInfoMsg)
+Q_LOGGING_CATEGORY(AIRLY_GLASS, "airly.glass", QtInfoMsg)
 
 static void ensureResources()
 {
     Q_INIT_RESOURCE(glass);
 }
 
-namespace Vanguard
+namespace Airly
 {
 
 static const QByteArray s_blurAtomName = QByteArrayLiteral("_KDE_NET_WM_BLUR_BEHIND_REGION");
@@ -113,13 +113,13 @@ GlassEffect::GlassEffect()
 
     auto load = [](const QString &vertex, const QString &fragment) {
         return ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                                 QStringLiteral(":/effects/vanguard_glass/shaders/") + vertex,
-                                                                 QStringLiteral(":/effects/vanguard_glass/shaders/") + fragment);
+                                                                 QStringLiteral(":/effects/airly_glass/shaders/") + vertex,
+                                                                 QStringLiteral(":/effects/airly_glass/shaders/") + fragment);
     };
 
     m_downsamplePass.shader = load(QStringLiteral("vertex.vert"), QStringLiteral("downsample.frag"));
     if (!m_downsamplePass.shader) {
-        qCWarning(VANGUARD_GLASS) << "Failed to load the downsampling shader";
+        qCWarning(AIRLY_GLASS) << "Failed to load the downsampling shader";
         return;
     }
     m_downsamplePass.mvpMatrixLocation = m_downsamplePass.shader->uniformLocation("modelViewProjectionMatrix");
@@ -128,7 +128,7 @@ GlassEffect::GlassEffect()
 
     m_upsamplePass.shader = load(QStringLiteral("vertex.vert"), QStringLiteral("upsample.frag"));
     if (!m_upsamplePass.shader) {
-        qCWarning(VANGUARD_GLASS) << "Failed to load the upsampling shader";
+        qCWarning(AIRLY_GLASS) << "Failed to load the upsampling shader";
         return;
     }
     m_upsamplePass.mvpMatrixLocation = m_upsamplePass.shader->uniformLocation("modelViewProjectionMatrix");
@@ -137,7 +137,7 @@ GlassEffect::GlassEffect()
 
     m_glassPass.shader = load(QStringLiteral("shape.vert"), QStringLiteral("glass.frag"));
     if (!m_glassPass.shader) {
-        qCWarning(VANGUARD_GLASS) << "Failed to load the glass shader";
+        qCWarning(AIRLY_GLASS) << "Failed to load the glass shader";
         return;
     }
     m_glassPass.mvpMatrixLocation = m_glassPass.shader->uniformLocation("modelViewProjectionMatrix");
@@ -157,7 +157,7 @@ GlassEffect::GlassEffect()
 
     m_rimPass.shader = load(QStringLiteral("shape.vert"), QStringLiteral("rim.frag"));
     if (!m_rimPass.shader) {
-        qCWarning(VANGUARD_GLASS) << "Failed to load the rim shader";
+        qCWarning(AIRLY_GLASS) << "Failed to load the rim shader";
         return;
     }
     m_rimPass.mvpMatrixLocation = m_rimPass.shader->uniformLocation("modelViewProjectionMatrix");
@@ -171,7 +171,7 @@ GlassEffect::GlassEffect()
 
     // Liquid Clear draws a redirected window through this shader (KWin's own vertex shader).
     m_clearPass.shader = ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture, QString(),
-                                                                           QStringLiteral(":/effects/vanguard_glass/shaders/clear.frag"));
+                                                                           QStringLiteral(":/effects/airly_glass/shaders/clear.frag"));
     if (m_clearPass.shader) {
         m_clearPass.keyCountLocation = m_clearPass.shader->uniformLocation("keyCount");
         m_clearPass.clarityLocation = m_clearPass.shader->uniformLocation("clarity");
@@ -181,7 +181,7 @@ GlassEffect::GlassEffect()
             m_clearPass.weightLocations[i] = m_clearPass.shader->uniformLocation(QByteArray("weights[" + QByteArray::number(i) + "]").constData());
         }
     } else {
-        qCWarning(VANGUARD_GLASS) << "Failed to load the Liquid Clear shader; app windows stay solid";
+        qCWarning(AIRLY_GLASS) << "Failed to load the Liquid Clear shader; app windows stay solid";
     }
 
     // The colour scheme's background colours are what turns see-through; follow light and dark.
@@ -988,7 +988,7 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         for (size_t i = 0; i <= blur.iterations; ++i) {
             auto texture = GLTexture::allocate(textureFormat, backgroundRect.size() / (1 << i));
             if (!texture) {
-                qCWarning(VANGUARD_GLASS) << "Failed to allocate an offscreen texture";
+                qCWarning(AIRLY_GLASS) << "Failed to allocate an offscreen texture";
                 return;
             }
             texture->setFilter(GL_LINEAR);
@@ -996,7 +996,7 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
 
             auto framebuffer = std::make_unique<GLFramebuffer>(texture.get());
             if (!framebuffer->valid()) {
-                qCWarning(VANGUARD_GLASS) << "Failed to create an offscreen framebuffer";
+                qCWarning(AIRLY_GLASS) << "Failed to create an offscreen framebuffer";
                 return;
             }
             EglContext::currentContext()->pushFramebuffer(framebuffer.get());
@@ -1149,7 +1149,7 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
         }
         vbo->unmap();
     } else {
-        qCWarning(VANGUARD_GLASS) << "Failed to map the vertex buffer";
+        qCWarning(AIRLY_GLASS) << "Failed to map the vertex buffer";
         return;
     }
 
@@ -1505,7 +1505,7 @@ void GlassEffect::collectTimings()
     if (now - m_timingReported >= seconds(2) && m_timingFrames > 0) {
         const double average = duration<double, std::milli>(m_timingSum).count() / m_timingFrames;
         const double maximum = duration<double, std::milli>(m_timingMax).count();
-        qCInfo(VANGUARD_GLASS, "GPU time: %.3f ms per frame on average, %.3f ms at most (%llu frames, level %s%s)",
+        qCInfo(AIRLY_GLASS, "GPU time: %.3f ms per frame on average, %.3f ms at most (%llu frames, level %s%s)",
                average, maximum, static_cast<unsigned long long>(m_timingFrames),
                effectiveLevel() == Level::Full ? "Full" : "Subtle", m_powerSaver ? ", power saver" : "");
         m_timingSum = nanoseconds::zero();
@@ -1525,6 +1525,6 @@ bool GlassEffect::blocksDirectScanout() const
     return false;
 }
 
-} // namespace Vanguard
+} // namespace Airly
 
 #include "moc_glass.cpp"

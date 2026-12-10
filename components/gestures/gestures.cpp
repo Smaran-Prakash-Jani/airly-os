@@ -1,5 +1,5 @@
 /*
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
@@ -12,14 +12,14 @@
 #include <QDBusMessage>
 #include <QHash>
 
-K_PLUGIN_CLASS_WITH_JSON(VanguardGestures, "kcm_vanguard_gestures.json")
+K_PLUGIN_CLASS_WITH_JSON(AirlyGestures, "kcm_airly_gestures.json")
 
 namespace
 {
-const QString s_script = QStringLiteral("vanguard-gestures");
-const QString s_group = QStringLiteral("Script-vanguard-gestures");
+const QString s_script = QStringLiteral("airly-gestures");
+const QString s_group = QStringLiteral("Script-airly-gestures");
 
-// The same defaults as KWin script vanguard-gestures; change both together.
+// The same defaults as KWin script airly-gestures; change both together.
 const QHash<QString, QString> &gestureDefaults()
 {
     static const QHash<QString, QString> table = {
@@ -42,27 +42,27 @@ const QHash<QString, QString> &gestureDefaults()
 }
 }
 
-VanguardGestures::VanguardGestures(QObject *parent, const KPluginMetaData &data)
+AirlyGestures::AirlyGestures(QObject *parent, const KPluginMetaData &data)
     : KQuickConfigModule(parent, data)
     , m_kwin(KSharedConfig::openConfig(QStringLiteral("kwinrc")))
 {
-    // Like the rest of Vanguard: changes apply as soon as they are made.
+    // Like the rest of Airly: changes apply as soon as they are made.
     setButtons(NoAdditionalButton);
 }
 
-void VanguardGestures::load()
+void AirlyGestures::load()
 {
     m_kwin->reparseConfiguration();
     ++m_revision;
     Q_EMIT choicesChanged();
 }
 
-int VanguardGestures::revision() const
+int AirlyGestures::revision() const
 {
     return m_revision;
 }
 
-bool VanguardGestures::atDefaults() const
+bool AirlyGestures::atDefaults() const
 {
     const KConfigGroup group = m_kwin->group(s_group);
     for (auto it = gestureDefaults().cbegin(); it != gestureDefaults().cend(); ++it) {
@@ -73,12 +73,12 @@ bool VanguardGestures::atDefaults() const
     return true;
 }
 
-QString VanguardGestures::choice(const QString &key) const
+QString AirlyGestures::choice(const QString &key) const
 {
     return m_kwin->group(s_group).readEntry(key, gestureDefaults().value(key, QStringLiteral("none")));
 }
 
-void VanguardGestures::setChoice(const QString &key, const QString &action)
+void AirlyGestures::setChoice(const QString &key, const QString &action)
 {
     if (!gestureDefaults().contains(key) || action.isEmpty() || choice(key) == action) {
         return;
@@ -92,13 +92,13 @@ void VanguardGestures::setChoice(const QString &key, const QString &action)
     apply();
 }
 
-void VanguardGestures::restoreDefaults()
+void AirlyGestures::restoreDefaults()
 {
     m_kwin->deleteGroup(s_group);
     apply();
 }
 
-void VanguardGestures::apply()
+void AirlyGestures::apply()
 {
     m_kwin->sync();
     ++m_revision;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
-// The Vanguard dock, made to feel like a Mac's: a glass bar on the bottom, left or right edge
+// The Airly dock, made to feel like a Mac's: a glass bar on the bottom, left or right edge
 // with Launchpad and the kept and open apps; then up to three recently used apps; then the
 // Downloads stack, minimised windows and the Trash. Icons magnify under the pointer, can be
 // dragged into a new order or off the dock, and take files dropped on them. A full-screen window
@@ -14,7 +14,7 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
 import org.kde.taskmanager as TaskManager
-import org.vanguard.dock
+import org.airlyos.dock
 
 Window {
     id: root
@@ -355,7 +355,7 @@ Window {
         Behavior on x { enabled: root.vertical; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
         Behavior on y { enabled: !root.vertical; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
-        // The tint over the glass. Vanguard Glass draws the blur behind it and the edge (a dark
+        // The tint over the glass. Airly Glass draws the blur behind it and the edge (a dark
         // outer pixel and a lit inner one, on whole screen pixels) over it.
         Rectangle {
             anchors.fill: parent
@@ -400,7 +400,7 @@ Window {
                     edge: root.edge
                     dotRoom: root.dotRoom
                     size: root.sizeAt(restCentre)
-                    source: "vanguard-launchpad"
+                    source: "airly-launchpad"
                     label: qsTr("Launchpad")
                     onActivated: launchpad.toggle()
                     onHoveredChanged: if (hovered) root.hoveredItem = launchpadIcon

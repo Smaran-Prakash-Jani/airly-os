@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // What's playing, like macOS Tahoe's Control Centre, in either of its sizes: a square (the cover
 // on top, the title and artist, then previous, play or pause and next) or a wide bar (the cover,

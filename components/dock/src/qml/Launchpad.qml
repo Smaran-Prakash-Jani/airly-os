@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // Launchpad: every app in pages of a grid over the blurred desktop, with search. Opens from the
 // dock; Esc, a click on empty space or starting an app closes it.
@@ -10,7 +10,7 @@ import QtQuick
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
-import org.vanguard.dock
+import org.airlyos.dock
 
 Window {
     id: pad

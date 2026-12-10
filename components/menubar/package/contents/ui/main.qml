@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
-// Left side of the Vanguard menu bar: the Vanguard menu (about, settings, store, force quit,
+// Left side of the Airly menu bar: the Airly menu (about, settings, store, force quit,
 // sleep, restart, shut down, lock, log out) and the bold name of the app in front, which opens
 // that app's own menu (hide, hide others, show all, full screen, quit). Apps that don't publish
 // menus of their own get File, Window and Help, like every app on a Mac; with no app in front,
@@ -21,7 +21,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.private.clipboard as Clipboard
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.taskmanager as TaskManager
-import org.vanguard.shell as Shell
+import org.airlyos.shell as Shell
 
 PlasmoidItem {
     id: root
@@ -246,7 +246,7 @@ PlasmoidItem {
     compactRepresentation: RowLayout {
         spacing: 0
 
-        // The Vanguard logo, which opens the Vanguard menu.
+        // The Airly logo, which opens the Airly menu.
         PlasmaComponents.ToolButton {
             id: logo
             Layout.fillHeight: true
@@ -254,7 +254,7 @@ PlasmoidItem {
             topInset: 3
             bottomInset: 3
             background: Capsule { button: logo }
-            icon.name: "vanguard-os-symbolic"
+            icon.name: "airly-os-symbolic"
             display: PlasmaComponents.AbstractButton.IconOnly
             // Room either side, so the capsule shows around the logo (which would hide one its own size).
             leftPadding: Kirigami.Units.smallSpacing + 3
@@ -262,7 +262,7 @@ PlasmoidItem {
             checkable: true
             checked: root.expanded
             onClicked: root.expanded = !root.expanded
-            PlasmaComponents.ToolTip.text: i18nc("@info:tooltip", "Vanguard menu")
+            PlasmaComponents.ToolTip.text: i18nc("@info:tooltip", "Airly menu")
         }
 
         // The front app's name, bold like on a Mac; opens a small menu for that app.
@@ -327,15 +327,15 @@ PlasmoidItem {
             text: root.frontFullScreen ? i18nc("@action:inmenu", "Exit Full Screen") : i18nc("@action:inmenu", "Enter Full Screen")
             icon: root.frontFullScreen ? "view-restore" : "view-fullscreen"
             enabled: root.frontRow >= 0
-            // The same as Ctrl+Meta+F and the green button (KWin script vanguard-fullscreen).
-            onClicked: root.run("busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s 'Vanguard Full Screen'")
+            // The same as Ctrl+Meta+F and the green button (KWin script airly-fullscreen).
+            onClicked: root.run("busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s 'Airly Full Screen'")
         }
         PlasmaExtras.MenuItem {
             text: i18nc("@action:inmenu %1 is an app name", "Quit %1", root.frontApp)
             icon: "application-exit"
             enabled: root.frontRow >= 0
-            // The same as Alt+Q (KWin script vanguard-quit): every window of the app closes.
-            onClicked: root.run("busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s 'Vanguard Quit App'")
+            // The same as Alt+Q (KWin script airly-quit): every window of the app closes.
+            onClicked: root.run("busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s 'Airly Quit App'")
         }
     }
 
@@ -366,7 +366,7 @@ PlasmoidItem {
         }
         PlasmaExtras.MenuItem {
             text: i18nc("@action:inmenu %1 is an app name", "Quit %1", root.frontApp)
-            onClicked: root.shortcut("kwin", "Vanguard Quit App")
+            onClicked: root.shortcut("kwin", "Airly Quit App")
         }
     }
     PlasmaExtras.Menu {
@@ -377,7 +377,7 @@ PlasmoidItem {
         }
         PlasmaExtras.MenuItem {
             text: i18nc("@action:inmenu", "Open Launchpad")
-            onClicked: root.run("busctl --user call org.vanguard.Dock /Dock org.vanguard.Dock toggleLaunchpad")
+            onClicked: root.run("busctl --user call org.airlyos.Dock /Dock org.airlyos.Dock toggleLaunchpad")
         }
     }
     PlasmaExtras.Menu {
@@ -400,7 +400,7 @@ PlasmoidItem {
         }
         PlasmaExtras.MenuItem {
             text: i18nc("@action:inmenu", "Applications")
-            onClicked: root.run("busctl --user call org.vanguard.Dock /Dock org.vanguard.Dock toggleLaunchpad")
+            onClicked: root.run("busctl --user call org.airlyos.Dock /Dock org.airlyos.Dock toggleLaunchpad")
         }
         PlasmaExtras.MenuItem { separator: true }
         PlasmaExtras.MenuItem {
@@ -427,7 +427,7 @@ PlasmoidItem {
         PlasmaExtras.MenuItem {
             text: root.frontFullScreen ? i18nc("@action:inmenu", "Exit Full Screen") : i18nc("@action:inmenu", "Enter Full Screen")
             enabled: root.frontRow >= 0
-            onClicked: root.shortcut("kwin", "Vanguard Full Screen")
+            onClicked: root.shortcut("kwin", "Airly Full Screen")
         }
         PlasmaExtras.MenuItem { separator: true }
         PlasmaExtras.MenuItem {
@@ -453,11 +453,11 @@ PlasmoidItem {
         }
         PlasmaExtras.MenuItem {
             text: i18nc("@action:inmenu", "Trackpad Gestures…")
-            onClicked: root.run("systemsettings kcm_vanguard_gestures")
+            onClicked: root.run("systemsettings kcm_airly_gestures")
         }
     }
 
-    // One row of the Vanguard menu: a label and, optionally, its shortcut. Text only, like a Mac
+    // One row of the Airly menu: a label and, optionally, its shortcut. Text only, like a Mac
     // menu; `icon.name` is kept for screen readers and the accessibility tree.
     component MenuRow: PlasmaComponents.ItemDelegate {
         id: row

@@ -1,6 +1,0 @@
-# Where to find the cosign signatures that /etc/containers/policy.json requires for Vanguard OS images.
-docker:
-  ghcr.io/smaran-prakash-jani/vanguard-os:
-    use-sigstore-attachments: true
-  ghcr.io/smaran-prakash-jani/vanguard-os-nvidia:
-    use-sigstore-attachments: true

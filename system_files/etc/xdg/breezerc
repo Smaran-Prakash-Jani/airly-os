@@ -1,4 +1,4 @@
-# Menus (app menus, right-click menus and the menu bar's menus) are translucent, and Vanguard
+# Menus (app menus, right-click menus and the menu bar's menus) are translucent, and Airly
 # Glass frosts what is behind them, like a Mac.
 [Style]
 MenuOpacity=80

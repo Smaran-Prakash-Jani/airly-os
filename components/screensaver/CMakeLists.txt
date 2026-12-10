@@ -1,7 +1,7 @@
-# Vanguard Screen Saver: after the computer has been left alone for a while, pixel snow falls over
+# Airly Screen Saver: after the computer has been left alone for a while, pixel snow falls over
 # every screen, like a Mac's screen saver; any key, click or movement of the pointer ends it.
 cmake_minimum_required(VERSION 3.25)
-project(vanguard-screensaver VERSION 0.1 LANGUAGES CXX)
+project(airly-screensaver VERSION 0.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,21 +16,21 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Quick DBus)
 find_package(KF6 6.0 REQUIRED COMPONENTS Config CoreAddons DBusAddons IdleTime)
 qt_policy(SET QTP0001 NEW)
 
-qt_add_executable(vanguard-screensaver src/main.cpp)
+qt_add_executable(airly-screensaver src/main.cpp)
 # The generated QML type registration includes saver.h and pixelsnow.h by name.
-target_include_directories(vanguard-screensaver PRIVATE src)
-qt_add_qml_module(vanguard-screensaver
-    URI org.vanguard.screensaver
+target_include_directories(airly-screensaver PRIVATE src)
+qt_add_qml_module(airly-screensaver
+    URI org.airlyos.screensaver
     VERSION 1.0
     SOURCES src/saver.h src/saver.cpp src/pixelsnow.h src/pixelsnow.cpp
     QML_FILES src/qml/Main.qml src/qml/SnowWindow.qml
 )
-target_link_libraries(vanguard-screensaver PRIVATE
+target_link_libraries(airly-screensaver PRIVATE
     Qt6::Quick Qt6::DBus
     KF6::ConfigCore KF6::CoreAddons KF6::DBusAddons KF6::IdleTime
 )
 
-install(TARGETS vanguard-screensaver ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
-install(FILES org.vanguard.screensaver.desktop DESTINATION ${KDE_INSTALL_APPDIR})
-install(FILES vanguard-screensaver.service DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR})
-install(FILES vanguardscreensaverrc DESTINATION ${KDE_INSTALL_CONFDIR})
+install(TARGETS airly-screensaver ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+install(FILES org.airlyos.screensaver.desktop DESTINATION ${KDE_INSTALL_APPDIR})
+install(FILES airly-screensaver.service DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR})
+install(FILES airlyscreensaverrc DESTINATION ${KDE_INSTALL_CONFDIR})

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // Quick actions in search, like Spotlight's Actions in macOS Tahoe. Each action has a few words it
 // answers to ("timer", "screenshot", "dark", "wifi"...); typing the start of one lists it under
@@ -23,8 +23,8 @@
 
 namespace
 {
-const QString s_lightLook = QStringLiteral("org.vanguard.desktop.light");
-const QString s_darkLook = QStringLiteral("org.vanguard.desktop");
+const QString s_lightLook = QStringLiteral("org.airlyos.desktop.light");
+const QString s_darkLook = QStringLiteral("org.airlyos.desktop");
 const QString s_properties = QStringLiteral("org.freedesktop.DBus.Properties");
 
 QVariant dbusGet(const QDBusConnection &bus, const QString &service, const QString &path, const QString &interface, const QString &name)
@@ -73,12 +73,12 @@ struct Action {
 };
 }
 
-class VanguardActions : public KRunner::AbstractRunner
+class AirlyActions : public KRunner::AbstractRunner
 {
     Q_OBJECT
 
 public:
-    VanguardActions(QObject *parent, const KPluginMetaData &metaData)
+    AirlyActions(QObject *parent, const KPluginMetaData &metaData)
         : KRunner::AbstractRunner(parent, metaData)
     {
         addSyntax(QStringLiteral("timer"), i18nc("@info", "Finds quick actions, such as Start a Timer, Take a Screenshot or Turn Dark Mode On"));
@@ -168,8 +168,8 @@ public:
         } else if (id == QLatin1String("desktop")) {
             shortcut(QStringLiteral("kwin"), QStringLiteral("Show Desktop"));
         } else if (id == QLatin1String("launchpad")) {
-            QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(QStringLiteral("org.vanguard.Dock"), QStringLiteral("/Dock"),
-                                                                                   QStringLiteral("org.vanguard.Dock"), QStringLiteral("toggleLaunchpad")));
+            QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(QStringLiteral("org.airlyos.Dock"), QStringLiteral("/Dock"),
+                                                                                   QStringLiteral("org.airlyos.Dock"), QStringLiteral("toggleLaunchpad")));
         } else if (id == QLatin1String("trash")) {
             start(QStringLiteral("ktrash6"), {QStringLiteral("--empty")});
         }
@@ -208,7 +208,7 @@ private:
             {QStringLiteral("record"), i18nc("@action", "Record the Screen"), i18nc("@info", "Screenshot"), QStringLiteral("media-record"),
              {QStringLiteral("record"), QStringLiteral("recording"), QStringLiteral("video"), QStringLiteral("screen")}},
             {QStringLiteral("darkmode"), isDark() ? i18nc("@action", "Turn Dark Mode Off") : i18nc("@action", "Turn Dark Mode On"),
-             i18nc("@info", "Appearance"), QStringLiteral("vanguard-dark-mode-symbolic"),
+             i18nc("@info", "Appearance"), QStringLiteral("airly-dark-mode-symbolic"),
              {QStringLiteral("dark"), QStringLiteral("light"), QStringLiteral("mode"), QStringLiteral("appearance"), QStringLiteral("theme")}},
             {QStringLiteral("focus"), isFocused() ? i18nc("@action", "Turn Do Not Disturb Off") : i18nc("@action", "Turn Do Not Disturb On"),
              i18nc("@info", "Focus"), QStringLiteral("weather-clear-night-symbolic"),
@@ -253,6 +253,6 @@ private:
     }
 };
 
-K_PLUGIN_CLASS_WITH_JSON(VanguardActions, "actions.json")
+K_PLUGIN_CLASS_WITH_JSON(AirlyActions, "actions.json")
 
 #include "actions.moc"

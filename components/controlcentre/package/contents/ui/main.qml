@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // Control Centre, like macOS Tahoe's: the menu-bar button with two switches opens panes of glass
 // that float over the desktop on their own, with no panel around them. The default set and order
@@ -97,7 +97,7 @@ PlasmoidItem {
         "mirroring": { size: "circle", section: i18nc("@title", "Windows"), title: i18nc("@title", "Screen Mirroring"), icon: "window-duplicate-symbolic" },
         "launchpad": { size: "circle", section: i18nc("@title", "Windows"), title: i18nc("@title", "Launchpad"), icon: "view-app-grid-symbolic" },
         "display": { size: "slider", section: i18nc("@title", "Display"), title: i18nc("@title", "Display"), icon: "display-brightness-symbolic" },
-        "darkmode": { size: "circle", section: i18nc("@title", "Display"), title: i18nc("@title", "Dark Mode"), icon: "vanguard-dark-mode-symbolic" },
+        "darkmode": { size: "circle", section: i18nc("@title", "Display"), title: i18nc("@title", "Dark Mode"), icon: "airly-dark-mode-symbolic" },
         "nightshift": { size: "circle", section: i18nc("@title", "Display"), title: i18nc("@title", "Night Shift"), icon: "redshift-status-on" },
         "sound": { size: "slider", section: i18nc("@title", "Sound"), title: i18nc("@title", "Sound"), icon: "audio-volume-high-symbolic" },
         "timer": { size: "circle", section: i18nc("@title", "Clock"), title: i18nc("@title", "Timer"), icon: "timer-symbolic" },
@@ -327,7 +327,7 @@ PlasmoidItem {
     }
 
     preferredRepresentation: compactRepresentation
-    Plasmoid.icon: "vanguard-control-centre-symbolic"
+    Plasmoid.icon: "airly-control-centre-symbolic"
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
     toolTipMainText: i18nc("@info:tooltip", "Control Centre")
     toolTipSubText: ""
@@ -407,7 +407,7 @@ PlasmoidItem {
             width: Math.round(Kirigami.Units.iconSizes.small * 1.15)
             height: width
             roundToIconSize: false
-            source: "vanguard-control-centre-symbolic"
+            source: "airly-control-centre-symbolic"
             isMask: true
             color: Kirigami.Theme.textColor
         }
@@ -441,7 +441,7 @@ PlasmoidItem {
         }
         width: screen ? screen.width : 1280
         height: screen ? screen.height - barHeight : 800
-        LayerShell.Window.scope: "vanguard-controlcentre"
+        LayerShell.Window.scope: "airly-controlcentre"
         LayerShell.Window.layer: LayerShell.Window.LayerTop
         LayerShell.Window.anchors: LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
         LayerShell.Window.exclusionZone: -1
@@ -735,7 +735,7 @@ PlasmoidItem {
         ControlButton {
             title: root.catalogue.launchpad.title
             iconName: root.catalogue.launchpad.icon
-            onClicked: root.act("busctl --user call org.vanguard.Dock /Dock org.vanguard.Dock toggleLaunchpad")
+            onClicked: root.act("busctl --user call org.airlyos.Dock /Dock org.airlyos.Dock toggleLaunchpad")
         }
     }
     Component {

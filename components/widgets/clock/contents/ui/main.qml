@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // A clock widget like a Mac's: an analog face, white by day and dark at night, with the
 // numbers, an orange second hand and the first letters of the time zone's city.

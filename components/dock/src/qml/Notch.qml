@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // The notch: a black tab at the top centre of the screen, over the menu bar, as on a MacBook.
 // While music plays it widens a little to show the cover and a moving level. Pointing at it
@@ -17,7 +17,7 @@ import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
 import org.kde.plasma.private.mpris as Mpris
-import org.vanguard.dock
+import org.airlyos.dock
 
 Window {
     id: notch

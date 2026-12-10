@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // Edit Controls' gallery, like macOS Tahoe's: a pane of glass beside Control Centre with the
 // controls not shown, by section, each drawn the way it looks in Control Centre (a round button,

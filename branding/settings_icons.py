@@ -7,7 +7,7 @@ the pages are about: blue for networks and accounts, red for notifications, pink
 for power, black for the desktop and windows, graphite for hardware and general settings.
 
 The symbols are drawn here on a 24-unit grid with round strokes, about the weight of the Mac's
-symbols. Writes system_files/usr/share/icons/Vanguard-Tiles/scalable/apps/<name>.svg next to the
+symbols. Writes system_files/usr/share/icons/Airly-Tiles/scalable/apps/<name>.svg next to the
 core icons; the image build (mac-icons.py) puts them in place of MacTahoe's icons of the same
 name, at every size.
 

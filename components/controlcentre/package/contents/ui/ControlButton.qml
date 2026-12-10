@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // A Control Centre control, like macOS Tahoe's, in either of its two sizes: a round button (a
 // symbol on glass) or a wide pill (a round switch on the left, its name and state beside it).

@@ -1,2 +1,2 @@
-# Vanguard OS: "npm install -g" puts tools in your home folder (~/.local), since /usr is read-only.
+# Airly OS: "npm install -g" puts tools in your home folder (~/.local), since /usr is read-only.
 prefix=${HOME}/.local

@@ -27,9 +27,9 @@ jobs:
       - name: Names
         run: |
           if [[ "${{ inputs.variant }}" == "nvidia" ]]; then
-            echo "IMAGE_NAME=vanguard-os-nvidia" >> "$GITHUB_ENV"
+            echo "IMAGE_NAME=airly-os-nvidia" >> "$GITHUB_ENV"
           else
-            echo "IMAGE_NAME=vanguard-os" >> "$GITHUB_ENV"
+            echo "IMAGE_NAME=airly-os" >> "$GITHUB_ENV"
           fi
           echo "DATE=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"
 
@@ -41,7 +41,7 @@ jobs:
             --build-arg BASE_IMAGE="ghcr.io/smaran-prakash-jani/${IMAGE_NAME}:latest" \
             --build-arg IMAGE_REF="ghcr.io/smaran-prakash-jani/${IMAGE_NAME}" \
             --build-arg VARIANT="${{ inputs.variant }}" \
-            --tag localhost/vanguard-live:latest \
+            --tag localhost/airly-live:latest \
             --file iso/Containerfile \
             iso
           df -h /
@@ -50,7 +50,7 @@ jobs:
         id: iso
         uses: ublue-os/titanoboa@cb43b4bd9a015fa70dd12a92668fb8d928128416
         with:
-          image-ref: localhost/vanguard-live:latest
+          image-ref: localhost/airly-live:latest
 
       - name: Name and checksum
         run: |

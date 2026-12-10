@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Description": "Soft green light through leaves.",
+        "Id": "AirlyGrove",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Airly Grove"
+    }
+}

@@ -1,5 +1,5 @@
 /*
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-K_PLUGIN_CLASS_WITH_JSON(VanguardDisplay, "kcm_vanguard_display.json")
+K_PLUGIN_CLASS_WITH_JSON(AirlyDisplay, "kcm_airly_display.json")
 
 using namespace Qt::StringLiterals;
 
@@ -48,22 +48,22 @@ double blackBody(double kelvin, int channel)
 }
 }
 
-VanguardDisplay::VanguardDisplay(QObject *parent, const KPluginMetaData &data)
+AirlyDisplay::AirlyDisplay(QObject *parent, const KPluginMetaData &data)
     : KQuickConfigModule(parent, data)
-    , m_config(KSharedConfig::openConfig(u"vanguarddisplayrc"_s))
+    , m_config(KSharedConfig::openConfig(u"airlydisplayrc"_s))
 {
     setButtons(NoAdditionalButton);
     m_applyTimer.setSingleShot(true);
     m_applyTimer.setInterval(120); // while a slider is dragged, about eight updates a second
-    connect(&m_applyTimer, &QTimer::timeout, this, &VanguardDisplay::applyPicture);
+    connect(&m_applyTimer, &QTimer::timeout, this, &AirlyDisplay::applyPicture);
 }
 
-void VanguardDisplay::load()
+void AirlyDisplay::load()
 {
     readScreens();
 }
 
-double VanguardDisplay::recommendedScale(bool internal, double widthMm, double heightMm, int widthPx, int heightPx)
+double AirlyDisplay::recommendedScale(bool internal, double widthMm, double heightMm, int widthPx, int heightPx)
 {
     if (widthMm < 30 || heightMm < 30 || widthPx <= 0 || heightPx <= 0) {
         return 1.0; // the screen doesn't say how big it is
@@ -79,7 +79,7 @@ double VanguardDisplay::recommendedScale(bool internal, double widthMm, double h
     return std::clamp(scale, 1.0, 3.0);
 }
 
-void VanguardDisplay::readScreens()
+void AirlyDisplay::readScreens()
 {
     const QString previous = m_screen >= 0 && m_screen < m_screens.size() ? m_screens[m_screen].name : QString();
     m_screens.clear();
@@ -137,7 +137,7 @@ void VanguardDisplay::readScreens()
     Q_EMIT pictureChanged();
 }
 
-QVariantList VanguardDisplay::screens() const
+QVariantList AirlyDisplay::screens() const
 {
     QVariantList list;
     for (const Screen &screen : m_screens) {
@@ -146,12 +146,12 @@ QVariantList VanguardDisplay::screens() const
     return list;
 }
 
-int VanguardDisplay::screen() const
+int AirlyDisplay::screen() const
 {
     return m_screen;
 }
 
-void VanguardDisplay::setScreen(int index)
+void AirlyDisplay::setScreen(int index)
 {
     if (index == m_screen || index < 0 || index >= m_screens.size()) {
         return;
@@ -161,7 +161,7 @@ void VanguardDisplay::setScreen(int index)
     Q_EMIT pictureChanged();
 }
 
-QVariantList VanguardDisplay::sizes() const
+QVariantList AirlyDisplay::sizes() const
 {
     QVariantList list;
     if (m_screens.isEmpty()) {
@@ -197,12 +197,12 @@ QVariantList VanguardDisplay::sizes() const
     return list;
 }
 
-double VanguardDisplay::scale() const
+double AirlyDisplay::scale() const
 {
     return m_screens.isEmpty() ? 1.0 : m_screens[m_screen].scale;
 }
 
-void VanguardDisplay::setScale(double scale)
+void AirlyDisplay::setScale(double scale)
 {
     if (m_screens.isEmpty() || std::abs(m_screens[m_screen].scale - scale) < 0.001) {
         return;
@@ -213,35 +213,35 @@ void VanguardDisplay::setScale(double scale)
     Q_EMIT screenChanged();
 }
 
-VanguardDisplay::Picture &VanguardDisplay::current()
+AirlyDisplay::Picture &AirlyDisplay::current()
 {
     static Picture none;
     return m_screens.isEmpty() ? none : m_screens[m_screen].picture;
 }
 
-const VanguardDisplay::Picture &VanguardDisplay::current() const
+const AirlyDisplay::Picture &AirlyDisplay::current() const
 {
     static const Picture none;
     return m_screens.isEmpty() ? none : m_screens[m_screen].picture;
 }
 
-int VanguardDisplay::contrast() const { return current().contrast; }
-int VanguardDisplay::gamma() const { return current().gamma; }
-int VanguardDisplay::saturation() const { return current().saturation; }
-int VanguardDisplay::warmth() const { return current().warmth; }
-int VanguardDisplay::red() const { return current().red; }
-int VanguardDisplay::green() const { return current().green; }
-int VanguardDisplay::blue() const { return current().blue; }
+int AirlyDisplay::contrast() const { return current().contrast; }
+int AirlyDisplay::gamma() const { return current().gamma; }
+int AirlyDisplay::saturation() const { return current().saturation; }
+int AirlyDisplay::warmth() const { return current().warmth; }
+int AirlyDisplay::red() const { return current().red; }
+int AirlyDisplay::green() const { return current().green; }
+int AirlyDisplay::blue() const { return current().blue; }
 
-void VanguardDisplay::setContrast(int value) { changePicture([value](Picture &p) { p.contrast = std::clamp(value, 50, 150); }); }
-void VanguardDisplay::setGamma(int value) { changePicture([value](Picture &p) { p.gamma = std::clamp(value, 160, 280); }); }
-void VanguardDisplay::setSaturation(int value) { changePicture([value](Picture &p) { p.saturation = std::clamp(value, 50, 180); }); }
-void VanguardDisplay::setWarmth(int value) { changePicture([value](Picture &p) { p.warmth = std::clamp(value, -100, 100); }); }
-void VanguardDisplay::setRed(int value) { changePicture([value](Picture &p) { p.red = std::clamp(value, 50, 100); }); }
-void VanguardDisplay::setGreen(int value) { changePicture([value](Picture &p) { p.green = std::clamp(value, 50, 100); }); }
-void VanguardDisplay::setBlue(int value) { changePicture([value](Picture &p) { p.blue = std::clamp(value, 50, 100); }); }
+void AirlyDisplay::setContrast(int value) { changePicture([value](Picture &p) { p.contrast = std::clamp(value, 50, 150); }); }
+void AirlyDisplay::setGamma(int value) { changePicture([value](Picture &p) { p.gamma = std::clamp(value, 160, 280); }); }
+void AirlyDisplay::setSaturation(int value) { changePicture([value](Picture &p) { p.saturation = std::clamp(value, 50, 180); }); }
+void AirlyDisplay::setWarmth(int value) { changePicture([value](Picture &p) { p.warmth = std::clamp(value, -100, 100); }); }
+void AirlyDisplay::setRed(int value) { changePicture([value](Picture &p) { p.red = std::clamp(value, 50, 100); }); }
+void AirlyDisplay::setGreen(int value) { changePicture([value](Picture &p) { p.green = std::clamp(value, 50, 100); }); }
+void AirlyDisplay::setBlue(int value) { changePicture([value](Picture &p) { p.blue = std::clamp(value, 50, 100); }); }
 
-const QList<std::pair<QString, VanguardDisplay::Picture>> &VanguardDisplay::presetList()
+const QList<std::pair<QString, AirlyDisplay::Picture>> &AirlyDisplay::presetList()
 {
     static const QList<std::pair<QString, Picture>> list{
         {i18nc("@item picture preset", "Standard"), Picture{}},
@@ -254,7 +254,7 @@ const QList<std::pair<QString, VanguardDisplay::Picture>> &VanguardDisplay::pres
     return list;
 }
 
-QStringList VanguardDisplay::presets() const
+QStringList AirlyDisplay::presets() const
 {
     QStringList names;
     for (const auto &[name, picture] : presetList()) {
@@ -263,7 +263,7 @@ QStringList VanguardDisplay::presets() const
     return names;
 }
 
-int VanguardDisplay::preset() const
+int AirlyDisplay::preset() const
 {
     const auto &list = presetList();
     for (int i = 0; i < list.size(); ++i) {
@@ -274,12 +274,12 @@ int VanguardDisplay::preset() const
     return -1;
 }
 
-bool VanguardDisplay::standard() const
+bool AirlyDisplay::standard() const
 {
     return current() == Picture{};
 }
 
-void VanguardDisplay::applyPreset(int index)
+void AirlyDisplay::applyPreset(int index)
 {
     if (index < 0 || index >= presetList().size()) {
         return;
@@ -288,12 +288,12 @@ void VanguardDisplay::applyPreset(int index)
     changePicture([picture](Picture &p) { p = picture; });
 }
 
-void VanguardDisplay::reset()
+void AirlyDisplay::reset()
 {
     applyPreset(0);
 }
 
-void VanguardDisplay::changePicture(const std::function<void(Picture &)> &change)
+void AirlyDisplay::changePicture(const std::function<void(Picture &)> &change)
 {
     if (m_screens.isEmpty()) {
         return;
@@ -309,7 +309,7 @@ void VanguardDisplay::changePicture(const std::function<void(Picture &)> &change
     m_applyTimer.start();
 }
 
-void VanguardDisplay::savePicture()
+void AirlyDisplay::savePicture()
 {
     const Screen &screen = m_screens[m_screen];
     KConfigGroup group = m_config->group(u"Screen-"_s + screen.name);
@@ -323,7 +323,7 @@ void VanguardDisplay::savePicture()
     group.sync();
 }
 
-void VanguardDisplay::applyPicture()
+void AirlyDisplay::applyPicture()
 {
     if (m_screens.isEmpty()) {
         return;
@@ -351,9 +351,9 @@ void VanguardDisplay::applyPicture()
     group.sync();
 }
 
-QString VanguardDisplay::writeProfile(const Screen &screen)
+QString AirlyDisplay::writeProfile(const Screen &screen)
 {
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/vanguard/display"_s;
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/airly/display"_s;
     if (!QDir().mkpath(dir)) {
         return {};
     }
@@ -377,7 +377,7 @@ QString VanguardDisplay::writeProfile(const Screen &screen)
         return {};
     }
 
-    const QByteArray description = u"Vanguard Display (%1)"_s.arg(screen.label).toUtf8();
+    const QByteArray description = u"Airly Display (%1)"_s.arg(screen.label).toUtf8();
     if (cmsMLU *mlu = cmsMLUalloc(nullptr, 1)) {
         cmsMLUsetASCII(mlu, "en", "US", description.constData());
         cmsWriteTag(profile, cmsSigProfileDescriptionTag, mlu);
@@ -432,7 +432,7 @@ QString VanguardDisplay::writeProfile(const Screen &screen)
     return path;
 }
 
-void VanguardDisplay::runDoctor(const QStringList &arguments)
+void AirlyDisplay::runDoctor(const QStringList &arguments)
 {
     // One kscreen-doctor at a time; while one runs, the latest change waits (older ones are
     // replaced by it).
@@ -454,12 +454,12 @@ void VanguardDisplay::runDoctor(const QStringList &arguments)
     m_doctor->start(u"kscreen-doctor"_s, arguments);
 }
 
-QString VanguardDisplay::error() const
+QString AirlyDisplay::error() const
 {
     return m_error;
 }
 
-void VanguardDisplay::setError(const QString &error)
+void AirlyDisplay::setError(const QString &error)
 {
     if (m_error != error) {
         m_error = error;

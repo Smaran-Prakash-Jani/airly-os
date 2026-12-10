@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // Like a Mac's desktop widgets: while an app is in use they fade back, without colour, so they
 // don't show through see-through (Liquid Clear) windows as bright shapes; a click on the desktop

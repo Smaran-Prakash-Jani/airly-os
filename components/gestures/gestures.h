@@ -1,9 +1,9 @@
 /*
-    The Vanguard OS Trackpad Gestures page: what each swipe and pinch with three, four or five
-    fingers does. Saved in kwinrc (group Script-vanguard-gestures) for KWin script
-    vanguard-gestures, which is restarted to pick up each change at once.
+    The Airly OS Trackpad Gestures page: what each swipe and pinch with three, four or five
+    fingers does. Saved in kwinrc (group Script-airly-gestures) for KWin script
+    airly-gestures, which is restarted to pick up each change at once.
 
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
@@ -12,7 +12,7 @@
 #include <KQuickConfigModule>
 #include <KSharedConfig>
 
-class VanguardGestures : public KQuickConfigModule
+class AirlyGestures : public KQuickConfigModule
 {
     Q_OBJECT
 
@@ -22,7 +22,7 @@ class VanguardGestures : public KQuickConfigModule
     Q_PROPERTY(bool atDefaults READ atDefaults NOTIFY choicesChanged)
 
 public:
-    VanguardGestures(QObject *parent, const KPluginMetaData &data);
+    AirlyGestures(QObject *parent, const KPluginMetaData &data);
 
     int revision() const;
     bool atDefaults() const;

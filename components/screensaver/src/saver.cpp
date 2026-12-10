@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #include "saver.h"
 
@@ -25,7 +25,7 @@ constexpr int FadeOutMs = 420;
 
 Saver::Saver(QObject *parent)
     : QObject(parent)
-    , m_config(KSharedConfig::openConfig(u"vanguardscreensaverrc"_s))
+    , m_config(KSharedConfig::openConfig(u"airlyscreensaverrc"_s))
     , m_watcher(KConfigWatcher::create(m_config))
 {
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this] {

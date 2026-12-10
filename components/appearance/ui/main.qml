@@ -1,5 +1,5 @@
 /*
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
@@ -13,7 +13,7 @@ import org.kde.kcmutils as KCM
 KCM.SimpleKCM {
     id: root
 
-    readonly property string wallpaperDir: "file:///usr/share/wallpapers/VanguardTide/contents/"
+    readonly property string wallpaperDir: "file:///usr/share/wallpapers/AirlyTide/contents/"
     readonly property real tileRadius: Kirigami.Units.smallSpacing * 2
 
     // The scheme's own accent: gel blue, lighter in dark mode so it stays readable.

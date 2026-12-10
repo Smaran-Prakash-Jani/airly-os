@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // The Downloads stack, opened from its dock icon like a Mac's: newest files fan up from the
 // icon, or show in a glass grid when there are many (or the dock is at the side, or "Grid" is
@@ -14,7 +14,7 @@ import QtQuick.Layouts
 import Qt.labs.folderlistmodel
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
-import org.vanguard.dock
+import org.airlyos.dock
 
 Window {
     id: stack

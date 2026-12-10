@@ -1,20 +1,20 @@
 #!/usr/bin/python3
-"""Builds the Vanguard Tiles icon themes from Papirus at image build time.
+"""Builds the Airly Tiles icon themes from Papirus at image build time.
 
-Vanguard and Vanguard Dark (mac-icons.py) start from MacTahoe and fall back to these themes for
-every app MacTahoe has no icon for, and for the MacTahoe icons that copy Apple's. Every Papirus app icon is placed on the Vanguard squircle tile, so the dock, Launchpad and app
+Airly and Airly Dark (mac-icons.py) start from MacTahoe and fall back to these themes for
+every app MacTahoe has no icon for, and for the MacTahoe icons that copy Apple's. Every Papirus app icon is placed on the Airly squircle tile, so the dock, Launchpad and app
 lists show one consistent shape, like a Mac. Icons that already are a full square tile are clipped
 to the squircle instead of being boxed twice. Small sizes (menus, tabs, the tray) stay plain
 Papirus, where a tile would make the symbol too small to read. Hand-made icons already present in
 the output folder are kept.
 
 Every other kind of icon (actions, status, panel, places, symbolic...) is linked in from Papirus-Light
-(or Papirus-Dark for Vanguard Tiles Dark), folder by folder. KDE looks for a name, and then for shorter
+(or Papirus-Dark for Airly Tiles Dark), folder by folder. KDE looks for a name, and then for shorter
 forms of it ("display-brightness-symbolic", "display-brightness", ...), inside one theme before it
 tries the themes that theme inherits from; without those folders, a shorter name that matches an
 app tile would win over the exact symbol from Papirus.
 
-    icons.py /usr/share/icons/Papirus /usr/share/icons/Vanguard-Tiles
+    icons.py /usr/share/icons/Papirus /usr/share/icons/Airly-Tiles
 """
 import configparser
 import gzip
@@ -49,7 +49,7 @@ def squircle_path(x: float, y: float, size: float, exponent: float = 5.0, points
 
 TILE = squircle_path(BODY_X, BODY_Y, BODY)
 
-# The Liquid Glass finish every Vanguard tile shares (hand-made icons, Papirus tiles, Settings
+# The Liquid Glass finish every Airly tile shares (hand-made icons, Papirus tiles, Settings
 # panes): a soft shadow under the tile, light pooling at the top and a little shade at the
 # bottom, then over the art a soft glow along the inside of the edge and a rim lit from the
 # upper left and lower right, like the edge of a glass tile. Qt's SVG renderer (KDE's) draws the
@@ -243,9 +243,9 @@ def other_folders(variant: Path) -> list[tuple[str, dict]]:
 def index_theme(name: str, inherits: str, folders: list[tuple[str, dict]]) -> str:
     own = ["scalable/apps"] + [f"{s}/apps" for s in SMALL_SIZES]
     lines = ["[Icon Theme]", f"Name={name}",
-             "Comment=Vanguard OS: app icons on rounded tiles, everything else from Papirus",
+             "Comment=Airly OS: app icons on rounded tiles, everything else from Papirus",
              f"Inherits={inherits},breeze,hicolor", "Example=folder",
-             "Hidden=true",  # a fallback for Vanguard and Vanguard Dark, not a choice of its own
+             "Hidden=true",  # a fallback for Airly and Airly Dark, not a choice of its own
              "",
              "DisplayDepth=32", "FollowsColorScheme=true",
              f"Directories={','.join(own + [f for f, _ in folders])}", "",
@@ -365,7 +365,7 @@ def main(papirus: Path, out: Path) -> None:
     # Apps with an icon Papirus draws only as a toolbar symbol, or not at all (KDE's crash and
     # debugging tools), get a tile too, so no app in Launchpad stands bare. Toolbars still get the
     # symbol: within a theme, KDE takes the folder of the closest size, and the 16-24 px symbol
-    # folders are linked into Vanguard below.
+    # folders are linked into Airly below.
     fallbacks = 0
     for name in sorted(visible_app_icons()):
         if tiled(apps, name) or (source := fallback_source(name, papirus.parent)) is None:
@@ -375,10 +375,10 @@ def main(papirus: Path, out: Path) -> None:
             with gzip.open(apps / f"{name}.svgz", "wt", compresslevel=9) as f:
                 f.write(wrapped)
             fallbacks += 1
-    finish_theme(out, "Vanguard Tiles", papirus, "Papirus-Light", apps)
+    finish_theme(out, "Airly Tiles", papirus, "Papirus-Light", apps)
     # Dark: the same tiles, with Papirus-Dark for everything else.
-    finish_theme(out.parent / f"{out.name}-Dark", "Vanguard Tiles Dark", papirus, "Papirus-Dark", apps)
-    print(f"Vanguard tiles: {made} tiled, {fallbacks} from other sources, {links} links, "
+    finish_theme(out.parent / f"{out.name}-Dark", "Airly Tiles Dark", papirus, "Papirus-Dark", apps)
+    print(f"Airly tiles: {made} tiled, {fallbacks} from other sources, {links} links, "
           f"{kept} hand-made kept, {skipped} skipped")
 
 

@@ -1,11 +1,11 @@
 #!/usr/bin/python3
-"""Turns MacTahoe (GPL-3.0) into the Vanguard and Vanguard Dark icon themes, at image build time.
+"""Turns MacTahoe (GPL-3.0) into the Airly and Airly Dark icon themes, at image build time.
 
-MacTahoe gives Vanguard OS the Mac's look: rounded app icons, blue folders, System Settings-style
+MacTahoe gives Airly OS the Mac's look: rounded app icons, blue folders, System Settings-style
 icons. Some of its icons copy Apple's own apps (Finder, Safari, Calculator, Terminal...), show
 Apple hardware or the Apple logo, or carry Intel's logo. Those are taken out, along with every
-icon that links to them, and the Vanguard tile of the same name goes in their place: our
-hand-made core icons, or else the Papirus icon on a Vanguard tile (Vanguard-Tiles, made by
+icon that links to them, and the Airly tile of the same name goes in their place: our
+hand-made core icons, or else the Papirus icon on an Airly tile (Airly-Tiles, made by
 icons.py). Taking an icon out is not enough on its own: KDE tries shorter forms of a name
 ("preferences-desktop-display", "preferences-desktop"...) inside a theme before the themes it
 inherits from, so a shorter MacTahoe icon could stand in for it.
@@ -14,10 +14,10 @@ App folders come first in the theme's folder list: KDE uses the first folder tha
 some names are both an app and a toolbar symbol in MacTahoe.
 
 MacTahoe also draws the Apple logo as KDE's "start here" icon (the Application Launcher, the
-Welcome Center's tour) in every size. Those go from every folder, and Vanguard's logo takes their
+Welcome Center's tour) in every size. Those go from every folder, and Airly's logo takes their
 place.
 
-    mac-icons.py <Vanguard> <Vanguard-Dark> <Vanguard-Tiles> <Papirus> <hand-made icon folder> <hicolor>
+    mac-icons.py <Airly> <Airly-Dark> <Airly-Tiles> <Papirus> <hand-made icon folder> <hicolor>
 """
 import configparser
 import os
@@ -140,7 +140,7 @@ def apple_logos(theme: Path) -> list[Path]:
 
 
 def put_logo(theme: Path, hicolor: Path, text: str) -> int:
-    """Vanguard's logo as the start-here icons: the colour logo in places/scalable, the
+    """Airly's logo as the start-here icons: the colour logo in places/scalable, the
     one-colour one in places/symbolic, in the text colour of the theme's other symbols (KDE
     recolours it to the look in use; GTK apps keep this colour)."""
     put = 0
@@ -148,11 +148,11 @@ def put_logo(theme: Path, hicolor: Path, text: str) -> int:
         if not own_folder(theme, folder):
             continue
         if suffix:
-            drawing = (hicolor / "symbolic/apps/vanguard-os-symbolic.svg").read_text()
-            assert "#232629" in drawing, "vanguard-os-symbolic.svg: text colour not found"
+            drawing = (hicolor / "symbolic/apps/airly-os-symbolic.svg").read_text()
+            assert "#232629" in drawing, "airly-os-symbolic.svg: text colour not found"
             drawing = drawing.replace("#232629", text)
         else:
-            drawing = (hicolor / "scalable/apps/vanguard-os.svg").read_text()
+            drawing = (hicolor / "scalable/apps/airly-os.svg").read_text()
         first = theme / folder / f"{START_HERE[0]}{suffix}.svg"
         first.write_text(drawing)
         for name in START_HERE[1:]:
@@ -181,7 +181,7 @@ def write_index(theme: Path, name: str, comment: str, inherits: str) -> None:
     index = read_index(theme)
     head = index["Icon Theme"]
     head["Name"], head["Comment"], head["Inherits"] = name, comment, inherits
-    # MacTahoe limits KDE to .svg files; the Vanguard tiles put in above are .svgz.
+    # MacTahoe limits KDE to .svg files; the Airly tiles put in above are .svgz.
     head.pop("KDE-Extensions", None)
     for key in ("Directories", "ScaledDirectories"):
         listed = [f for f in head.get(key, "").split(",") if f]
@@ -226,7 +226,7 @@ def main(light: Path, dark: Path, tiles: Path, papirus: Path, handmade: Path, hi
     for icon in sorted(handmade.iterdir()):
         shutil.copyfile(icon, apps_folder(light) / icon.name)
     # Apps MacTahoe draws only as a small symbol (KFind's magnifier) or not at all: the tile goes
-    # into Vanguard itself, or the symbol would stand in for the app at every size.
+    # into Airly itself, or the symbol would stand in for the app at every size.
     apps = apps_folder(light)
     for name in sorted(visible_app_icons()):
         if any((apps / f"{name}{ext}").exists() for ext in EXTENSIONS):
@@ -235,13 +235,13 @@ def main(light: Path, dark: Path, tiles: Path, papirus: Path, handmade: Path, hi
         if source is not None and source.is_relative_to(Path(os.path.realpath(tiles))):
             shutil.copyfile(source, apps / f"{name}{''.join(source.suffixes[-1:])}")
             replaced += 1
-    write_index(light, "Vanguard", "Vanguard OS icons, based on MacTahoe by Vince Liuice",
-                "Vanguard-Tiles,breeze,hicolor")
-    write_index(dark, "Vanguard Dark", "Vanguard OS icons for the dark look, based on MacTahoe by Vince Liuice",
-                "Vanguard-Tiles-Dark,breeze,hicolor")
-    print(f"Vanguard icons: {len(removed)} + {len(removed_dark)} (dark) MacTahoe icons taken out, "
-          f"{replaced} Vanguard icons put in their place; {len(logos)} Apple logos taken out, "
-          f"{put} Vanguard logos put in")
+    write_index(light, "Airly", "Airly OS icons, based on MacTahoe by Vince Liuice",
+                "Airly-Tiles,breeze,hicolor")
+    write_index(dark, "Airly Dark", "Airly OS icons for the dark look, based on MacTahoe by Vince Liuice",
+                "Airly-Tiles-Dark,breeze,hicolor")
+    print(f"Airly icons: {len(removed)} + {len(removed_dark)} (dark) MacTahoe icons taken out, "
+          f"{replaced} Airly icons put in their place; {len(logos)} Apple logos taken out, "
+          f"{put} Airly logos put in")
 
 
 if __name__ == "__main__":

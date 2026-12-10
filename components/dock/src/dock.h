@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #pragma once
 
@@ -22,7 +22,7 @@ class QDBusServiceWatcher;
  * The dock's settings, and what QML cannot do itself: window regions, starting apps, the Trash,
  * Open at Login, app badges and the shortcut that hides the dock.
  *
- * Settings live in vanguarddockrc ([General]); System Settings writes them and the dock follows
+ * Settings live in airlydockrc ([General]); System Settings writes them and the dock follows
  * changes immediately through KConfigWatcher.
  */
 class Dock : public QObject
@@ -30,7 +30,7 @@ class Dock : public QObject
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
-    Q_CLASSINFO("D-Bus Interface", "org.vanguard.Dock")
+    Q_CLASSINFO("D-Bus Interface", "org.airlyos.Dock")
 
     Q_PROPERTY(int iconSize READ iconSize NOTIFY settingsChanged)
     Q_PROPERTY(bool magnification READ magnification NOTIFY settingsChanged)
@@ -39,7 +39,7 @@ class Dock : public QObject
     Q_PROPERTY(bool autoHide READ autoHide WRITE setAutoHide NOTIFY settingsChanged)
     /// The dock hides, and windows use its room, while a window on this Space is maximised.
     Q_PROPERTY(bool hideForMaximized READ hideForMaximized NOTIFY settingsChanged)
-    /// KWin script vanguard-fullscreen brought the menu bar over a full-screen window: the dock
+    /// KWin script airly-fullscreen brought the menu bar over a full-screen window: the dock
     /// shows that window's title bar under it, like a Mac. titleBarTop is the menu bar's height.
     Q_PROPERTY(bool titleBarShown READ titleBarShown NOTIFY titleBarShownChanged)
     Q_PROPERTY(int titleBarTop READ titleBarTop NOTIFY titleBarShownChanged)
@@ -87,7 +87,7 @@ public:
     QList<QUrl> shelf() const;
     void setShelf(const QList<QUrl> &files);
 
-    /// Vanguard Glass is drawn behind this rounded rectangle of the window (empty rect: none).
+    /// Airly Glass is drawn behind this rounded rectangle of the window (empty rect: none).
     Q_INVOKABLE void setGlassRegion(QWindow *window, const QRectF &rect, qreal radius);
     /// Only this part of the window takes pointer input; the rest passes through to windows below.
     Q_INVOKABLE void setInputRegion(QWindow *window, const QRectF &rect);
@@ -123,7 +123,7 @@ public:
     Q_INVOKABLE void showWindows(const QVariantList &windowIds);
 
 public Q_SLOTS:
-    // Over D-Bus (org.vanguard.Dock, /Dock).
+    // Over D-Bus (org.airlyos.Dock, /Dock).
     Q_SCRIPTABLE void showTitleBar(int top);
     Q_SCRIPTABLE void hideTitleBar();
     Q_SCRIPTABLE void toggleLaunchpad();

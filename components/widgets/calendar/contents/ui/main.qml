@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // A calendar widget like a Mac's: today's weekday in red over a large date on the left, and the
 // month on the right with today circled. Weeks start on the day the language and region use.

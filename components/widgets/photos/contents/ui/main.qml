@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // A Photos widget like a Mac's: one of your photos, edge to edge with rounded corners, a new one
 // every so often (or on a click) with a soft cross-fade, and the day it was taken in the corner.
@@ -128,7 +128,7 @@ PlasmoidItem {
             id: frame
             anchors.fill: parent
             visible: !root.empty
-            // Gives a little when clicked, like the rest of Vanguard.
+            // Gives a little when clicked, like the rest of Airly.
             scale: tap.pressed ? 0.97 : 1
             Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.22; epsilon: 0.002 } }
             layer.enabled: true

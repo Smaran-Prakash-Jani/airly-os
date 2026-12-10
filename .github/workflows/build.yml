@@ -44,9 +44,9 @@ jobs:
       - name: Image name
         run: |
           if [[ "${{ matrix.variant }}" == "nvidia" ]]; then
-            echo "IMAGE_NAME=vanguard-os-nvidia" >> "$GITHUB_ENV"
+            echo "IMAGE_NAME=airly-os-nvidia" >> "$GITHUB_ENV"
           else
-            echo "IMAGE_NAME=vanguard-os" >> "$GITHUB_ENV"
+            echo "IMAGE_NAME=airly-os" >> "$GITHUB_ENV"
           fi
 
       - name: Build image
@@ -60,7 +60,7 @@ jobs:
             --build-arg IMAGE_VENDOR="${IMAGE_VENDOR}" \
             --build-arg IMAGE_TAG="${DEFAULT_TAG}" \
             --label org.opencontainers.image.title="${IMAGE_NAME}" \
-            --label org.opencontainers.image.description="Vanguard OS: a clean, fast Fedora KDE desktop with glass." \
+            --label org.opencontainers.image.description="Airly OS: a clean, fast Fedora KDE desktop with glass." \
             --label org.opencontainers.image.source="https://github.com/${{ github.repository }}" \
             --label org.opencontainers.image.version="0.1.$(date -u +%Y%m%d)-${SHA}" \
             --label org.opencontainers.image.licenses="GPL-3.0-or-later" \

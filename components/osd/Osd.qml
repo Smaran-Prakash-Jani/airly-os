@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // The on-screen display window. Plasma shows it for volume, brightness, microphone, keyboard
 // layout and similar changes, and sets the properties below. KWin places it under the menu bar
-// at the right edge, like a Mac (system_files/usr/share/kwin/scripts/vanguard-osd).
+// at the right edge, like a Mac (system_files/usr/share/kwin/scripts/airly-osd).
 
 import QtQuick
 import org.kde.kirigami as Kirigami

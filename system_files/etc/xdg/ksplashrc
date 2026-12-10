@@ -1,4 +1,4 @@
-# The Vanguard start-up screen (logo and progress bar, like the boot screen).
+# The Airly start-up screen (logo and progress bar, like the boot screen).
 [KSplash]
 Engine=KSplashQML
-Theme=org.vanguard.desktop.light
+Theme=org.airlyos.desktop.light

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include <QObject>
 #include <QQmlEngine>
 
-// When the screen saver shows. It starts after the idle time from vanguardscreensaverrc (KIdleTime,
+// When the screen saver shows. It starts after the idle time from airlyscreensaverrc (KIdleTime,
 // which waits while an app keeps the screen awake) and ends at the next input; QML draws it.
 class Saver : public QObject
 {

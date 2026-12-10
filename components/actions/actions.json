@@ -2,7 +2,7 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "Vanguard OS"
+                "Name": "Airly OS"
             }
         ],
         "Description": "Quick actions, like Spotlight's: timers, screenshots, Dark Mode, Wi-Fi, Do Not Disturb and more",
@@ -10,6 +10,6 @@
         "Icon": "system-run",
         "License": "GPL-3.0-or-later",
         "Name": "Actions",
-        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+        "Website": "https://github.com/Smaran-Prakash-Jani/airly-os"
     }
 }

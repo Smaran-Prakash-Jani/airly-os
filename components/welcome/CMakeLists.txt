@@ -1,11 +1,11 @@
-# Vanguard Welcome Center: KDE's Welcome Center (plasma-welcome) with vanguard.patch applied.
+# Airly Welcome Center: KDE's Welcome Center (plasma-welcome) with airly.patch applied.
 #
 # Its pages are compiled into the program, so files on disk can't replace them. This builds KDE's
-# released source with the patch and installs only the program, to libexec/vanguard;
+# released source with the patch and installs only the program, to libexec/airly;
 # build_files/build.sh then puts it in place of Fedora's /usr/bin/plasma-welcome. Everything else
 # (translations, the desktop file, the KDED module) stays Fedora's.
 cmake_minimum_required(VERSION 3.25)
-project(vanguard-welcome VERSION 0.1 LANGUAGES NONE)
+project(airly-welcome VERSION 0.1 LANGUAGES NONE)
 
 # Keep in step with the plasma-welcome package of the base image (build.sh warns when they differ).
 set(WELCOME_VERSION 6.8.4)
@@ -15,7 +15,7 @@ set(archive "${CMAKE_BINARY_DIR}/plasma-welcome-${WELCOME_VERSION}.tar.xz")
 set(source "${CMAKE_BINARY_DIR}/plasma-welcome-${WELCOME_VERSION}")
 set(build "${CMAKE_BINARY_DIR}/plasma-welcome-build")
 
-if(NOT EXISTS "${source}/.vanguard-patched")
+if(NOT EXISTS "${source}/.airly-patched")
     file(DOWNLOAD
         "https://download.kde.org/stable/plasma/${WELCOME_VERSION}/plasma-welcome-${WELCOME_VERSION}.tar.xz"
         "${archive}"
@@ -24,10 +24,10 @@ if(NOT EXISTS "${source}/.vanguard-patched")
     file(REMOVE_RECURSE "${source}")
     file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${CMAKE_BINARY_DIR}")
     execute_process(
-        COMMAND patch -p1 --forward -i "${CMAKE_CURRENT_SOURCE_DIR}/vanguard.patch"
+        COMMAND patch -p1 --forward -i "${CMAKE_CURRENT_SOURCE_DIR}/airly.patch"
         WORKING_DIRECTORY "${source}"
         COMMAND_ERROR_IS_FATAL ANY)
-    file(TOUCH "${source}/.vanguard-patched")
+    file(TOUCH "${source}/.airly-patched")
 endif()
 
 execute_process(
@@ -44,4 +44,4 @@ add_custom_target(plasma-welcome ALL
     USES_TERMINAL
     VERBATIM)
 
-install(PROGRAMS "${build}/bin/plasma-welcome" DESTINATION libexec/vanguard)
+install(PROGRAMS "${build}/bin/plasma-welcome" DESTINATION libexec/airly)

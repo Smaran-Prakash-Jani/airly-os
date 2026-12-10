@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(vanguard-display VERSION 0.1.0 LANGUAGES CXX)
+project(airly-display VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -25,12 +25,12 @@ find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Config CoreAddons I18n KC
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(LCMS2 REQUIRED IMPORTED_TARGET lcms2)
 
-add_definitions(-DTRANSLATION_DOMAIN=\"kcm_vanguard_display\")
+add_definitions(-DTRANSLATION_DOMAIN=\"kcm_airly_display\")
 
-# Builds the plugin from display.cpp, kcm_vanguard_display.json and ui/.
-kcmutils_add_qml_kcm(kcm_vanguard_display SOURCES display.cpp display.h)
+# Builds the plugin from display.cpp, kcm_airly_display.json and ui/.
+kcmutils_add_qml_kcm(kcm_airly_display SOURCES display.cpp display.h)
 
-target_link_libraries(kcm_vanguard_display PRIVATE
+target_link_libraries(kcm_airly_display PRIVATE
     Qt6::Quick
     KF6::ConfigCore
     KF6::CoreAddons
@@ -38,7 +38,7 @@ target_link_libraries(kcm_vanguard_display PRIVATE
     KF6::KCMUtilsQuick
     PkgConfig::LCMS2
 )
-target_compile_options(kcm_vanguard_display PRIVATE -Wall -Wextra)
+target_compile_options(kcm_airly_display PRIVATE -Wall -Wextra)
 
 
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)

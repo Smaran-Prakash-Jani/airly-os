@@ -1,11 +1,11 @@
 #!/usr/bin/python3
-"""Hand-made Vanguard icons for the core apps, in Liquid Glass: a squircle tile with light pooling
+"""Hand-made Airly icons for the core apps, in Liquid Glass: a squircle tile with light pooling
 at the top and a lit rim, and art built from layered glass pieces, each with its own sheen, rim
 and soft shadow (icons.py: FINISH_DEFS, Glass). Original drawings.
 
-Writes system_files/usr/share/icons/Vanguard-Tiles/scalable/apps/*.svg (plus a copy of Launchpad in
+Writes system_files/usr/share/icons/Airly-Tiles/scalable/apps/*.svg (plus a copy of Launchpad in
 hicolor, for other icon themes). The image build tiles every other Papirus icon around these, and
-they take the place of MacTahoe's icons of the same name in Vanguard and Vanguard Dark.
+they take the place of MacTahoe's icons of the same name in Airly and Airly Dark.
 
     core_icons.py            write the icons
     core_icons.py --sheet F  also write a preview sheet to F (Qt 6's SVG renderer if found, else rsvg)
@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "build_files"))
 from icons import (BODY, BODY_X, BODY_Y, CANVAS, FINISH_DEFS, TILE, Glass, finish_light,  # noqa: E402
                    finish_over, finish_under)
 
-OUT = ROOT / "system_files/usr/share/icons/Vanguard-Tiles/scalable/apps"
+OUT = ROOT / "system_files/usr/share/icons/Airly-Tiles/scalable/apps"
 HICOLOR = ROOT / "system_files/usr/share/icons/hicolor/scalable/apps"
 CX = CANVAS / 2
 CY = BODY_Y + BODY / 2
@@ -189,7 +189,7 @@ def launchpad() -> str:
 
 
 def installer() -> str:
-    """Install Vanguard OS: the Vanguard mark in frosted glass over a progress bar of blue glass."""
+    """Install Airly OS: the Airly mark in frosted glass over a progress bar of blue glass."""
     g = Glass()
     w, h, t = 28, 23, 3.2
     x, y = CX - w / 2, CY - 5 - h / 2
@@ -208,7 +208,7 @@ ICONS = {
     "plasmadiscover": (app_store, ["org.kde.discover"]),
     "user-trash": (lambda: trash(False), []),
     "user-trash-full": (lambda: trash(True), []),
-    "vanguard-launchpad": (launchpad, []),
+    "airly-launchpad": (launchpad, []),
     "org.fedoraproject.AnacondaInstaller": (installer, ["liveinst", "anaconda"]),
 }
 
@@ -237,6 +237,6 @@ if __name__ == "__main__":
                 link.unlink()
             os.symlink(f"{name}.svg", link)
         print("wrote", name, *aliases)
-    (HICOLOR / "vanguard-launchpad.svg").write_text(launchpad())
+    (HICOLOR / "airly-launchpad.svg").write_text(launchpad())
     if "--sheet" in sys.argv:
         sheet(Path(sys.argv[sys.argv.index("--sheet") + 1]), list(ICONS))

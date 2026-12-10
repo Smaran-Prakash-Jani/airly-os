@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // A Control Centre slider, like macOS Tahoe's Display and Sound: a title, then a thin line that
 // fills from the left between a small and a large icon. Drag or click anywhere on the line, roll

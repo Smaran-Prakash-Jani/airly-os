@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Description": "Warm orbs of light in plum and peach.",
+        "Id": "AirlyBloom",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Airly Bloom"
+    }
+}

@@ -1,11 +1,11 @@
-# Vanguard OS
+# Airly OS
 # A Fedora KDE Plasma system image, built on Universal Blue's kinoite-main.
-#   podman build --build-arg VARIANT=main   -t vanguard-os .
-#   podman build --build-arg VARIANT=nvidia --build-arg IMAGE_NAME=vanguard-os-nvidia -t vanguard-os-nvidia .
+#   podman build --build-arg VARIANT=main   -t airly-os .
+#   podman build --build-arg VARIANT=nvidia --build-arg IMAGE_NAME=airly-os-nvidia -t airly-os-nvidia .
 
 ARG FEDORA_VERSION=45
 
-# Vanguard's own parts, compiled against the exact KDE versions in the base image.
+# Airly's own parts, compiled against the exact KDE versions in the base image.
 # A plugin built for another KWin or Qt version can fail to load, so install-build-deps.sh pins them.
 FROM ghcr.io/ublue-os/kinoite-main:${FEDORA_VERSION} AS components
 COPY components /src
@@ -33,7 +33,7 @@ FROM ghcr.io/ublue-os/akmods-nvidia-open:main-${FEDORA_VERSION} AS nvidia-akmods
 FROM ghcr.io/ublue-os/kinoite-main:${FEDORA_VERSION}
 
 ARG VARIANT=main
-ARG IMAGE_NAME=vanguard-os
+ARG IMAGE_NAME=airly-os
 ARG IMAGE_VENDOR=smaran-prakash-jani
 ARG IMAGE_TAG=latest
 

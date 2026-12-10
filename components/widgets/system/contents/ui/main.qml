@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // A system widget in the style of a Mac's battery rings: how busy the processor is and how much
 // memory apps are using, each as a ring that fills, with the figure in the middle.

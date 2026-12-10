@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #pragma once
 
@@ -11,10 +11,10 @@ namespace KDecoration3
 class DecorationButtonGroup;
 }
 
-namespace Vanguard
+namespace Airly
 {
 /**
- * A Vanguard window frame: a title bar in the window's own colour with traffic-light buttons and
+ * An Airly window frame: a title bar in the window's own colour with traffic-light buttons and
  * a centred title, rounded corners (KWin clips the window to them), a hairline outline and a soft
  * shadow. In "shadow" style (windows that draw their own title bar) only the corners, outline and
  * shadow are added.

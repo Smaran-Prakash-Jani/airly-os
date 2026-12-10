@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Description": "A deep blue sheet of glass sweeping across a misty field.",
+        "Id": "AirlyTide",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Airly Tide"
+    }
+}

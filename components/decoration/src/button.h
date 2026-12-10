@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #pragma once
 
 #include <KDecoration3/DecorationButton>
 #include <QVariantList>
 
-namespace Vanguard
+namespace Airly
 {
 class Decoration;
 
@@ -20,7 +20,7 @@ public:
     /// Used by System Settings to preview buttons.
     Button(QObject *parent, const QVariantList &args);
 
-    /// Makes the buttons Vanguard draws; other kinds are left out of the title bar.
+    /// Makes the buttons Airly draws; other kinds are left out of the title bar.
     static KDecoration3::DecorationButton *create(KDecoration3::DecorationButtonType type, KDecoration3::Decoration *decoration, QObject *parent);
 
     void paint(QPainter *painter, const QRectF &repaintArea) override;

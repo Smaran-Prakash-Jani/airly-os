@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // A round Control Centre button, like macOS Tahoe's: a symbol on glass. A switch turns into a
 // white disc with an accent-coloured symbol when on; an action just runs. Its name shows on hover.

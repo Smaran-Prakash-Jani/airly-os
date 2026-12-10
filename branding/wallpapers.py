@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Renders the Vanguard wallpapers at every shipped size, light and dark.
+"""Renders the Airly wallpapers at every shipped size, light and dark.
 
     python3 branding/wallpapers.py [out_dir] [--preview]
 
 Each wallpaper is a pure function of screen position (in units of screen height, centred), so every
 size is drawn directly at full resolution instead of being scaled from one master. Rendering runs in
-horizontal strips to keep memory small. Output: <out>/usr/share/wallpapers/Vanguard<Name>/...
+horizontal strips to keep memory small. Output: <out>/usr/share/wallpapers/Airly<Name>/...
 Needs numpy and Pillow.
 """
 import json
@@ -213,7 +213,7 @@ def main():
     preview = "--preview" in sys.argv
     sizes = [(1600, 1000)] if preview else SIZES
     for name, (fn, description) in WALLPAPERS.items():
-        root = os.path.join(out, "usr/share/wallpapers", f"Vanguard{name}")
+        root = os.path.join(out, "usr/share/wallpapers", f"Airly{name}")
         for dark, sub in ((False, "images"), (True, "images_dark")):
             os.makedirs(os.path.join(root, "contents", sub), exist_ok=True)
             for w, h in sizes:
@@ -222,8 +222,8 @@ def main():
                 print(f"{name} {'dark' if dark else 'light'} {w}x{h}", flush=True)
         render(fn, 800, 500, False).resize((400, 250), Image.LANCZOS).save(os.path.join(root, "contents/screenshot.png"))
         with open(os.path.join(root, "metadata.json"), "w") as f:
-            json.dump({"KPlugin": {"Authors": [{"Name": "Vanguard OS"}], "Description": description,
-                                   "Id": f"Vanguard{name}", "License": "CC-BY-SA-4.0", "Name": f"Vanguard {name}"}},
+            json.dump({"KPlugin": {"Authors": [{"Name": "Airly OS"}], "Description": description,
+                                   "Id": f"Airly{name}", "License": "CC-BY-SA-4.0", "Name": f"Airly {name}"}},
                       f, indent=4)
             f.write("\n")
 

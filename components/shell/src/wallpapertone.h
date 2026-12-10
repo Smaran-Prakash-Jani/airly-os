@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #pragma once
 
@@ -16,7 +16,7 @@
 ///
 /// Also the picture's own colour (`accent`: the hue that covers the most of it, weighted by how
 /// vivid each part is) and the widget style chosen in Appearance (`widgetStyle`, "clear" or
-/// "tinted", kdeglobals [Vanguard] WidgetStyle): tinted widgets take on the picture's colour,
+/// "tinted", kdeglobals [Airly] WidgetStyle): tinted widgets take on the picture's colour,
 /// like macOS Tahoe's tinted look.
 class WallpaperTone : public QObject
 {

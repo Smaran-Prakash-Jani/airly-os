@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(vanguard-corners VERSION 0.1.0 LANGUAGES CXX)
+project(airly-corners VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,16 +27,16 @@ find_package(KWin REQUIRED COMPONENTS kwineffects)
 find_package(epoxy REQUIRED)
 
 if(KWin_VERSION VERSION_LESS 6.8 OR KWin_VERSION VERSION_GREATER_EQUAL 6.9)
-    message(WARNING "Vanguard Corners is written for KWin 6.8; found ${KWin_VERSION}.")
+    message(WARNING "Airly Corners is written for KWin 6.8; found ${KWin_VERSION}.")
 endif()
 
 # KWin's factory macro wraps K_PLUGIN_FACTORY_WITH_JSON; tell AutoMoc so the plugin metadata is embedded.
 list(APPEND CMAKE_AUTOMOC_MACRO_NAMES "KWIN_EFFECT_FACTORY_SUPPORTED")
 
-add_library(vanguard_corners MODULE src/corners.cpp src/main.cpp)
-target_link_libraries(vanguard_corners PRIVATE KWin::kwin KF6::ConfigCore)
-target_compile_options(vanguard_corners PRIVATE -Wall -Wextra)
+add_library(airly_corners MODULE src/corners.cpp src/main.cpp)
+target_link_libraries(airly_corners PRIVATE KWin::kwin KF6::ConfigCore)
+target_compile_options(airly_corners PRIVATE -Wall -Wextra)
 
-install(TARGETS vanguard_corners DESTINATION ${KDE_INSTALL_PLUGINDIR}/kwin/effects/plugins)
+install(TARGETS airly_corners DESTINATION ${KDE_INSTALL_PLUGINDIR}/kwin/effects/plugins)
 
 feature_summary(WHAT ALL FATAL_ON_MISSING_REQUIRED_PACKAGES)

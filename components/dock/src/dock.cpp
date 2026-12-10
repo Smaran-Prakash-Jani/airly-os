@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #include "dock.h"
 
@@ -70,7 +70,7 @@ QString autostartPath(const QString &storageId)
 
 Dock::Dock(QObject *parent)
     : QObject(parent)
-    , m_config(KSharedConfig::openConfig(u"vanguarddockrc"_s))
+    , m_config(KSharedConfig::openConfig(u"airlydockrc"_s))
     , m_watcher(KConfigWatcher::create(m_config))
 {
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &changed, const QByteArrayList &names) {
@@ -131,9 +131,9 @@ Dock::Dock(QObject *parent)
 
     setupShortcut();
 
-    // KWin script vanguard-fullscreen and the trackpad gestures reach the dock here.
+    // KWin script airly-fullscreen and the trackpad gestures reach the dock here.
     bus.registerObject(u"/Dock"_s, this, QDBusConnection::ExportScriptableSlots);
-    bus.registerService(u"org.vanguard.Dock"_s);
+    bus.registerService(u"org.airlyos.Dock"_s);
 }
 
 KConfigGroup Dock::group() const
@@ -518,14 +518,14 @@ void Dock::setInputRegion(QWindow *window, const QRectF &rect)
 }
 
 // Option-Command-D on a Mac turns dock hiding on and off; here Meta+Alt+D. Changeable in System
-// Settings, Keyboard, Shortcuts, under Vanguard Dock.
+// Settings, Keyboard, Shortcuts, under Airly Dock.
 void Dock::setupShortcut()
 {
     auto *action = new QAction(this);
     action->setObjectName(u"toggle-autohide"_s);
     action->setText(u"Turn Dock Hiding On or Off"_s);
-    action->setProperty("componentName", u"vanguard-dock"_s);
-    action->setProperty("componentDisplayName", u"Vanguard Dock"_s);
+    action->setProperty("componentName", u"airly-dock"_s);
+    action->setProperty("componentDisplayName", u"Airly Dock"_s);
     const QList<QKeySequence> keys = {QKeySequence(Qt::META | Qt::ALT | Qt::Key_D)};
     KGlobalAccel::self()->setDefaultShortcut(action, keys);
     KGlobalAccel::self()->setShortcut(action, keys);
@@ -537,8 +537,8 @@ void Dock::setupShortcut()
     auto *launchpad = new QAction(this);
     launchpad->setObjectName(u"show-launchpad"_s);
     launchpad->setText(u"Show Launchpad"_s);
-    launchpad->setProperty("componentName", u"vanguard-dock"_s);
-    launchpad->setProperty("componentDisplayName", u"Vanguard Dock"_s);
+    launchpad->setProperty("componentName", u"airly-dock"_s);
+    launchpad->setProperty("componentDisplayName", u"Airly Dock"_s);
     KGlobalAccel::self()->setDefaultShortcut(launchpad, {});
     KGlobalAccel::self()->setShortcut(launchpad, {});
     connect(launchpad, &QAction::triggered, this, &Dock::launchpadRequested);

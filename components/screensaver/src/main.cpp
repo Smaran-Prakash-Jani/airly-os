@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #include "saver.h"
 
@@ -16,10 +16,10 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     app.setQuitOnLastWindowClosed(false);
 
-    KAboutData about(u"vanguard-screensaver"_s, u"Vanguard Screen Saver"_s, u"0.1"_s,
+    KAboutData about(u"airly-screensaver"_s, u"Airly Screen Saver"_s, u"0.1"_s,
                      u"Pixel snow over every screen while the computer is left alone"_s, KAboutLicense::GPL_V3,
-                     u"© 2026 Vanguard OS"_s);
-    about.setDesktopFileName(u"org.vanguard.screensaver"_s);
+                     u"© 2026 Airly OS"_s);
+    about.setDesktopFileName(u"org.airlyos.screensaver"_s);
     KAboutData::setApplicationData(about);
 
     QCommandLineParser parser;
@@ -30,15 +30,15 @@ int main(int argc, char *argv[])
     about.processCommandLine(&parser);
 
     // One per session. A second start hands its arguments to the running one and exits, so
-    // `vanguard-screensaver --preview` (System Settings) shows the snow straight away.
+    // `airly-screensaver --preview` (System Settings) shows the snow straight away.
     KDBusService service(KDBusService::Unique);
 
     QQmlApplicationEngine engine;
-    engine.loadFromModule("org.vanguard.screensaver", "Main");
+    engine.loadFromModule("org.airlyos.screensaver", "Main");
     if (engine.rootObjects().isEmpty()) {
         return 1;
     }
-    auto *saver = engine.singletonInstance<Saver *>("org.vanguard.screensaver", "Saver");
+    auto *saver = engine.singletonInstance<Saver *>("org.airlyos.screensaver", "Saver");
     QObject::connect(&service, &KDBusService::activateRequested, saver, [saver](const QStringList &arguments) {
         if (arguments.contains(u"--preview"_s)) {
             saver->start();

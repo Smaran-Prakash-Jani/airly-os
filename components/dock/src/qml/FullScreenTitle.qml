@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // The title bar of a full-screen window, which comes down under the menu bar when the pointer
 // rests on the top edge, like a Mac's: the close, minimise and leave-full-screen buttons and the
-// window's title. KWin script vanguard-fullscreen says when (Dock.titleBarShown) and how tall the
+// window's title. KWin script airly-fullscreen says when (Dock.titleBarShown) and how tall the
 // menu bar is (Dock.titleBarTop). Sizes and colours match the window decoration's.
 
 pragma ComponentBehavior: Bound
@@ -12,7 +12,7 @@ import QtQuick
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
-import org.vanguard.dock
+import org.airlyos.dock
 
 Window {
     id: bar

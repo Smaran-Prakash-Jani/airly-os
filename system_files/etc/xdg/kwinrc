@@ -1,20 +1,20 @@
-# Vanguard Glass takes the place of Blur and Background contrast.
+# Airly Glass takes the place of Blur and Background contrast.
 [Plugins]
 blurEnabled=false
 contrastEnabled=false
-vanguard_glassEnabled=true
+airly_glassEnabled=true
 # Volume, brightness and other on-screen displays appear under the menu bar, at the right.
-vanguard-osdEnabled=true
+airly-osdEnabled=true
 # New windows open in the middle of the screen; another window of the same app is cascaded.
-vanguard-placementEnabled=true
+airly-placementEnabled=true
 # Alt+Q quits the app in front, like Command-Q.
-vanguard-quitEnabled=true
+airly-quitEnabled=true
 # Full screen like a Mac: a Space of its own per full-screen window, menu bar at the top edge.
-vanguard-fullscreenEnabled=true
+airly-fullscreenEnabled=true
 # Trackpad gestures like a Mac's (System Settings > Trackpad Gestures).
-vanguard-gesturesEnabled=true
+airly-gesturesEnabled=true
 # A screen that is plugged in gets a Mac-like scale the first time (150 % on a 16-inch 2560x1600).
-vanguard-displayscaleEnabled=true
+airly-displayscaleEnabled=true
 # Minimising pours the window into the dock, like the Genie effect on a Mac.
 magiclampEnabled=true
 squashEnabled=false
@@ -34,16 +34,16 @@ translucencyEnabled=true
 # No bouncing cursor while an app starts; its dock icon bounces instead.
 startupfeedbackEnabled=false
 
-# Vanguard window frames: traffic lights on the left (close, minimise, maximise), no side borders.
+# Airly window frames: traffic lights on the left (close, minimise, maximise), no side borders.
 [org.kde.kdecoration2]
-library=org.vanguard.decoration
+library=org.airlyos.decoration
 theme=
 ButtonsOnLeft=XIA
 ButtonsOnRight=
 BorderSize=None
 BorderSizeAuto=false
 
-# No hot corner: the Vanguard menu sits in the top-left corner, and a Mac has none by default.
+# No hot corner: the Airly menu sits in the top-left corner, and a Mac has none by default.
 # Overview (like Mission Control) stays on Meta+W and the touchpad swipe up.
 [Effect-overview]
 BorderActivate=9

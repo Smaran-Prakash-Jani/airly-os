@@ -1,10 +1,10 @@
 #!/usr/bin/bash
-# Turns a Vanguard OS image into a live session with an installer.
+# Turns an Airly OS image into a live session with an installer.
 # Used only to build the ISO (see .github/workflows/build-iso.yml); never part of the installed system.
 # Adapted from Titanoboa's Bazzite example (github.com/ublue-os/titanoboa, Apache-2.0).
 set -exo pipefail
 
-: "${IMAGE_REF:?}"      # e.g. ghcr.io/smaran-prakash-jani/vanguard-os
+: "${IMAGE_REF:?}"      # e.g. ghcr.io/smaran-prakash-jani/airly-os
 : "${IMAGE_TAG:=latest}"
 : "${VARIANT:=main}"
 SRC=/src
@@ -34,13 +34,13 @@ dnf5 -y install --enable-repo=fedora-cisco-openh264 --allowerasing \
     firefox anaconda-live libblockdev-{btrfs,lvm,dm}
 mkdir -p /var/lib/rpm-state # needed by the Anaconda web UI
 
-cat >/etc/anaconda/profile.d/vanguard.conf <<'EOF'
-# Anaconda profile for Vanguard OS
+cat >/etc/anaconda/profile.d/airly.conf <<'EOF'
+# Anaconda profile for Airly OS
 [Profile]
-profile_id = vanguard
+profile_id = airly
 
 [Profile Detection]
-os_id = vanguard
+os_id = airly
 
 [Network]
 default_on_boot = FIRST_WIRED_WITH_LINK
@@ -71,13 +71,13 @@ use_geolocation = False
 EOF
 
 source /etc/os-release
-echo "Vanguard OS ${IMAGE_VERSION:-0.1} (Fedora ${VERSION_ID} base)" >/etc/system-release
+echo "Airly OS ${IMAGE_VERSION:-0.1} (Fedora ${VERSION_ID} base)" >/etc/system-release
 
 mkdir -p /usr/share/anaconda/post-scripts
 cat >>/usr/share/anaconda/interactive-defaults.ks <<EOF
 
 %pre --erroronfail
-mkdir -p /tmp/vanguard-install-logs
+mkdir -p /tmp/airly-install-logs
 %end
 
 # Remove the EFI dir; must match efi_dir in the profile.
@@ -86,21 +86,21 @@ rm -rf /mnt/sysroot/boot/efi/EFI/fedora
 %end
 
 ostreecontainer --url=${IMAGE_REF}:${IMAGE_TAG} --transport=containers-storage --no-signature-verification
-%include /usr/share/anaconda/post-scripts/vanguard-updates.ks
-%include /usr/share/anaconda/post-scripts/vanguard-flatpaks.ks
+%include /usr/share/anaconda/post-scripts/airly-updates.ks
+%include /usr/share/anaconda/post-scripts/airly-flatpaks.ks
 EOF
 
 # After install, track the signed image in the registry, so updates are verified.
-cat >/usr/share/anaconda/post-scripts/vanguard-updates.ks <<EOF
-%post --erroronfail --log=/tmp/vanguard-install-logs/updates.log
+cat >/usr/share/anaconda/post-scripts/airly-updates.ks <<EOF
+%post --erroronfail --log=/tmp/airly-install-logs/updates.log
 sed -i 's|container-image-reference=.*|container-image-reference=ostree-image-signed:docker://${IMAGE_REF}:${IMAGE_TAG}|' /ostree/deploy/default/deploy/*.origin
 systemctl disable flatpak-add-fedora-repos.service || :
 %end
 EOF
 
 # Copy the Flatpak apps from the live session onto the new system.
-cat >/usr/share/anaconda/post-scripts/vanguard-flatpaks.ks <<'EOF'
-%post --erroronfail --nochroot --log=/tmp/vanguard-install-logs/flatpaks.log
+cat >/usr/share/anaconda/post-scripts/airly-flatpaks.ks <<'EOF'
+%post --erroronfail --nochroot --log=/tmp/airly-install-logs/flatpaks.log
 deployment="$(ostree rev-parse --repo=/mnt/sysimage/ostree/repo ostree/0/1/0)"
 target="/mnt/sysimage/ostree/deploy/default/deploy/$deployment.0/var/lib/"
 mkdir -p "$target"
@@ -117,15 +117,15 @@ EOF
 # On the first reboot, the blue MOK screen asks for the password "universalblue".
 if [[ "${VARIANT}" == "nvidia" ]]; then
     dnf5 -y install --setopt=install_weak_deps=0 mokutil
-    mkdir -p /usr/share/vanguard-os
-    curl --retry 3 -Lo /usr/share/vanguard-os/akmods-ublue.der \
+    mkdir -p /usr/share/airly-os
+    curl --retry 3 -Lo /usr/share/airly-os/akmods-ublue.der \
         https://github.com/ublue-os/akmods/raw/main/certs/public_key.der
-    echo '%include /usr/share/anaconda/post-scripts/vanguard-secureboot.ks' >>/usr/share/anaconda/interactive-defaults.ks
-    cat >/usr/share/anaconda/post-scripts/vanguard-secureboot.ks <<'EOF'
-%post --nochroot --log=/tmp/vanguard-install-logs/secureboot.log
-if [[ -d /sys/firmware/efi && -f /usr/share/vanguard-os/akmods-ublue.der ]]; then
+    echo '%include /usr/share/anaconda/post-scripts/airly-secureboot.ks' >>/usr/share/anaconda/interactive-defaults.ks
+    cat >/usr/share/anaconda/post-scripts/airly-secureboot.ks <<'EOF'
+%post --nochroot --log=/tmp/airly-install-logs/secureboot.log
+if [[ -d /sys/firmware/efi && -f /usr/share/airly-os/akmods-ublue.der ]]; then
     mokutil --timeout -1 || :
-    echo -e "universalblue\nuniversalblue" | mokutil --import /usr/share/vanguard-os/akmods-ublue.der || :
+    echo -e "universalblue\nuniversalblue" | mokutil --import /usr/share/airly-os/akmods-ublue.der || :
 fi
 %end
 EOF
@@ -137,7 +137,7 @@ mkdir -p /boot/efi
 cp -av /usr/lib/efi/*/*/EFI /boot/efi/
 cp -v /boot/efi/EFI/fedora/grubx64.efi /boot/efi/EFI/BOOT/fbx64.efi
 
-label="Vanguard-OS"
+label="Airly-OS"
 kargs="quiet rhgb root=live:CDLABEL=${label} enforcing=0 rd.live.image"
 if [[ "${VARIANT}" == "nvidia" ]]; then
     kargs="${kargs} rd.driver.blacklist=nouveau modprobe.blacklist=nouveau nvidia-drm.modeset=1"
@@ -149,10 +149,10 @@ grub2:
   default: 0
   timeout: 5
   entries:
-    - name: "Try or install Vanguard OS"
+    - name: "Try or install Airly OS"
       linux: "/images/pxeboot/vmlinuz ${kargs}"
       initrd: "/images/pxeboot/initrd.img"
-    - name: "Try or install Vanguard OS (basic graphics)"
+    - name: "Try or install Airly OS (basic graphics)"
       linux: "/images/pxeboot/vmlinuz quiet rhgb root=live:CDLABEL=${label} enforcing=0 rd.live.image nomodeset"
       initrd: "/images/pxeboot/initrd.img"
 EOF
@@ -187,7 +187,7 @@ for s in rpm-ostreed-automatic.timer bootc-fetch-apply-updates.timer uupd.timer 
     fi
 done
 # grub-boot-success marks a boot as good in the boot menu, which a live USB does not have.
-for s in ublue-flatpak-manager.service ublue-user-setup.service podman-auto-update.timer vanguard-ai-tools.service \
+for s in ublue-flatpak-manager.service ublue-user-setup.service podman-auto-update.timer airly-ai-tools.service \
     grub-boot-success.timer; do
     if [[ -e "/usr/lib/systemd/user/$s" || -e "/etc/systemd/user/$s" ]]; then
         systemctl --global disable "$s" || :
@@ -195,8 +195,8 @@ for s in ublue-flatpak-manager.service ublue-user-setup.service podman-auto-upda
 done
 
 # Put the installer first in the dock, and skip the wallet prompt.
-sed -i 's|^Launchers=|Launchers=applications:liveinst.desktop,|' /etc/xdg/vanguarddockrc
-grep -q '^Launchers=applications:liveinst.desktop,' /etc/xdg/vanguarddockrc
+sed -i 's|^Launchers=|Launchers=applications:liveinst.desktop,|' /etc/xdg/airlydockrc
+grep -q '^Launchers=applications:liveinst.desktop,' /etc/xdg/airlydockrc
 mkdir -p /etc/skel/.config
 printf '[Wallet]\nEnabled=false\n' >/etc/skel/.config/kwalletrc
 

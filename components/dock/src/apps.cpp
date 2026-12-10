@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #include "apps.h"
 
@@ -21,7 +21,7 @@ void Apps::reload()
     // terminal (htop, nvtop...) and the developer and debugging tools below stay out of it, though
     // search still finds them. Entries meant for other desktops (NotShowIn=KDE) stay out too.
     static const QSet<QString> tools = {
-        QStringLiteral("org.vanguard.launchpad"),
+        QStringLiteral("org.airlyos.launchpad"),
         QStringLiteral("org.kde.drkonqi.coredump.gui"),
         QStringLiteral("org.kde.kdebugsettings"),
         QStringLiteral("org.kde.kjournaldbrowser"),

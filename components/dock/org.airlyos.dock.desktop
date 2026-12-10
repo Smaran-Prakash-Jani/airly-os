@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Airly Dock
+Comment=The dock and Launchpad
+Exec=/usr/bin/airly-dock
+Icon=airly-os
+NoDisplay=true
+OnlyShowIn=KDE;
+# Lets KWin give the dock the list of open windows and live pictures of minimised ones, and
+# show an app's windows side by side.
+X-KDE-Wayland-Interfaces=org_kde_plasma_window_management,zkde_screencast_unstable_v1
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.Effect.WindowView1

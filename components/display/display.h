@@ -1,5 +1,5 @@
 /*
-    The Vanguard OS Advanced Display page: how large everything looks on each screen (like a Mac's
+    The Airly OS Advanced Display page: how large everything looks on each screen (like a Mac's
     "Larger Text ... More Space"), and its picture: contrast, gamma, saturation, colour temperature
     and colour balance. Every change applies straight away.
 
@@ -7,7 +7,7 @@
     display hardware's gamma table, so it costs nothing while you work, and Night Light still works
     on top of it.
 
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
@@ -25,7 +25,7 @@
 #include <QTimer>
 #include <QVariantList>
 
-class VanguardDisplay : public KQuickConfigModule
+class AirlyDisplay : public KQuickConfigModule
 {
     Q_OBJECT
 
@@ -54,7 +54,7 @@ class VanguardDisplay : public KQuickConfigModule
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
 public:
-    VanguardDisplay(QObject *parent, const KPluginMetaData &data);
+    AirlyDisplay(QObject *parent, const KPluginMetaData &data);
 
     void load() override;
 
@@ -91,7 +91,7 @@ public:
 
     /// A Mac-like scale for a screen: about 120 logical pixels per inch on a laptop's own screen,
     /// 110 on a monitor (as a MacBook and a Studio Display look by default), in quarter steps.
-    /// Same rule as /usr/libexec/vanguard/display-scale.
+    /// Same rule as /usr/libexec/airly/display-scale.
     static double recommendedScale(bool internal, double widthMm, double heightMm, int widthPx, int heightPx);
 
 Q_SIGNALS:

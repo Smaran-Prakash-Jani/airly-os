@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // Wi-Fi in the menu bar, like a Mac's: the fan shows the signal (Ethernet shows its own sign).
 // The menu turns Wi-Fi on and off, shows the network in use and the others in reach, joins one

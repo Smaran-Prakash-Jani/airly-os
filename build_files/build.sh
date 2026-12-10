@@ -1,26 +1,26 @@
 #!/usr/bin/bash
-# Builds Vanguard OS on top of Universal Blue's kinoite-main image (Fedora + KDE Plasma).
+# Builds Airly OS on top of Universal Blue's kinoite-main image (Fedora + KDE Plasma).
 # Runs inside the container build; see the Containerfile.
 set -xeuo pipefail
 
 : "${VARIANT:=main}"                 # main | nvidia
-: "${IMAGE_NAME:=vanguard-os}"
+: "${IMAGE_NAME:=airly-os}"
 : "${IMAGE_VENDOR:=smaran-prakash-jani}"
 : "${IMAGE_TAG:=latest}"
-VANGUARD_VERSION="0.1"
+AIRLY_VERSION="0.1"
 FEDORA_VERSION="$(rpm -E %fedora)"
 IMAGE_REF="ghcr.io/${IMAGE_VENDOR}/${IMAGE_NAME}"
-REPO_URL="https://github.com/Smaran-Prakash-Jani/vanguard-os"
+REPO_URL="https://github.com/Smaran-Prakash-Jani/airly-os"
 
 ### Files ######################################################################
 cp -a /ctx/system_files/. /
 # The light look shares the dark look's desktop layout and start-up screen. Plasma refuses a
 # package file reached through a link that leaves the package, so they are copied, not linked.
 for part in layouts splash; do
-    cp -a "/usr/share/plasma/look-and-feel/org.vanguard.desktop/contents/${part}" \
-        /usr/share/plasma/look-and-feel/org.vanguard.desktop.light/contents/
+    cp -a "/usr/share/plasma/look-and-feel/org.airlyos.desktop/contents/${part}" \
+        /usr/share/plasma/look-and-feel/org.airlyos.desktop.light/contents/
 done
-# Vanguard's own compiled parts (see the components stage in the Containerfile).
+# Airly's own compiled parts (see the components stage in the Containerfile).
 cp -a /ctx/components/. /
 # The on-screen display (components/osd) replaces Osd.qml and OsdItem.qml in Plasma's module,
 # which otherwise loads its own compiled copy ("prefer" in qmldir). If Plasma renames or moves
@@ -29,7 +29,7 @@ osd=/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd
 grep -qx 'Osd [0-9.]* Osd.qml' "${osd}/qmldir"
 grep -qx 'OsdItem [0-9.]* OsdItem.qml' "${osd}/qmldir"
 for file in Osd.qml OsdItem.qml; do
-    grep -q 'SPDX-FileCopyrightText: 2026 Vanguard OS' "${osd}/${file}"
+    grep -q 'SPDX-FileCopyrightText: 2026 Airly OS' "${osd}/${file}"
 done
 sed -i '/^prefer /d' "${osd}/qmldir"
 
@@ -51,24 +51,24 @@ dnf5 -y install \
 ### Branding ###################################################################
 # os-release: keep VERSION_ID (dnf and friends rely on it), change the names.
 sed -i \
-    -e "s|^NAME=.*|NAME=\"Vanguard OS\"|" \
-    -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"Vanguard OS ${VANGUARD_VERSION}\"|" \
-    -e "s|^VERSION=.*|VERSION=\"${VANGUARD_VERSION} (Fedora ${FEDORA_VERSION} base)\"|" \
-    -e "s|^ID=.*|ID=vanguard\nID_LIKE=\"fedora\"|" \
+    -e "s|^NAME=.*|NAME=\"Airly OS\"|" \
+    -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"Airly OS ${AIRLY_VERSION}\"|" \
+    -e "s|^VERSION=.*|VERSION=\"${AIRLY_VERSION} (Fedora ${FEDORA_VERSION} base)\"|" \
+    -e "s|^ID=.*|ID=airly\nID_LIKE=\"fedora\"|" \
     -e "s|^VARIANT=.*|VARIANT=\"Desktop\"|" \
     -e "s|^VARIANT_ID=.*|VARIANT_ID=${IMAGE_NAME}|" \
-    -e "s|^LOGO=.*|LOGO=vanguard-os|" \
+    -e "s|^LOGO=.*|LOGO=airly-os|" \
     -e "s|^HOME_URL=.*|HOME_URL=\"${REPO_URL}\"|" \
     -e "s|^DOCUMENTATION_URL=.*|DOCUMENTATION_URL=\"${REPO_URL}#readme\"|" \
     -e "s|^SUPPORT_URL=.*|SUPPORT_URL=\"${REPO_URL}/issues\"|" \
     -e "s|^BUG_REPORT_URL=.*|BUG_REPORT_URL=\"${REPO_URL}/issues\"|" \
-    -e "s|^DEFAULT_HOSTNAME=.*|DEFAULT_HOSTNAME=\"vanguard\"|" \
+    -e "s|^DEFAULT_HOSTNAME=.*|DEFAULT_HOSTNAME=\"airly\"|" \
     -e "/^REDHAT_BUGZILLA_PRODUCT/d" \
     -e "/^REDHAT_SUPPORT_PRODUCT/d" \
     /usr/lib/os-release
-grep -q '^LOGO=' /usr/lib/os-release || echo 'LOGO=vanguard-os' >>/usr/lib/os-release
-grep -q '^DEFAULT_HOSTNAME=' /usr/lib/os-release || echo 'DEFAULT_HOSTNAME="vanguard"' >>/usr/lib/os-release
-echo "IMAGE_VERSION=\"${VANGUARD_VERSION}\"" >>/usr/lib/os-release
+grep -q '^LOGO=' /usr/lib/os-release || echo 'LOGO=airly-os' >>/usr/lib/os-release
+grep -q '^DEFAULT_HOSTNAME=' /usr/lib/os-release || echo 'DEFAULT_HOSTNAME="airly"' >>/usr/lib/os-release
+echo "IMAGE_VERSION=\"${AIRLY_VERSION}\"" >>/usr/lib/os-release
 cat /usr/lib/os-release
 
 # Universal Blue's tools read the image identity from here.
@@ -86,22 +86,22 @@ fi
 
 # Fedora's own KDE defaults must not override ours.
 for f in /usr/share/kde-settings/kde-profile/default/xdg/kdeglobals; do
-    [[ -f "$f" ]] && sed -i 's|^LookAndFeelPackage=.*|LookAndFeelPackage=org.vanguard.desktop.light|' "$f"
+    [[ -f "$f" ]] && sed -i 's|^LookAndFeelPackage=.*|LookAndFeelPackage=org.airlyos.desktop.light|' "$f"
 done
 
-# Boot splash: Fedora's spinner, with the Vanguard mark.
-theme=/usr/share/plymouth/themes/vanguard
+# Boot splash: Fedora's spinner, with the Airly mark.
+theme=/usr/share/plymouth/themes/airly
 cp -an /usr/share/plymouth/themes/spinner/. "$theme"/
 rm -f "$theme/spinner.plymouth"
-sed -e 's|^Name=.*|Name=Vanguard OS|' \
-    -e 's|^Description=.*|Description=Vanguard OS boot splash|' \
-    -e 's|/spinner$|/vanguard|' \
+sed -e 's|^Name=.*|Name=Airly OS|' \
+    -e 's|^Description=.*|Description=Airly OS boot splash|' \
+    -e 's|/spinner$|/airly|' \
     -e 's|^WatermarkVerticalAlignment=.*|WatermarkVerticalAlignment=.42|' \
-    /usr/share/plymouth/themes/spinner/spinner.plymouth >"$theme/vanguard.plymouth"
-grep -q '^WatermarkVerticalAlignment=' "$theme/vanguard.plymouth" ||
-    sed -i '/^\[two-step\]/a WatermarkHorizontalAlignment=.5\nWatermarkVerticalAlignment=.42' "$theme/vanguard.plymouth"
-cat "$theme/vanguard.plymouth"
-plymouth-set-default-theme vanguard
+    /usr/share/plymouth/themes/spinner/spinner.plymouth >"$theme/airly.plymouth"
+grep -q '^WatermarkVerticalAlignment=' "$theme/airly.plymouth" ||
+    sed -i '/^\[two-step\]/a WatermarkHorizontalAlignment=.5\nWatermarkVerticalAlignment=.42' "$theme/airly.plymouth"
+cat "$theme/airly.plymouth"
+plymouth-set-default-theme airly
 
 # Icons and app style from MacTahoe by Vince Liuice: icons GPL-3.0, Kvantum style LGPL-3.0.
 # Fetched at fixed commits and checked, so every build gets the same files.
@@ -117,30 +117,30 @@ fetch_mactahoe MacTahoe-icon-theme 839848b9a8a38a92a6936e30c4abe35cc6f2546d \
 fetch_mactahoe MacTahoe-kde cbf6a1f71b591d143184855d62f6272ce533e7c3 \
     b8b427a036438100faeaf2204cde3e5b4e09efc1a06e7b620a072167bd6b4256 "${mactahoe}/kde"
 
-# Vanguard Tiles: every Papirus app icon on a Vanguard squircle tile (hand-made ones in
-# system_files win). Hidden; Vanguard and Vanguard Dark fall back to it.
-python3 /ctx/icons.py /usr/share/icons/Papirus /usr/share/icons/Vanguard-Tiles
-# Vanguard and Vanguard Dark: MacTahoe, without the icons that copy Apple's (mac-icons.py).
-# MacTahoe's installer makes Vanguard, Vanguard-light and Vanguard-dark; the light variant, its
+# Airly Tiles: every Papirus app icon on an Airly squircle tile (hand-made ones in
+# system_files win). Hidden; Airly and Airly Dark fall back to it.
+python3 /ctx/icons.py /usr/share/icons/Papirus /usr/share/icons/Airly-Tiles
+# Airly and Airly Dark: MacTahoe, without the icons that copy Apple's (mac-icons.py).
+# MacTahoe's installer makes Airly, Airly-light and Airly-dark; the light variant, its
 # Mac cursors and its icon cache step are left out.
 mkdir -p "${mactahoe}/bin" "${mactahoe}/out"
 printf '#!/bin/sh\nexit 0\n' >"${mactahoe}/bin/gtk-update-icon-cache"
 chmod +x "${mactahoe}/bin/gtk-update-icon-cache"
-PATH="${mactahoe}/bin:${PATH}" bash "${mactahoe}/icons/install.sh" -d "${mactahoe}/out" -n Vanguard
-rm -rf "${mactahoe}/out/Vanguard-light" "${mactahoe}"/out/*/cursors "${mactahoe}"/out/*/cursors_scalable
-mv -T "${mactahoe}/out/Vanguard" /usr/share/icons/Vanguard
-mv -T "${mactahoe}/out/Vanguard-dark" /usr/share/icons/Vanguard-Dark
-python3 /ctx/mac-icons.py /usr/share/icons/Vanguard /usr/share/icons/Vanguard-Dark \
-    /usr/share/icons/Vanguard-Tiles /usr/share/icons/Papirus \
-    /ctx/system_files/usr/share/icons/Vanguard-Tiles/scalable/apps \
+PATH="${mactahoe}/bin:${PATH}" bash "${mactahoe}/icons/install.sh" -d "${mactahoe}/out" -n Airly
+rm -rf "${mactahoe}/out/Airly-light" "${mactahoe}"/out/*/cursors "${mactahoe}"/out/*/cursors_scalable
+mv -T "${mactahoe}/out/Airly" /usr/share/icons/Airly
+mv -T "${mactahoe}/out/Airly-dark" /usr/share/icons/Airly-Dark
+python3 /ctx/mac-icons.py /usr/share/icons/Airly /usr/share/icons/Airly-Dark \
+    /usr/share/icons/Airly-Tiles /usr/share/icons/Papirus \
+    /ctx/system_files/usr/share/icons/Airly-Tiles/scalable/apps \
     /ctx/system_files/usr/share/icons/hicolor
-test -z "$(find /usr/share/icons/Vanguard /usr/share/icons/Vanguard-Dark -xtype l -print -quit)"
-for theme in Vanguard Vanguard-Dark Vanguard-Tiles Vanguard-Tiles-Dark; do
+test -z "$(find /usr/share/icons/Airly /usr/share/icons/Airly-Dark -xtype l -print -quit)"
+for theme in Airly Airly-Dark Airly-Tiles Airly-Tiles-Dark; do
     gtk-update-icon-cache -qf "/usr/share/icons/${theme}" || true
 done
 # Kvantum draws the Mac-style controls of Qt apps; the light and dark looks pick its variant.
 python3 /ctx/kvantum.py "${mactahoe}/kde/Kvantum/MacTahoe" /usr/share/color-schemes /usr/share/Kvantum
-for style in Vanguard VanguardDark; do
+for style in Airly AirlyDark; do
     cp "${mactahoe}/kde/LICENSE" "${mactahoe}/kde/AUTHORS" "/usr/share/Kvantum/${style}/"
 done
 rm -rf "${mactahoe}"
@@ -151,7 +151,7 @@ python3 /ctx/mac-shortcuts.py /usr/share/applications/org.kde.spectacle.desktop
 # Plain names for the core apps, like a Mac: Files, Terminal and App Store.
 python3 /ctx/app-names.py /usr/share/applications
 
-# The lock screen, laid out like the Mac's (usr/share/vanguard/lockscreen). Plasma reads it from
+# The lock screen, laid out like the Mac's (usr/share/airly/lockscreen). Plasma reads it from
 # the desktop shell package, so ours replaces that package's layout files; the unlocking code in
 # them is KDE's 6.8 code, unchanged. If they ever fail to load, the locker falls back to its own
 # built-in screen, so nobody gets locked out.
@@ -161,30 +161,30 @@ plasma="$(rpm -q --qf '%{VERSION}' plasma-desktop)"
 if [[ "${plasma}" != 6.8.* ]]; then
     echo "::warning::Plasma ${plasma}: the lock screen layout is based on Plasma 6.8; check it still unlocks."
 fi
-install -m 0644 /usr/share/vanguard/lockscreen/{LockScreenUi,MainBlock,GlassClock}.qml "${lockscreen}/"
+install -m 0644 /usr/share/airly/lockscreen/{LockScreenUi,MainBlock,GlassClock}.qml "${lockscreen}/"
 # Menus and popups from the menu bar float just below it, rounded all round (floating-popups.py
 # edits two lines of the same package's applet popup; it warns and leaves it if they've changed).
 python3 /ctx/floating-popups.py /usr/share/plasma/shells/org.kde.plasma.desktop/contents/applet/CompactApplet.qml
 
-# The Welcome Center with Vanguard's fixes (components/welcome): KDE's 6.8.4 program built with a
+# The Welcome Center with Airly's fixes (components/welcome): KDE's 6.8.4 program built with a
 # small patch to two of its pages (no stray small icon or grey logo smudge around the install and
 # App Store buttons). Its pages are compiled in, so the whole program is replaced; the package's
 # other files stay. Placed after the packages above, so installing plasma-welcome can't undo it.
 welcome="$(rpm -q --queryformat '%{VERSION}' plasma-welcome)"
 if [[ "${welcome}" != 6.8.4 ]]; then
-    echo "::warning::plasma-welcome ${welcome}: Vanguard's Welcome Center is built from 6.8.4; update components/welcome."
+    echo "::warning::plasma-welcome ${welcome}: Airly's Welcome Center is built from 6.8.4; update components/welcome."
 fi
-mv -f /usr/libexec/vanguard/plasma-welcome /usr/bin/plasma-welcome
+mv -f /usr/libexec/airly/plasma-welcome /usr/bin/plasma-welcome
 
 ### Signed updates #############################################################
 # Updates are only accepted when they carry our cosign signature.
-install -Dm0644 /ctx/cosign.pub /etc/pki/containers/vanguard-os.pub
+install -Dm0644 /ctx/cosign.pub /etc/pki/containers/airly-os.pub
 policy=/etc/containers/policy.json
 [[ -f "$policy" ]] || echo '{"default":[{"type":"insecureAcceptAnything"}],"transports":{"docker":{}}}' >"$policy"
 tmp="$(mktemp)"
-jq --arg key /etc/pki/containers/vanguard-os.pub \
-    '.transports.docker["ghcr.io/smaran-prakash-jani/vanguard-os"] = [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]
-     | .transports.docker["ghcr.io/smaran-prakash-jani/vanguard-os-nvidia"] = [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]' \
+jq --arg key /etc/pki/containers/airly-os.pub \
+    '.transports.docker["ghcr.io/smaran-prakash-jani/airly-os"] = [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]
+     | .transports.docker["ghcr.io/smaran-prakash-jani/airly-os-nvidia"] = [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]' \
     "$policy" >"$tmp"
 mv "$tmp" "$policy"
 chmod 0644 "$policy"
@@ -192,16 +192,16 @@ chmod 0644 "$policy"
 ### Services ###################################################################
 # No usage counting.
 systemctl disable rpm-ostree-countme.timer || true
-# The Vanguard dock starts with every Plasma session.
-systemctl --global enable vanguard-dock.service
+# The Airly dock starts with every Plasma session.
+systemctl --global enable airly-dock.service
 # The AI coding tools are installed for each user at first login (see ai-tools-setup).
-systemctl --global enable vanguard-ai-tools.service
+systemctl --global enable airly-ai-tools.service
 # Every new screen gets a Mac-like scale (see display-scale).
-systemctl --global enable vanguard-display-scale.service
+systemctl --global enable airly-display-scale.service
 # The file manager gets the Finder's look for each user, once (see finder-defaults).
-systemctl --global enable vanguard-finder-defaults.service
+systemctl --global enable airly-finder-defaults.service
 # Pixel snow after a few idle minutes (see components/screensaver).
-systemctl --global enable vanguard-screensaver.service
+systemctl --global enable airly-screensaver.service
 
 ### NVIDIA #####################################################################
 if [[ "${VARIANT}" == "nvidia" ]]; then

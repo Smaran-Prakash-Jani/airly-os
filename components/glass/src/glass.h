@@ -1,10 +1,10 @@
 /*
-    Vanguard Glass: the one glass material of Vanguard OS.
+    Airly Glass: the one glass material of Airly OS.
 
     Based on KWin's Blur effect (Plasma 6.8):
     SPDX-FileCopyrightText: 2010 Fredrik Höglund <fredrik@kde.org>
     SPDX-FileCopyrightText: 2018 Alex Nemeth <alex.nemeth329@gmail.com>
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
 
     SPDX-License-Identifier: GPL-3.0-or-later
 */
@@ -34,7 +34,7 @@ class BackgroundEffectItem;
 class GLRenderTimeQuery;
 }
 
-namespace Vanguard
+namespace Airly
 {
 
 using namespace KWin;
@@ -85,7 +85,7 @@ public:
 
     int requestedEffectChainPosition() const override
     {
-        return 20; // same slot as KWin's blur, which Vanguard Glass replaces
+        return 20; // same slot as KWin's blur, which Airly Glass replaces
     }
 
 public Q_SLOTS:
@@ -298,4 +298,4 @@ inline bool GlassEffect::provides(Effect::Feature feature)
     return Effect::provides(feature);
 }
 
-} // namespace Vanguard
+} // namespace Airly

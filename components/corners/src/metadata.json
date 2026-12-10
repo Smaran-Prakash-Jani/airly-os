@@ -2,15 +2,15 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "Vanguard OS"
+                "Name": "Airly OS"
             }
         ],
         "Category": "Appearance",
-        "Description": "Rounds the corners of every screen, like a MacBook's display. The size is Radius in the Effect-vanguard_corners group of kwinrc (logical pixels; 0 for square corners).",
+        "Description": "Rounds the corners of every screen, like a MacBook's display. The size is Radius in the Effect-airly_corners group of kwinrc (logical pixels; 0 for square corners).",
         "EnabledByDefault": true,
         "License": "GPL-3.0-or-later",
         "Name": "Rounded Screen Corners",
         "Version": "0.1",
-        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+        "Website": "https://github.com/Smaran-Prakash-Jani/airly-os"
     }
 }

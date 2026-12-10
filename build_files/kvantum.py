@@ -1,13 +1,13 @@
 #!/usr/bin/python3
-"""Builds the Vanguard and Vanguard Dark Kvantum themes from MacTahoe's (LGPL-3.0).
+"""Builds the Airly and Airly Dark Kvantum themes from MacTahoe's (LGPL-3.0).
 
 Kvantum draws the Mac-style buttons, fields, tabs and scroll bars of Qt apps. The see-through
 windows come from the glass effect (components/glass), so Kvantum's own translucency is off and
 window, dialog and toolbar backgrounds are plain fills in the colour scheme's colours: the effect
 recognises those colours and lets the glass through them.
 
-Each look picks a variant through its widget style: "kvantum" uses Vanguard and "kvantum-dark"
-uses VanguardDark, so open apps restyle when the look changes between light and dark.
+Each look picks a variant through its widget style: "kvantum" uses Airly and "kvantum-dark"
+uses AirlyDark, so open apps restyle when the look changes between light and dark.
 
     kvantum.py <MacTahoe-kde>/Kvantum/MacTahoe /usr/share/color-schemes /usr/share/Kvantum
 """
@@ -16,9 +16,9 @@ import re
 import sys
 from pathlib import Path
 
-THEMES = [  # (MacTahoe theme, colour scheme, Vanguard theme, comment)
-    ("MacTahoe", "VanguardLight", "Vanguard", "Vanguard OS light style, based on MacTahoe by Vince Liuice"),
-    ("MacTahoeDark", "VanguardDark", "VanguardDark", "Vanguard OS dark style, based on MacTahoe by Vince Liuice"),
+THEMES = [  # (MacTahoe theme, colour scheme, Airly theme, comment)
+    ("MacTahoe", "AirlyLight", "Airly", "Airly OS light style, based on MacTahoe by Vince Liuice"),
+    ("MacTahoeDark", "AirlyDark", "AirlyDark", "Airly OS dark style, based on MacTahoe by Vince Liuice"),
 ]
 
 
@@ -109,7 +109,7 @@ def capsule_svg(states: dict, name_prefix: str = CAPSULE, x: int = 4000) -> str:
     interior, so every piece carries the fill as well as its stretch of rim. Corners are drawn
     at 16 units, about the size they're shown at, so the 1-unit rim stays a hairline."""
     S, W = 16, 4  # corner size, stretchable edge length
-    out = [f'<g id="vanguard-{name_prefix}">']
+    out = [f'<g id="airly-{name_prefix}">']
 
     def paint(colour):
         return f'fill="{colour[0]}" fill-opacity="{colour[1]}"'

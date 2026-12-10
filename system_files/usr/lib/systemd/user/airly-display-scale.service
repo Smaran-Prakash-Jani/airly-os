@@ -1,0 +1,11 @@
+[Unit]
+Description=Give new screens a Mac-like scale
+Documentation=https://github.com/Smaran-Prakash-Jani/airly-os
+After=plasma-kwin_wayland.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/airly/display-scale
+
+[Install]
+WantedBy=plasma-workspace.target

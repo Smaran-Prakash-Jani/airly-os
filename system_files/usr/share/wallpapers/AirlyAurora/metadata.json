@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Description": "A grainy spectrum of colour drifting through fog.",
+        "Id": "AirlyAurora",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Airly Aurora"
+    }
+}

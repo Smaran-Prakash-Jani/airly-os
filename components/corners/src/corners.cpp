@@ -1,5 +1,5 @@
 /*
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
 
     SPDX-License-Identifier: GPL-3.0-or-later
 */
@@ -19,7 +19,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace Vanguard
+namespace Airly
 {
 
 // Each corner is a square of the radius's size. "fromCentre" runs from (0, 0) at the circle's
@@ -53,7 +53,7 @@ CornersEffect::CornersEffect()
 {
     m_shader = ShaderManager::instance()->generateCustomShader(ShaderTrait::MapTexture, s_vertexSource, s_fragmentSource);
     if (!m_shader) {
-        qWarning("Vanguard Corners: the corner shader did not compile");
+        qWarning("Airly Corners: the corner shader did not compile");
         return;
     }
     m_matrixLocation = m_shader->uniformLocation("modelViewProjectionMatrix");
@@ -70,7 +70,7 @@ bool CornersEffect::supported()
 
 void CornersEffect::reconfigure(ReconfigureFlags)
 {
-    const KConfigGroup group = effects->config()->group(QStringLiteral("Effect-vanguard_corners"));
+    const KConfigGroup group = effects->config()->group(QStringLiteral("Effect-airly_corners"));
     m_radius = std::clamp(group.readEntry("Radius", 10.0), 0.0, 64.0);
     effects->addRepaintFull();
 }
@@ -132,6 +132,6 @@ bool CornersEffect::paintScreen(const RenderTarget &renderTarget, const RenderVi
     return true;
 }
 
-} // namespace Vanguard
+} // namespace Airly
 
 #include "moc_corners.cpp"

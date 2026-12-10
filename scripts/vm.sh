@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Boots Vanguard OS in a fast QEMU/KVM virtual machine with GPU-accelerated graphics (virgl).
+# Boots Airly OS in a fast QEMU/KVM virtual machine with GPU-accelerated graphics (virgl).
 #
-#   scripts/vm.sh vanguard-os.iso            # live session (and installer), with a 64 GB virtual disk
-#   scripts/vm.sh --disk vanguard.qcow2      # boot a system installed earlier
+#   scripts/vm.sh airly-os.iso            # live session (and installer), with a 64 GB virtual disk
+#   scripts/vm.sh --disk airly.qcow2      # boot a system installed earlier
 #
-# Environment: RAM (default 6G), CPUS (4), DISK (vanguard.qcow2), RES (2560x1600),
+# Environment: RAM (default 6G), CPUS (4), DISK (airly.qcow2), RES (2560x1600),
 #              HEADLESS=1 to render off-screen (view with a VNC client on localhost:5),
 #              QMP=path to expose a QMP socket (screenshots, keys).
 set -euo pipefail
 
 RAM="${RAM:-6G}"
 CPUS="${CPUS:-4}"
-DISK="${DISK:-vanguard.qcow2}"
+DISK="${DISK:-airly.qcow2}"
 RES="${RES:-2560x1600}"
 ISO=""
 

@@ -4,7 +4,7 @@
     xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
     http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
     <kcfgfile arg="true"/>
-    <group name="Effect-vanguard_glass">
+    <group name="Effect-airly_glass">
         <!-- 1 = Subtle (blur, tint, lit rim), 2 = Full (adds edge refraction). Off = effect disabled. -->
         <entry name="Level" type="Int">
             <default>2</default>

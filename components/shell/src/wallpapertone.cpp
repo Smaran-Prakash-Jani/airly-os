@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #include "wallpapertone.h"
 
@@ -49,7 +49,7 @@ WallpaperTone::WallpaperTone(QObject *parent)
             // A light/dark switch: pictures with a dark variant change with it.
             QTimer::singleShot(300, this, &WallpaperTone::update);
         }
-        if (group.name() == "Vanguard"_L1) {
+        if (group.name() == "Airly"_L1) {
             readWidgetStyle();
         }
     });
@@ -59,7 +59,7 @@ WallpaperTone::WallpaperTone(QObject *parent)
 
 void WallpaperTone::readWidgetStyle()
 {
-    const QString style = KSharedConfig::openConfig(u"kdeglobals"_s)->group(u"Vanguard"_s).readEntry("WidgetStyle", u"clear"_s).toLower();
+    const QString style = KSharedConfig::openConfig(u"kdeglobals"_s)->group(u"Airly"_s).readEntry("WidgetStyle", u"clear"_s).toLower();
     if (style != m_widgetStyle) {
         m_widgetStyle = style;
         Q_EMIT widgetStyleChanged();

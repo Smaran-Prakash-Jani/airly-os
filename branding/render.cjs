@@ -16,21 +16,21 @@ function out(file) {
 
 (async () => {
   const logo = fs.readFileSync(path.join(SRC, 'logo.svg'));
-  fs.copyFileSync(path.join(SRC, 'logo.svg'), out(path.join(SYS, 'usr/share/icons/hicolor/scalable/apps/vanguard-os.svg')));
+  fs.copyFileSync(path.join(SRC, 'logo.svg'), out(path.join(SYS, 'usr/share/icons/hicolor/scalable/apps/airly-os.svg')));
   fs.copyFileSync(
     path.join(SRC, 'logo-symbolic.svg'),
-    out(path.join(SYS, 'usr/share/icons/hicolor/symbolic/apps/vanguard-os-symbolic.svg')),
+    out(path.join(SYS, 'usr/share/icons/hicolor/symbolic/apps/airly-os-symbolic.svg')),
   );
   for (const s of [48, 256]) {
     await sharp(logo, { density: 72 * (s / 128) * 2 })
       .resize(s, s)
       .png()
-      .toFile(out(path.join(SYS, `usr/share/icons/hicolor/${s}x${s}/apps/vanguard-os.png`)));
+      .toFile(out(path.join(SYS, `usr/share/icons/hicolor/${s}x${s}/apps/airly-os.png`)));
   }
   // Boot splash mark, drawn on black by Plymouth.
   await sharp(logo, { density: 72 * 2 })
     .resize(112, 112)
     .png()
-    .toFile(out(path.join(SYS, 'usr/share/plymouth/themes/vanguard/watermark.png')));
+    .toFile(out(path.join(SYS, 'usr/share/plymouth/themes/airly/watermark.png')));
   console.log('rendered');
 })();

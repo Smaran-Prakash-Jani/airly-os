@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #include "button.h"
 
@@ -15,7 +15,7 @@
 #include <QPointer>
 #include <QTimer>
 
-namespace Vanguard
+namespace Airly
 {
 using KDecoration3::DecorationButtonType;
 
@@ -31,7 +31,7 @@ Button::Button(DecorationButtonType type, Decoration *decoration, QObject *paren
     });
 
     if (type == DecorationButtonType::Maximize) {
-        // Like a Mac, the green button takes the window full screen (KWin script vanguard-fullscreen
+        // Like a Mac, the green button takes the window full screen (KWin script airly-fullscreen
         // gives it a Space of its own); Alt-click fills the screen between the menu bar and the
         // dock instead, as double-clicking the title bar does. Replaces KDecoration's own
         // connection, which would maximise.
@@ -65,7 +65,7 @@ void Button::zoom(Qt::MouseButton button)
                                                            QStringLiteral("/component/kwin"),
                                                            QStringLiteral("org.kde.kglobalaccel.Component"),
                                                            QStringLiteral("invokeShortcut"));
-        call << QStringLiteral("Vanguard Full Screen");
+        call << QStringLiteral("Airly Full Screen");
         QDBusConnection::sessionBus().send(call);
     });
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // What the on-screen display shows. A level (volume, brightness...) is drawn as the Control
 // Centre's slider: a rounded track filled with white, with the symbol inside on the left, and

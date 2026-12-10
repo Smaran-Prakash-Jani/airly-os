@@ -1,5 +1,5 @@
 <!DOCTYPE RCC><RCC version="1.0">
-<qresource prefix="/effects/vanguard_glass/">
+<qresource prefix="/effects/airly_glass/">
   <file>shaders/vertex.vert</file>
   <file>shaders/shape.vert</file>
   <file>shaders/downsample.frag</file>

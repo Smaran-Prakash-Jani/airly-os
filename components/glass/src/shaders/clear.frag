@@ -1,6 +1,6 @@
 #version 140
 
-// Vanguard Glass, Liquid Clear: an app window drawn over the glass behind it.
+// Airly Glass, Liquid Clear: an app window drawn over the glass behind it.
 //
 // Every pixel of the window's plain background colour (one of the colour scheme's background
 // colours) turns partly see-through, by the clarity setting. Text stays solid: a pixel on the line

@@ -1,0 +1,11 @@
+[Unit]
+Description=Give the file manager the Finder's look
+Documentation=https://github.com/Smaran-Prakash-Jani/airly-os
+Before=plasma-plasmashell.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/airly/finder-defaults
+
+[Install]
+WantedBy=plasma-workspace.target

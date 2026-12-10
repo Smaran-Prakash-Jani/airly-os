@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #include "shadow.h"
 
@@ -11,7 +11,7 @@
 #include <cmath>
 #include <vector>
 
-namespace Vanguard
+namespace Airly
 {
 namespace
 {

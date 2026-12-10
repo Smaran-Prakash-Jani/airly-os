@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // The resize handle of a control in Edit Controls, like macOS Tahoe's: a short white arc hugging
 // the control's bottom-right corner. Dragging it reports how far it has moved; Control Centre

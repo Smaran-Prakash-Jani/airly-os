@@ -20,12 +20,12 @@ EDITS = [
     (
         "margin: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentPrefersFloatingApplets) ? Kirigami.Units.largeSpacing : 0",
         "margin: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentPrefersFloatingApplets) ? Kirigami.Units.largeSpacing\n"
-        "            // Vanguard OS: panel popups float a little below the bar (floating-popups.py).\n"
+        "            // Airly OS: panel popups float a little below the bar (floating-popups.py).\n"
         "            : Plasmoid.location === PlasmaCore.Types.Floating ? 0 : Kirigami.Units.smallSpacing",
     ),
     (
         "            : PlasmaCore.AppletPopup.AtScreenEdges | PlasmaCore.AppletPopup.AtPanelEdges",
-        "            // Vanguard OS: and keep all four borders, so they are rounded all round.\n"
+        "            // Airly OS: and keep all four borders, so they are rounded all round.\n"
         "            : PlasmaCore.AppletPopup.Never",
     ),
 ]

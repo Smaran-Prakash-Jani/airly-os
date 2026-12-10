@@ -1,0 +1,17 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Description": "The Airly OS desktop in light: a menu bar along the top, a floating dock and the Studio wallpaper.",
+        "Id": "org.airlyos.desktop.light",
+        "License": "GPL-3.0-or-later",
+        "Name": "Airly Light",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/airly-os"
+    },
+    "X-Plasma-MainScript": "defaults"
+}

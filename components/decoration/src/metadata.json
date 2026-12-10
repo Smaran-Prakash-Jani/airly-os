@@ -2,15 +2,15 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "Vanguard OS"
+                "Name": "Airly OS"
             }
         ],
         "Description": "Traffic-light buttons, centred titles, rounded corners and soft shadows.",
         "EnabledByDefault": true,
         "License": "GPL-3.0-or-later",
-        "Name": "Vanguard",
+        "Name": "Airly",
         "Version": "0.1",
-        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+        "Website": "https://github.com/Smaran-Prakash-Jani/airly-os"
     },
     "org.kde.kdecoration3": {
         "blur": false,

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include <QtGlobal>
 
 // Sizes are in logical pixels; KWin scales them for the screen.
-namespace Vanguard::Metrics
+namespace Airly::Metrics
 {
 constexpr qreal CornerRadius = 14;
 constexpr qreal MinTitleBarHeight = 30;
@@ -20,7 +20,7 @@ constexpr qreal ResizeArea = 6;            // invisible grab area outside the wi
 }
 
 // The three button colours, a darker ring for each, and the glyph colour shown on hover.
-namespace Vanguard::Colors
+namespace Airly::Colors
 {
 struct Light {
     QColor fill;

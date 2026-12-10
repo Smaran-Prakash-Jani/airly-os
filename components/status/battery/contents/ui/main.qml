@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // The battery in the menu bar, like a Mac's: the charge as a number and a battery shape that
 // fills (red when low, a bolt while charging). Its menu shows the power source, the time left,

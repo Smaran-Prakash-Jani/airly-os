@@ -2,17 +2,17 @@
     "KPlugin": {
         "Authors": [
             {
-                "Name": "Vanguard OS"
+                "Name": "Airly OS"
             }
         ],
         "Category": "Environment and Weather",
         "Description": "The weather where you choose, now and for the next hours, on glass like a Mac's (forecasts from Open-Meteo)",
         "Icon": "weather-few-clouds",
-        "Id": "org.vanguard.widget.weather",
+        "Id": "org.airlyos.widget.weather",
         "License": "GPL-3.0-or-later",
         "Name": "Weather",
         "Version": "0.1",
-        "Website": "https://github.com/Smaran-Prakash-Jani/vanguard-os"
+        "Website": "https://github.com/Smaran-Prakash-Jani/airly-os"
     },
     "KPackageStructure": "Plasma/Applet",
     "X-Plasma-API-Minimum-Version": "6.0"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drive a Vanguard OS test VM started by scripts/vm.sh with QMP=<socket>.
+"""Drive an Airly OS test VM started by scripts/vm.sh with QMP=<socket>.
 
     scripts/qmp.py <socket> shot out.png             screenshot of the VM's screen
     scripts/qmp.py <socket> keys ctrl-alt-t           press keys together (QEMU key names)

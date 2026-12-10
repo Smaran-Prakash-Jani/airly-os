@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
-// Vanguard Runner: a cat in the menu bar that runs faster the busier the processor is. Its menu
+// Airly Runner: a cat in the menu bar that runs faster the busier the processor is. Its menu
 // shows processor, memory, storage and network use. The numbers come from Plasma's own system
 // statistics service (ksystemstats), which System Monitor uses too.
 

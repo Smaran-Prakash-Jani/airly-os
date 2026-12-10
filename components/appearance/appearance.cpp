@@ -1,5 +1,5 @@
 /*
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
@@ -19,33 +19,33 @@
 #include <algorithm>
 #include <cmath>
 
-K_PLUGIN_CLASS_WITH_JSON(VanguardAppearance, "kcm_vanguard_appearance.json")
+K_PLUGIN_CLASS_WITH_JSON(AirlyAppearance, "kcm_airly_appearance.json")
 
 namespace
 {
-const QString s_lightLook = QStringLiteral("org.vanguard.desktop.light");
-const QString s_darkLook = QStringLiteral("org.vanguard.desktop");
-const QString s_glassEffect = QStringLiteral("vanguard_glass");
+const QString s_lightLook = QStringLiteral("org.airlyos.desktop.light");
+const QString s_darkLook = QStringLiteral("org.airlyos.desktop");
+const QString s_glassEffect = QStringLiteral("airly_glass");
 const QString s_properties = QStringLiteral("org.freedesktop.DBus.Properties");
 
 // Dock icon sizes in logical pixels for Small, Medium and Large, and the size each grows to
-// under the pointer. The dock reads these from vanguarddockrc and follows every change.
+// under the pointer. The dock reads these from airlydockrc and follows every change.
 constexpr int s_dockSizes[] = {44, 56, 72};
 constexpr int s_dockMagnified[] = {72, 88, 112};
 }
 
-VanguardAppearance::VanguardAppearance(QObject *parent, const KPluginMetaData &data)
+AirlyAppearance::AirlyAppearance(QObject *parent, const KPluginMetaData &data)
     : KQuickConfigModule(parent, data)
     , m_globals(KSharedConfig::openConfig(QStringLiteral("kdeglobals")))
     , m_kwin(KSharedConfig::openConfig(QStringLiteral("kwinrc")))
-    , m_dock(KSharedConfig::openConfig(QStringLiteral("vanguarddockrc")))
-    , m_saver(KSharedConfig::openConfig(QStringLiteral("vanguardscreensaverrc")))
+    , m_dock(KSharedConfig::openConfig(QStringLiteral("airlydockrc")))
+    , m_saver(KSharedConfig::openConfig(QStringLiteral("airlyscreensaverrc")))
 {
-    // Like the rest of Vanguard: changes apply as soon as they are made.
+    // Like the rest of Airly: changes apply as soon as they are made.
     setButtons(NoAdditionalButton);
 }
 
-void VanguardAppearance::load()
+void AirlyAppearance::load()
 {
     m_globals->reparseConfiguration();
     m_kwin->reparseConfiguration();
@@ -57,15 +57,15 @@ void VanguardAppearance::load()
         m_theme = kde.readEntry("LookAndFeelPackage", s_darkLook) == s_lightLook ? 0 : 1;
     }
     m_reducedMotion = kde.readEntry("AnimationDurationFactor", 1.0) <= 0.0;
-    m_widgetStyle = m_globals->group(QStringLiteral("Vanguard")).readEntry("WidgetStyle", QStringLiteral("clear")).toLower();
+    m_widgetStyle = m_globals->group(QStringLiteral("Airly")).readEntry("WidgetStyle", QStringLiteral("clear")).toLower();
 
     const KConfigGroup general = m_globals->group(QStringLiteral("General"));
     m_accent = general.hasKey("AccentColor") ? general.readEntry("AccentColor", QColor()) : QColor();
 
-    const bool glassOn = m_kwin->group(QStringLiteral("Plugins")).readEntry("vanguard_glassEnabled", true);
-    m_glass = glassOn ? std::clamp(m_kwin->group(QStringLiteral("Effect-vanguard_glass")).readEntry("Level", 2), 1, 2) : 0;
-    m_windowClarity = std::clamp(m_kwin->group(QStringLiteral("Effect-vanguard_glass")).readEntry("WindowClarity", 50), 0, 100);
-    m_menuBarBackground = m_kwin->group(QStringLiteral("Effect-vanguard_glass")).readEntry("MenuBarBackground", false);
+    const bool glassOn = m_kwin->group(QStringLiteral("Plugins")).readEntry("airly_glassEnabled", true);
+    m_glass = glassOn ? std::clamp(m_kwin->group(QStringLiteral("Effect-airly_glass")).readEntry("Level", 2), 1, 2) : 0;
+    m_windowClarity = std::clamp(m_kwin->group(QStringLiteral("Effect-airly_glass")).readEntry("WindowClarity", 50), 0, 100);
+    m_menuBarBackground = m_kwin->group(QStringLiteral("Effect-airly_glass")).readEntry("MenuBarBackground", false);
 
     Q_EMIT themeChanged();
     Q_EMIT reducedMotionChanged();
@@ -80,12 +80,12 @@ void VanguardAppearance::load()
 
 // Light, dark or automatic ////////////////////////////////////////////////////
 
-int VanguardAppearance::theme() const
+int AirlyAppearance::theme() const
 {
     return m_theme;
 }
 
-void VanguardAppearance::setTheme(int theme)
+void AirlyAppearance::setTheme(int theme)
 {
     if (theme == m_theme || theme < 0 || theme > 2) {
         return;
@@ -107,17 +107,17 @@ void VanguardAppearance::setTheme(int theme)
 
 // Accent colour ///////////////////////////////////////////////////////////////
 
-QColor VanguardAppearance::accentColor() const
+QColor AirlyAppearance::accentColor() const
 {
     return m_accent;
 }
 
-bool VanguardAppearance::customAccent() const
+bool AirlyAppearance::customAccent() const
 {
     return m_accent.isValid();
 }
 
-void VanguardAppearance::setAccent(const QColor &color)
+void AirlyAppearance::setAccent(const QColor &color)
 {
     if (!color.isValid() || color == m_accent) {
         return;
@@ -128,7 +128,7 @@ void VanguardAppearance::setAccent(const QColor &color)
     Q_EMIT accentColorChanged();
 }
 
-void VanguardAppearance::resetAccent()
+void AirlyAppearance::resetAccent()
 {
     if (!m_accent.isValid()) {
         return;
@@ -136,7 +136,7 @@ void VanguardAppearance::resetAccent()
     m_accent = QColor();
 
     KConfigGroup general = m_globals->group(QStringLiteral("General"));
-    const QString scheme = general.readEntry("ColorScheme", QStringLiteral("VanguardDark"));
+    const QString scheme = general.readEntry("ColorScheme", QStringLiteral("AirlyDark"));
     general.deleteEntry("AccentColor");
     // plasma-apply-colorscheme refuses to apply the scheme that is already set, so clear the name first.
     general.writeEntry("ColorScheme", QString());
@@ -147,21 +147,21 @@ void VanguardAppearance::resetAccent()
 
 // Glass ///////////////////////////////////////////////////////////////////////
 
-int VanguardAppearance::glass() const
+int AirlyAppearance::glass() const
 {
     return m_glass;
 }
 
-void VanguardAppearance::setGlass(int level)
+void AirlyAppearance::setGlass(int level)
 {
     if (level == m_glass || level < 0 || level > 2) {
         return;
     }
     m_glass = level;
 
-    m_kwin->group(QStringLiteral("Plugins")).writeEntry("vanguard_glassEnabled", level > 0);
+    m_kwin->group(QStringLiteral("Plugins")).writeEntry("airly_glassEnabled", level > 0);
     if (level > 0) {
-        m_kwin->group(QStringLiteral("Effect-vanguard_glass")).writeEntry("Level", level);
+        m_kwin->group(QStringLiteral("Effect-airly_glass")).writeEntry("Level", level);
     }
     m_kwin->sync();
 
@@ -175,19 +175,19 @@ void VanguardAppearance::setGlass(int level)
     Q_EMIT glassChanged();
 }
 
-int VanguardAppearance::windowClarity() const
+int AirlyAppearance::windowClarity() const
 {
     return m_windowClarity;
 }
 
-void VanguardAppearance::setWindowClarity(int clarity)
+void AirlyAppearance::setWindowClarity(int clarity)
 {
     clarity = std::clamp(clarity, 0, 100);
     if (clarity == m_windowClarity) {
         return;
     }
     m_windowClarity = clarity;
-    m_kwin->group(QStringLiteral("Effect-vanguard_glass")).writeEntry("WindowClarity", clarity);
+    m_kwin->group(QStringLiteral("Effect-airly_glass")).writeEntry("WindowClarity", clarity);
     m_kwin->sync();
     if (m_glass > 0) {
         callKWinEffects(QStringLiteral("reconfigureEffect")); // open windows follow at once
@@ -195,18 +195,18 @@ void VanguardAppearance::setWindowClarity(int clarity)
     Q_EMIT glassChanged();
 }
 
-bool VanguardAppearance::menuBarBackground() const
+bool AirlyAppearance::menuBarBackground() const
 {
     return m_menuBarBackground;
 }
 
-void VanguardAppearance::setMenuBarBackground(bool shown)
+void AirlyAppearance::setMenuBarBackground(bool shown)
 {
     if (shown == m_menuBarBackground) {
         return;
     }
     m_menuBarBackground = shown;
-    m_kwin->group(QStringLiteral("Effect-vanguard_glass")).writeEntry("MenuBarBackground", shown);
+    m_kwin->group(QStringLiteral("Effect-airly_glass")).writeEntry("MenuBarBackground", shown);
     m_kwin->sync();
     if (m_glass > 0) {
         callKWinEffects(QStringLiteral("reconfigureEffect"));
@@ -214,7 +214,7 @@ void VanguardAppearance::setMenuBarBackground(bool shown)
     Q_EMIT glassChanged();
 }
 
-void VanguardAppearance::callKWinEffects(const QString &method)
+void AirlyAppearance::callKWinEffects(const QString &method)
 {
     QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Effects"),
                                                           QStringLiteral("org.kde.kwin.Effects"), method);
@@ -224,29 +224,29 @@ void VanguardAppearance::callKWinEffects(const QString &method)
 
 // Motion //////////////////////////////////////////////////////////////////////
 
-bool VanguardAppearance::reducedMotion() const
+bool AirlyAppearance::reducedMotion() const
 {
     return m_reducedMotion;
 }
 
-QString VanguardAppearance::widgetStyle() const
+QString AirlyAppearance::widgetStyle() const
 {
     return m_widgetStyle;
 }
 
-void VanguardAppearance::setWidgetStyle(const QString &style)
+void AirlyAppearance::setWidgetStyle(const QString &style)
 {
     if (style == m_widgetStyle) {
         return;
     }
     m_widgetStyle = style;
     // Notify: the widgets on the desktop follow at once (WallpaperTone watches kdeglobals).
-    m_globals->group(QStringLiteral("Vanguard")).writeEntry("WidgetStyle", style, KConfig::Notify);
+    m_globals->group(QStringLiteral("Airly")).writeEntry("WidgetStyle", style, KConfig::Notify);
     m_globals->sync();
     Q_EMIT widgetStyleChanged();
 }
 
-void VanguardAppearance::setReducedMotion(bool reduced)
+void AirlyAppearance::setReducedMotion(bool reduced)
 {
     if (reduced == m_reducedMotion) {
         return;
@@ -262,17 +262,17 @@ void VanguardAppearance::setReducedMotion(bool reduced)
 
 // Power mode //////////////////////////////////////////////////////////////////
 
-QString VanguardAppearance::powerProfile() const
+QString AirlyAppearance::powerProfile() const
 {
     return m_powerProfile;
 }
 
-QStringList VanguardAppearance::powerProfiles() const
+QStringList AirlyAppearance::powerProfiles() const
 {
     return m_powerProfiles;
 }
 
-void VanguardAppearance::readPower()
+void AirlyAppearance::readPower()
 {
     // tuned-ppd and power-profiles-daemon both answer on these names; try the newer one first.
     const QList<std::pair<QString, QString>> services = {
@@ -303,7 +303,7 @@ void VanguardAppearance::readPower()
     Q_EMIT powerProfileChanged();
 }
 
-void VanguardAppearance::setPowerProfile(const QString &profile)
+void AirlyAppearance::setPowerProfile(const QString &profile)
 {
     if (profile == m_powerProfile || m_powerService.isEmpty() || !m_powerProfiles.contains(profile)) {
         return;
@@ -321,42 +321,42 @@ void VanguardAppearance::setPowerProfile(const QString &profile)
 
 // Dock ////////////////////////////////////////////////////////////////////////
 
-int VanguardAppearance::dockSize() const
+int AirlyAppearance::dockSize() const
 {
     return m_dockSize;
 }
 
-QString VanguardAppearance::dockPosition() const
+QString AirlyAppearance::dockPosition() const
 {
     return m_dockPosition;
 }
 
-bool VanguardAppearance::dockMagnification() const
+bool AirlyAppearance::dockMagnification() const
 {
     return m_dockMagnification;
 }
 
-bool VanguardAppearance::dockAutoHide() const
+bool AirlyAppearance::dockAutoHide() const
 {
     return m_dockAutoHide;
 }
 
-bool VanguardAppearance::dockRecents() const
+bool AirlyAppearance::dockRecents() const
 {
     return m_dockRecents;
 }
 
-bool VanguardAppearance::dockHideForMaximized() const
+bool AirlyAppearance::dockHideForMaximized() const
 {
     return m_dockHideForMaximized;
 }
 
-bool VanguardAppearance::dockMinimizeToApp() const
+bool AirlyAppearance::dockMinimizeToApp() const
 {
     return m_dockMinimizeToApp;
 }
 
-void VanguardAppearance::readDock()
+void AirlyAppearance::readDock()
 {
     m_dock->reparseConfiguration();
     const KConfigGroup general = m_dock->group(QStringLiteral("General"));
@@ -380,7 +380,7 @@ void VanguardAppearance::readDock()
     Q_EMIT dockChanged();
 }
 
-void VanguardAppearance::writeDock(const char *key, const QVariant &value)
+void AirlyAppearance::writeDock(const char *key, const QVariant &value)
 {
     // Notify: the running dock watches this file and changes at once.
     KConfigGroup general = m_dock->group(QStringLiteral("General"));
@@ -389,7 +389,7 @@ void VanguardAppearance::writeDock(const char *key, const QVariant &value)
     Q_EMIT dockChanged();
 }
 
-void VanguardAppearance::setDockSize(int size)
+void AirlyAppearance::setDockSize(int size)
 {
     if (size == m_dockSize || size < 0 || size > 2) {
         return;
@@ -400,7 +400,7 @@ void VanguardAppearance::setDockSize(int size)
     writeDock("IconSize", s_dockSizes[size]);
 }
 
-void VanguardAppearance::setDockPosition(const QString &position)
+void AirlyAppearance::setDockPosition(const QString &position)
 {
     static const QStringList allowed = {QStringLiteral("bottom"), QStringLiteral("left"), QStringLiteral("right")};
     if (position == m_dockPosition || !allowed.contains(position)) {
@@ -410,7 +410,7 @@ void VanguardAppearance::setDockPosition(const QString &position)
     writeDock("Position", position);
 }
 
-void VanguardAppearance::setDockMagnification(bool on)
+void AirlyAppearance::setDockMagnification(bool on)
 {
     if (on == m_dockMagnification) {
         return;
@@ -419,7 +419,7 @@ void VanguardAppearance::setDockMagnification(bool on)
     writeDock("Magnification", on);
 }
 
-void VanguardAppearance::setDockAutoHide(bool on)
+void AirlyAppearance::setDockAutoHide(bool on)
 {
     if (on == m_dockAutoHide) {
         return;
@@ -428,7 +428,7 @@ void VanguardAppearance::setDockAutoHide(bool on)
     writeDock("AutoHide", on);
 }
 
-void VanguardAppearance::setDockRecents(bool on)
+void AirlyAppearance::setDockRecents(bool on)
 {
     if (on == m_dockRecents) {
         return;
@@ -437,7 +437,7 @@ void VanguardAppearance::setDockRecents(bool on)
     writeDock("ShowRecents", on);
 }
 
-void VanguardAppearance::setDockHideForMaximized(bool on)
+void AirlyAppearance::setDockHideForMaximized(bool on)
 {
     if (on == m_dockHideForMaximized) {
         return;
@@ -446,12 +446,12 @@ void VanguardAppearance::setDockHideForMaximized(bool on)
     writeDock("HideForMaximized", on);
 }
 
-bool VanguardAppearance::notch() const
+bool AirlyAppearance::notch() const
 {
     return m_notch;
 }
 
-void VanguardAppearance::setNotch(bool on)
+void AirlyAppearance::setNotch(bool on)
 {
     if (on == m_notch) {
         return;
@@ -460,7 +460,7 @@ void VanguardAppearance::setNotch(bool on)
     writeDock("Notch", on);
 }
 
-void VanguardAppearance::setDockMinimizeToApp(bool on)
+void AirlyAppearance::setDockMinimizeToApp(bool on)
 {
     if (on == m_dockMinimizeToApp) {
         return;
@@ -469,7 +469,7 @@ void VanguardAppearance::setDockMinimizeToApp(bool on)
     writeDock("MinimizeToApp", on);
 }
 
-void VanguardAppearance::readScreenSaver()
+void AirlyAppearance::readScreenSaver()
 {
     m_saver->reparseConfiguration();
     const KConfigGroup general = m_saver->group(QStringLiteral("General"));
@@ -478,7 +478,7 @@ void VanguardAppearance::readScreenSaver()
     Q_EMIT screenSaverChanged();
 }
 
-void VanguardAppearance::writeScreenSaver(const char *key, const QVariant &value)
+void AirlyAppearance::writeScreenSaver(const char *key, const QVariant &value)
 {
     // Notify: the running screen saver watches this file and changes at once.
     KConfigGroup general = m_saver->group(QStringLiteral("General"));
@@ -487,12 +487,12 @@ void VanguardAppearance::writeScreenSaver(const char *key, const QVariant &value
     Q_EMIT screenSaverChanged();
 }
 
-bool VanguardAppearance::screenSaver() const
+bool AirlyAppearance::screenSaver() const
 {
     return m_screenSaver;
 }
 
-void VanguardAppearance::setScreenSaver(bool on)
+void AirlyAppearance::setScreenSaver(bool on)
 {
     if (on == m_screenSaver) {
         return;
@@ -501,12 +501,12 @@ void VanguardAppearance::setScreenSaver(bool on)
     writeScreenSaver("Enabled", on);
 }
 
-int VanguardAppearance::screenSaverMinutes() const
+int AirlyAppearance::screenSaverMinutes() const
 {
     return m_screenSaverMinutes;
 }
 
-void VanguardAppearance::setScreenSaverMinutes(int minutes)
+void AirlyAppearance::setScreenSaverMinutes(int minutes)
 {
     minutes = std::clamp(minutes, 1, 180);
     if (minutes == m_screenSaverMinutes) {
@@ -516,9 +516,9 @@ void VanguardAppearance::setScreenSaverMinutes(int minutes)
     writeScreenSaver("IdleMinutes", minutes);
 }
 
-void VanguardAppearance::previewScreenSaver()
+void AirlyAppearance::previewScreenSaver()
 {
-    QProcess::startDetached(QStringLiteral("vanguard-screensaver"), {QStringLiteral("--preview")});
+    QProcess::startDetached(QStringLiteral("airly-screensaver"), {QStringLiteral("--preview")});
 }
 
 #include "appearance.moc"

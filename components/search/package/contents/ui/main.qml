@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // The magnifier in the menu bar. Clicking it opens or closes search (KRunner), like Spotlight.
 // Plasma gives its "Activate Application Launcher" keys (Meta and Alt+F1) to the first widget
@@ -29,7 +29,7 @@ PlasmoidItem {
     // A plain button with no popup, so it is the widget's whole view (like Show Desktop's).
     preferredRepresentation: fullRepresentation
     activationTogglesExpanded: false
-    Plasmoid.icon: "vanguard-search-symbolic"
+    Plasmoid.icon: "airly-search-symbolic"
     toolTipMainText: i18nc("@info:tooltip", "Search")
     toolTipSubText: i18nc("@info:tooltip", "Apps, files, settings and more. Tap Meta to open it from anywhere.")
 
@@ -42,7 +42,7 @@ PlasmoidItem {
 
     fullRepresentation: PlasmaComponents.ToolButton {
         id: button
-        icon.name: "vanguard-search-symbolic"
+        icon.name: "airly-search-symbolic"
         // Every symbol in the menu bar is drawn about as tall as the notification bell (15 px at
         // 100 %); the magnifier fills its square, so a small icon is that tall.
         icon.width: Kirigami.Units.iconSizes.small

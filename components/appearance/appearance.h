@@ -1,8 +1,8 @@
 /*
-    The Vanguard OS Appearance page: one place for light or dark, the accent colour, glass,
+    The Airly OS Appearance page: one place for light or dark, the accent colour, glass,
     motion, the power mode and the dock. Every change applies straight away.
 
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
@@ -15,7 +15,7 @@
 #include <QStringList>
 
 
-class VanguardAppearance : public KQuickConfigModule
+class AirlyAppearance : public KQuickConfigModule
 {
     Q_OBJECT
 
@@ -31,7 +31,7 @@ class VanguardAppearance : public KQuickConfigModule
     // Glass behind the menu bar; off by default, like macOS Tahoe's see-through menu bar.
     Q_PROPERTY(bool menuBarBackground READ menuBarBackground WRITE setMenuBarBackground NOTIFY glassChanged)
     Q_PROPERTY(bool reducedMotion READ reducedMotion WRITE setReducedMotion NOTIFY reducedMotionChanged)
-    /// Desktop widgets: "clear" glass, or "tinted" in the desktop picture's colour (kdeglobals [Vanguard] WidgetStyle).
+    /// Desktop widgets: "clear" glass, or "tinted" in the desktop picture's colour (kdeglobals [Airly] WidgetStyle).
     Q_PROPERTY(QString widgetStyle READ widgetStyle WRITE setWidgetStyle NOTIFY widgetStyleChanged)
     /// "power-saver", "balanced" or "performance"; empty when the power service isn't running.
     Q_PROPERTY(QString powerProfile READ powerProfile WRITE setPowerProfile NOTIFY powerProfileChanged)
@@ -55,7 +55,7 @@ class VanguardAppearance : public KQuickConfigModule
     Q_PROPERTY(int screenSaverMinutes READ screenSaverMinutes WRITE setScreenSaverMinutes NOTIFY screenSaverChanged)
 
 public:
-    VanguardAppearance(QObject *parent, const KPluginMetaData &data);
+    AirlyAppearance(QObject *parent, const KPluginMetaData &data);
 
     int theme() const;
     void setTheme(int theme);

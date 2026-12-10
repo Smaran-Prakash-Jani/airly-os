@@ -1,9 +1,9 @@
-# Live ISO environment for Vanguard OS (input to Titanoboa).
+# Live ISO environment for Airly OS (input to Titanoboa).
 # Build with: --cap-add sys_admin --security-opt label=disable
-ARG BASE_IMAGE=ghcr.io/smaran-prakash-jani/vanguard-os:latest
+ARG BASE_IMAGE=ghcr.io/smaran-prakash-jani/airly-os:latest
 FROM ${BASE_IMAGE}
 
-ARG IMAGE_REF=ghcr.io/smaran-prakash-jani/vanguard-os
+ARG IMAGE_REF=ghcr.io/smaran-prakash-jani/airly-os
 ARG IMAGE_TAG=latest
 ARG VARIANT=main
 

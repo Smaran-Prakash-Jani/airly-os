@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // A weather widget like macOS Tahoe's medium one, on clear glass: the place, the temperature
 // now, the sky and the day's high and low, then the next six hours. Forecasts come from

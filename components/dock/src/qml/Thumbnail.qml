@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // A minimised window in the dock: a small live picture of the window (streamed by KWin) on a
 // card, with the app's icon over the bottom-right corner, like a Mac. Until the picture arrives,

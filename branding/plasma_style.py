@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generates the Vanguard Plasma style: the shapes behind menus, popups, tooltips and the menu bar.
+"""Generates the Airly Plasma style: the shapes behind menus, popups, tooltips and the menu bar.
 
     python3 branding/plasma_style.py [system_files]
 
 Plasma draws these as nine-slice frames (corners, edges, centre) from SVG elements with fixed ids.
-Each frame here is a tinted rounded rectangle with a hairline edge; Vanguard Glass (KWin) draws the
+Each frame here is a tinted rounded rectangle with a hairline edge; Airly Glass (KWin) draws the
 blur, refraction and lit rim behind it, using the "mask-" elements as the glass shape. "translucent/"
 is used while glass is on; the files beside it are the solid versions for when glass is off.
 Colours come from the active colour scheme, so one set of files serves light and dark.
@@ -314,7 +314,7 @@ def pill(svg, prefix, r, inset, opacity):
 
 def menubar_item():
     """widgets/menubaritem: behind an app's menu titles in the menu bar. Nothing at rest, a faint
-    capsule on hover and a stronger one while the menu is open, like the Vanguard menu titles
+    capsule on hover and a stronger one while the menu is open, like the Airly menu titles
     and the symbols on the right; Plasma's default is a square box in the accent colour."""
     svg = Svg()
     for prefix, opacity in (("normal", 0), ("hover", 0.10), ("pressed", 0.20)):
@@ -325,8 +325,8 @@ def menubar_item():
 
 def tab_bar():
     """widgets/tabbar: Plasma marks a menu bar item whose popup is open with "north-active-tab"
-    (a line under it, from Breeze). Vanguard's menu bar items draw their own capsule while open,
-    and the Vanguard menu belongs to the logo, app name and menu titles together, so along the
+    (a line under it, from Breeze). Airly's menu bar items draw their own capsule while open,
+    and the Airly menu belongs to the logo, app name and menu titles together, so along the
     top edge the mark is empty. The other edges (and tabs) get a capsule."""
     svg = Svg()
     for prefix, opacity, margins in (("north-active-tab", 0, (10, 10, 6, 6)), ("south-active-tab", 0.20, (10, 10, 6, 6)),
@@ -336,7 +336,7 @@ def tab_bar():
     return svg.text(80, svg.y + 4)
 
 
-# Buttons and text fields, which Breeze draws as opaque white boxes: on glass, Vanguard's are
+# Buttons and text fields, which Breeze draws as opaque white boxes: on glass, Airly's are
 # see-through and rounded like a Mac's, with a hairline edge and a ring in the accent colour
 # for keyboard focus (2 px outside the button, like a Mac's focus ring).
 FOCUS_STYLE = STYLE.replace("</style>", ".ColorScheme-Highlight { color:#3daee9; }\n</style>")
@@ -383,7 +383,7 @@ def lineedit():
 
 
 def main():
-    root = os.path.join(sys.argv[1] if len(sys.argv) > 1 else "system_files", "usr/share/plasma/desktoptheme/vanguard")
+    root = os.path.join(sys.argv[1] if len(sys.argv) > 1 else "system_files", "usr/share/plasma/desktoptheme/airly")
     for name, (radius, see_through, solid, margin, shadow_kind) in FRAMES.items():
         # The menu bar is a strip along the top edge: only its bottom hairline shows.
         edges = ("bottom",) if name == "widgets/panel-background" else None
@@ -391,7 +391,7 @@ def main():
             path = os.path.join(root, sub, name + ".svg")
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "w") as out:
-                # Over glass the lit rim Vanguard Glass draws is the edge, so no hairline there.
+                # Over glass the lit rim Airly Glass draws is the edge, so no hairline there.
                 out.write(build(radius, opacity, margin, shadow_kind, edges, 0 if sub else EDGE_OPACITY))
     with open(os.path.join(root, "widgets/menubaritem.svg"), "w") as out:
         out.write(menubar_item())

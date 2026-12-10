@@ -1,0 +1,17 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Description": "Glass menus, popups, tooltips and menu bar for Airly Glass. Anything it does not draw comes from Breeze.",
+        "EnabledByDefault": true,
+        "Id": "airly",
+        "License": "GPL-3.0-or-later",
+        "Name": "Airly",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/airly-os"
+    },
+    "X-Plasma-API": "5.0"
+}

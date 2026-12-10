@@ -1,5 +1,5 @@
 /*
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
 
     SPDX-License-Identifier: GPL-3.0-or-later
 */
@@ -15,7 +15,7 @@ namespace KWin
 class GLShader;
 }
 
-namespace Vanguard
+namespace Airly
 {
 
 using namespace KWin;
@@ -53,4 +53,4 @@ private:
     qreal m_radius = 10; // logical pixels
 };
 
-} // namespace Vanguard
+} // namespace Airly

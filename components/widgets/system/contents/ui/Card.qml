@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
-// The card behind a Vanguard desktop widget, like macOS Tahoe's: clear glass. It shows the part
+// The card behind an Airly desktop widget, like macOS Tahoe's: clear glass. It shows the part
 // of the desktop picture behind it, blurred, under a light tint, with a lit rim all the way round
 // (brightest at the top left, where the light comes from, and at the bottom right, where it comes
 // out again), a soft glow inside the edge and a soft shadow. (Widgets live in the desktop's own
@@ -13,7 +13,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
-import org.vanguard.shell as Shell
+import org.airlyos.shell as Shell
 
 Item {
     id: card

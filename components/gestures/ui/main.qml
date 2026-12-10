@@ -1,5 +1,5 @@
 /*
-    SPDX-FileCopyrightText: 2026 Vanguard OS contributors
+    SPDX-FileCopyrightText: 2026 Airly OS contributors
     SPDX-License-Identifier: GPL-3.0-or-later
 */
 
@@ -13,7 +13,7 @@ import org.kde.kcmutils as KCM
 KCM.SimpleKCM {
     id: root
 
-    // What a gesture can do; ids match KWin script vanguard-gestures.
+    // What a gesture can do; ids match KWin script airly-gestures.
     readonly property var actions: [
         { value: "none", text: i18nc("@item:inlistbox gesture action", "Nothing") },
         { value: "overview", text: i18nc("@item:inlistbox gesture action", "Mission Control") },

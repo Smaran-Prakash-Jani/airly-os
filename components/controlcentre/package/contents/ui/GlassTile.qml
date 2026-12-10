@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // One pane of Control Centre glass, like macOS Tahoe's: real glass behind it (KWin's glass effect,
 // through GlassArea), a light tint and a rim lit from above. `lit` makes it a white disc, as Tahoe
@@ -8,7 +8,7 @@
 
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.vanguard.shell as Shell
+import org.airlyos.shell as Shell
 
 Item {
     id: tile
@@ -32,7 +32,7 @@ Item {
         color: tile.lit ? "white"
              : tile.dark ? Qt.rgba(1, 1, 1, tile.hovered ? 0.15 : 0.08)
              : Qt.rgba(1, 1, 1, tile.hovered ? 0.48 : 0.34)
-        // Glass panes get their edge from Vanguard Glass (a dark outer pixel, a lit inner one, on
+        // Glass panes get their edge from Airly Glass (a dark outer pixel, a lit inner one, on
         // whole screen pixels); panes inside another pane draw a fine one of their own.
         border.width: tile.glass ? 0 : 1 / Screen.devicePixelRatio
         border.color: tile.lit ? "transparent" : tile.dark ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.05)

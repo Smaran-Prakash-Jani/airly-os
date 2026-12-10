@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Creates (once) and starts a VirtualBox VM for trying Vanguard OS, in a window you can use.
+# Creates (once) and starts a VirtualBox VM for trying Airly OS, in a window you can use.
 #
-#   scripts/vbox.sh vanguard-os.iso     # live session and installer
+#   scripts/vbox.sh airly-os.iso     # live session and installer
 #   scripts/vbox.sh                     # start the VM again (boots the installed system once the ISO is removed)
 #
-# Environment: NAME ("Vanguard OS"), RAM in MB (3072), CPUS (4), DISK_GB (64).
+# Environment: NAME ("Airly OS"), RAM in MB (3072), CPUS (4), DISK_GB (64).
 # Leave enough free memory on this computer: if it runs out, Linux stops VirtualBox.
 set -euo pipefail
 
@@ -12,7 +12,7 @@ set -euo pipefail
 # computer out of memory stops alone. Started straight from a terminal, VirtualBox lives in the terminal's
 # unit, and with OOMPolicy=stop the whole terminal closes when Linux kills the VM.
 if [[ -z "${VBOX_SCOPED:-}" ]] && command -v systemd-run > /dev/null; then
-    exec systemd-run --user --scope --quiet --unit="vanguard-vbox-$$" env VBOX_SCOPED=1 "$0" "$@"
+    exec systemd-run --user --scope --quiet --unit="airly-vbox-$$" env VBOX_SCOPED=1 "$0" "$@"
 fi
 # VBoxSVC starts the VM process, so the VM lands wherever VBoxSVC runs. One left over from a VBoxManage call
 # in a terminal quits a few seconds after its last client: wait for it instead of starting the VM inside it.
@@ -22,7 +22,7 @@ for _ in $(seq 30); do
     sleep 1
 done
 
-NAME="${NAME:-Vanguard OS}"
+NAME="${NAME:-Airly OS}"
 RAM="${RAM:-3072}"
 CPUS="${CPUS:-4}"
 DISK_GB="${DISK_GB:-64}"

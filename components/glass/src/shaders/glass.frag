@@ -1,6 +1,6 @@
 #version 140
 
-// Vanguard Glass: the last blur step, drawn straight onto the screen, with the material on top.
+// Airly Glass: the last blur step, drawn straight onto the screen, with the material on top.
 #include "sdf.glsl"
 
 uniform sampler2D texUnit;   // the blurred background at half resolution

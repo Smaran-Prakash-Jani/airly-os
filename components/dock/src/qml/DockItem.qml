@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 Vanguard OS
+// SPDX-FileCopyrightText: 2026 Airly OS
 
 // One icon in the dock: grows with magnification, bounces while its app starts or asks for
 // attention, shows a dot while the app is open, a red badge and a progress bar when the app
@@ -7,7 +7,7 @@
 
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.vanguard.dock
+import org.airlyos.dock
 
 Item {
     id: dockItem

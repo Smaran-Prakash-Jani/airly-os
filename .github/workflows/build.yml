@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build ${{ matrix.variant }}
+    name: Build ${{ matrix.edition }} ${{ matrix.variant }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -32,6 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        edition: [base, security]
         variant: [main, nvidia]
 
     steps:
@@ -43,11 +44,10 @@ jobs:
 
       - name: Image name
         run: |
-          if [[ "${{ matrix.variant }}" == "nvidia" ]]; then
-            echo "IMAGE_NAME=airly-os-nvidia" >> "$GITHUB_ENV"
-          else
-            echo "IMAGE_NAME=airly-os" >> "$GITHUB_ENV"
-          fi
+          name=airly-os
+          [[ "${{ matrix.edition }}" != base ]] && name="${name}-${{ matrix.edition }}"
+          [[ "${{ matrix.variant }}" == nvidia ]] && name="${name}-nvidia"
+          echo "IMAGE_NAME=${name}" >> "$GITHUB_ENV"
 
       - name: Build image
         run: |
@@ -56,6 +56,7 @@ jobs:
           podman build \
             --pull=newer \
             --build-arg VARIANT="${{ matrix.variant }}" \
+            --build-arg EDITION="${{ matrix.edition }}" \
             --build-arg IMAGE_NAME="${IMAGE_NAME}" \
             --build-arg IMAGE_VENDOR="${IMAGE_VENDOR}" \
             --build-arg IMAGE_TAG="${DEFAULT_TAG}" \

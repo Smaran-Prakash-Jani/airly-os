@@ -1,6 +1,19 @@
-# Where to find the cosign signatures that /etc/containers/policy.json requires for Airly OS images.
+# Where to find the cosign signatures that /etc/containers/policy.json requires for Airly OS images
+# (every edition: base, Security, AI and Ultra, each also for NVIDIA).
 docker:
   ghcr.io/smaran-prakash-jani/airly-os:
     use-sigstore-attachments: true
   ghcr.io/smaran-prakash-jani/airly-os-nvidia:
+    use-sigstore-attachments: true
+  ghcr.io/smaran-prakash-jani/airly-os-security:
+    use-sigstore-attachments: true
+  ghcr.io/smaran-prakash-jani/airly-os-security-nvidia:
+    use-sigstore-attachments: true
+  ghcr.io/smaran-prakash-jani/airly-os-ai:
+    use-sigstore-attachments: true
+  ghcr.io/smaran-prakash-jani/airly-os-ai-nvidia:
+    use-sigstore-attachments: true
+  ghcr.io/smaran-prakash-jani/airly-os-ultra:
+    use-sigstore-attachments: true
+  ghcr.io/smaran-prakash-jani/airly-os-ultra-nvidia:
     use-sigstore-attachments: true

@@ -4,6 +4,7 @@
 set -xeuo pipefail
 
 : "${VARIANT:=main}"                 # main | nvidia
+: "${EDITION:=base}"                 # base | security | ultra
 : "${IMAGE_NAME:=airly-os}"
 : "${IMAGE_VENDOR:=smaran-prakash-jani}"
 : "${IMAGE_TAG:=latest}"
@@ -183,8 +184,10 @@ policy=/etc/containers/policy.json
 [[ -f "$policy" ]] || echo '{"default":[{"type":"insecureAcceptAnything"}],"transports":{"docker":{}}}' >"$policy"
 tmp="$(mktemp)"
 jq --arg key /etc/pki/containers/airly-os.pub \
-    '.transports.docker["ghcr.io/smaran-prakash-jani/airly-os"] = [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]
-     | .transports.docker["ghcr.io/smaran-prakash-jani/airly-os-nvidia"] = [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]' \
+    'reduce ("", "-security", "-ai", "-ultra") as $e (.;
+        reduce ("", "-nvidia") as $v (.;
+            .transports.docker["ghcr.io/smaran-prakash-jani/airly-os\($e)\($v)"] =
+                [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]))' \
     "$policy" >"$tmp"
 mv "$tmp" "$policy"
 chmod 0644 "$policy"
@@ -227,6 +230,12 @@ export DRACUT_NO_XATTR=1
 dracut --no-hostonly --kver "${kernel}" --reproducible --add ostree -f "/usr/lib/modules/${kernel}/initramfs.img"
 chmod 0600 "/usr/lib/modules/${kernel}/initramfs.img"
 [[ "${created_roothome}" == 1 ]] && rmdir "${roothome}"
+
+### Edition ######################################################################
+# Security and Ultra add their tools on top of the same desktop (build_files/editions).
+if [[ "${EDITION}" != base ]]; then
+    AIRLY_VERSION="${AIRLY_VERSION}" /ctx/editions/build.sh "${EDITION}"
+fi
 
 ### Clean up ###################################################################
 # /var belongs to the installed system, and /run is empty at boot: leave nothing from the build there.

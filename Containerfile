@@ -4,6 +4,8 @@
 #   podman build --build-arg VARIANT=nvidia --build-arg IMAGE_NAME=airly-os-nvidia -t airly-os-nvidia .
 
 ARG FEDORA_VERSION=45
+# base | security | ultra (ai once it exists): which edition of Airly OS to build.
+ARG EDITION=base
 
 # Airly's own parts, compiled against the exact KDE versions in the base image.
 # A plugin built for another KWin or Qt version can fail to load, so install-build-deps.sh pins them.
@@ -21,11 +23,18 @@ RUN --mount=type=cache,dst=/var/cache/libdnf5 \
     find /out -type f
 
 # Build context: scripts and files, kept out of the final image.
+# Tools an edition needs that Fedora doesn't package, built from pinned releases (none for base).
+FROM ghcr.io/ublue-os/kinoite-main:${FEDORA_VERSION} AS edition-tools
+ARG EDITION
+COPY build_files/editions /editions
+RUN --mount=type=cache,dst=/var/cache/libdnf5 /editions/build-tools.sh "${EDITION}"
+
 FROM scratch AS ctx
 COPY build_files /
 COPY system_files /system_files
 COPY cosign.pub /cosign.pub
 COPY --from=components /out /components
+COPY --from=edition-tools /out /edition-tools
 
 # Pre-built NVIDIA open kernel modules (used by VARIANT=nvidia only).
 FROM ghcr.io/ublue-os/akmods-nvidia-open:main-${FEDORA_VERSION} AS nvidia-akmods
@@ -36,13 +45,14 @@ ARG VARIANT=main
 ARG IMAGE_NAME=airly-os
 ARG IMAGE_VENDOR=smaran-prakash-jani
 ARG IMAGE_TAG=latest
+ARG EDITION
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     --mount=type=bind,from=nvidia-akmods,source=/rpms,target=/tmp/akmods-rpms \
-    VARIANT="${VARIANT}" IMAGE_NAME="${IMAGE_NAME}" IMAGE_VENDOR="${IMAGE_VENDOR}" IMAGE_TAG="${IMAGE_TAG}" \
+    VARIANT="${VARIANT}" EDITION="${EDITION}" IMAGE_NAME="${IMAGE_NAME}" IMAGE_VENDOR="${IMAGE_VENDOR}" IMAGE_TAG="${IMAGE_TAG}" \
     /ctx/build.sh
 
 RUN bootc container lint

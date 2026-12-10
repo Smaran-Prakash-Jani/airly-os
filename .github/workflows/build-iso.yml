@@ -3,6 +3,11 @@ name: Build ISO
 on:
   workflow_dispatch:
     inputs:
+      edition:
+        description: Edition
+        type: choice
+        options: [base, security]
+        default: base
       variant:
         description: Which image to put on the ISO
         type: choice
@@ -11,7 +16,7 @@ on:
 
 jobs:
   iso:
-    name: ISO (${{ inputs.variant }})
+    name: ISO (${{ inputs.edition }} ${{ inputs.variant }})
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -26,11 +31,10 @@ jobs:
 
       - name: Names
         run: |
-          if [[ "${{ inputs.variant }}" == "nvidia" ]]; then
-            echo "IMAGE_NAME=airly-os-nvidia" >> "$GITHUB_ENV"
-          else
-            echo "IMAGE_NAME=airly-os" >> "$GITHUB_ENV"
-          fi
+          name=airly-os
+          [[ "${{ inputs.edition }}" != base ]] && name="${name}-${{ inputs.edition }}"
+          [[ "${{ inputs.variant }}" == nvidia ]] && name="${name}-nvidia"
+          echo "IMAGE_NAME=${name}" >> "$GITHUB_ENV"
           echo "DATE=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"
 
       - name: Build the live environment

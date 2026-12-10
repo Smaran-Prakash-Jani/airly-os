@@ -44,9 +44,9 @@ class Svg:
     def add(self, s):
         self.parts.append(s)
 
-    def text(self, w, h):
+    def text(self, w, h, style=STYLE):
         return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">\n'
-                f"{STYLE}\n<defs>\n" + "\n".join(self.defs) + "\n</defs>\n" + "\n".join(self.parts) + "\n</svg>\n")
+                f"{style}\n<defs>\n" + "\n".join(self.defs) + "\n</defs>\n" + "\n".join(self.parts) + "\n</svg>\n")
 
 
 def corner_path(x, y, r, corner, inset=0.0):
@@ -119,8 +119,48 @@ def hints(svg, prefix, margins):
     y = svg.y
     for name, (w, h) in {"top-margin": (1, top), "bottom-margin": (1, bottom),
                          "left-margin": (left, 1), "right-margin": (right, 1)}.items():
-        svg.add(f'<rect id="{prefix}hint-{name}" x="{len(svg.parts) % 40 * 2}" y="{y}" width="{w}" height="{h}" fill="none"/>')
+        # A margin of 0 is written as a hair, as Breeze does: Plasma ignores empty hints.
+        svg.add(f'<rect id="{prefix}hint-{name}" x="{len(svg.parts) % 40 * 2}" y="{y}" '
+                f'width="{f(w) if w else "0.001"}" height="{f(h) if h else "0.001"}" fill="none"/>')
     svg.y += max(margins) + 4
+
+
+def layered(svg, prefix, r, layers):
+    """The nine pieces of a frame with corner radius r, drawn from layers, bottom first:
+    ("fill", colour class, opacity) fills the whole shape; ("ring", colour class, opacity, width)
+    is a line of that width along the outer edge."""
+    c = max(r, 1)
+    y0 = svg.y
+    pos = {"topleft": (0, 0), "top": (c, 0), "topright": (c + CENTRE, 0),
+           "left": (0, c), "center": (c, c), "right": (c + CENTRE, c),
+           "bottomleft": (0, c + CENTRE), "bottom": (c, c + CENTRE), "bottomright": (c + CENTRE, c + CENTRE)}
+    size = {"topleft": (c, c), "top": (CENTRE, c), "topright": (c, c), "left": (c, CENTRE), "center": (CENTRE, CENTRE),
+            "right": (c, CENTRE), "bottomleft": (c, c), "bottom": (CENTRE, c), "bottomright": (c, c)}
+    for name, (px, py) in pos.items():
+        x, y = px, py + y0
+        w, h = size[name]
+        body = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="none" stroke="none" opacity="0"/>']
+        for layer in layers:
+            kind, cls, opacity = layer[:3]
+            paint = f'class="{cls}" fill="currentColor" fill-opacity="{f(opacity)}"'
+            corner = name in ("topleft", "topright", "bottomleft", "bottomright")
+            if kind == "fill":
+                if corner and r > 0:
+                    body.append(f'<path {paint} d="{corner_path(x, y, r, name)}"/>')
+                else:
+                    body.append(f'<rect {paint} x="{x}" y="{y}" width="{w}" height="{h}"/>')
+            elif name != "center":
+                width = layer[3]
+                if corner and r > 0:
+                    body.append(f'<path {paint} d="{ring_path(x, y, r, name, width)}"/>')
+                else:
+                    for side, strip in {"top": (x, y, w, width), "bottom": (x, y + h - width, w, width),
+                                        "left": (x, y, width, h), "right": (x + w - width, y, width, h)}.items():
+                        if side in name:
+                            sx, sy, sw, sh = strip
+                            body.append(f'<rect {paint} x="{f(sx)}" y="{f(sy)}" width="{f(sw)}" height="{f(sh)}"/>')
+        svg.add(f'<g id="{prefix}{name}">' + "".join(body) + "</g>")
+    svg.y += 2 * c + CENTRE + 4
 
 
 def clip(poly, x0, y0, x1, y1):
@@ -296,6 +336,52 @@ def tab_bar():
     return svg.text(80, svg.y + 4)
 
 
+# Buttons and text fields, which Breeze draws as opaque white boxes: on glass, Vanguard's are
+# see-through and rounded like a Mac's, with a hairline edge and a ring in the accent colour
+# for keyboard focus (2 px outside the button, like a Mac's focus ring).
+FOCUS_STYLE = STYLE.replace("</style>", ".ColorScheme-Highlight { color:#3daee9; }\n</style>")
+BUTTON_RADIUS = 12  # nearly a capsule at a button's height
+FIELD_RADIUS = 9
+
+
+def button():
+    """widgets/button: push buttons ("normal", "pressed", with "hover" and "focus" drawn over
+    them) and the hover, pressed and focus states of flat tool buttons. Margins as Breeze's, so
+    nothing changes size."""
+    svg = Svg()
+    r = BUTTON_RADIUS
+    face = [("fill", "ColorScheme-Background", 0.62), ("ring", "ColorScheme-Text", 0.10, 1)]
+    for prefix, radius, layers, margin in (
+            ("normal-", r, face, 6),
+            ("pressed-", r, face[:1] + [("fill", "ColorScheme-Text", 0.12), ("ring", "ColorScheme-Text", 0.14, 1)], 6),
+            ("hover-", r, [("fill", "ColorScheme-Text", 0.05)], 0),
+            ("focus-", r + 2, [("ring", "ColorScheme-Highlight", 0.9, 2)], 2),
+            ("shadow-", r, [], 0),
+            ("toolbutton-hover-", r, [("fill", "ColorScheme-Text", 0.08)], 4),
+            ("toolbutton-pressed-", r, [("fill", "ColorScheme-Text", 0.15)], 4),
+            ("toolbutton-focus-", r + 2, [("ring", "ColorScheme-Highlight", 0.9, 2)], 2)):
+        layered(svg, prefix, radius, layers)
+        hints(svg, prefix, (margin,) * 4)
+    layered(svg, "mask-normal-", r, [("fill", "ColorScheme-Text", 1.0)])
+    return svg.text(80, svg.y + 4, FOCUS_STYLE)
+
+
+def lineedit():
+    """widgets/lineedit: text and search fields. A see-through rounded field with a hairline
+    edge, a stronger edge on hover and the accent colour along it while typing."""
+    svg = Svg()
+    r = FIELD_RADIUS
+    for prefix, layers, margin in (
+            ("base-", [("fill", "ColorScheme-Background", 0.62), ("ring", "ColorScheme-Text", 0.12, 1)], 6),
+            ("hover-", [("ring", "ColorScheme-Text", 0.24, 1)], 0),
+            ("focus-", [("ring", "ColorScheme-Highlight", 0.75, 1.5)], 0)):
+        layered(svg, prefix, r, layers)
+        hints(svg, prefix, (margin,) * 4)
+    # The focus edge is drawn over the field, not under it.
+    svg.add(f'<rect id="hint-focus-over-base" x="0" y="{svg.y}" width="1" height="1" fill="none"/>')
+    return svg.text(80, svg.y + 6, FOCUS_STYLE)
+
+
 def main():
     root = os.path.join(sys.argv[1] if len(sys.argv) > 1 else "system_files", "usr/share/plasma/desktoptheme/vanguard")
     for name, (radius, see_through, solid, margin, shadow_kind) in FRAMES.items():
@@ -311,6 +397,10 @@ def main():
         out.write(menubar_item())
     with open(os.path.join(root, "widgets/tabbar.svg"), "w") as out:
         out.write(tab_bar())
+    with open(os.path.join(root, "widgets/button.svg"), "w") as out:
+        out.write(button())
+    with open(os.path.join(root, "widgets/lineedit.svg"), "w") as out:
+        out.write(lineedit())
     print("plasma style written to", root)
 
 

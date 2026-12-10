@@ -2,13 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Vanguard OS
 
 // The card behind a Vanguard desktop widget, like macOS Tahoe's: clear glass. It shows the part
-// of the desktop picture behind it, blurred, under a light tint, with a rim lit from above and a
-// soft shadow. (Widgets live in the desktop's own window, where KWin's glass can't reach, so the
-// card draws the picture itself, cut to where it sits on the screen.) Text and symbols turn black
-// over a light picture and white over a dark one, through the card's text colour.
+// of the desktop picture behind it, blurred, under a light tint, with a lit rim all the way round
+// (brightest at the top left, where the light comes from, and at the bottom right, where it comes
+// out again), a soft glow inside the edge and a soft shadow. (Widgets live in the desktop's own
+// window, where KWin's glass can't reach, so the card draws the picture itself, cut to where it
+// sits on the screen.) Text and symbols turn black over a light picture and white over a dark
+// one: the card's text colour, also given as `ink` for text that doesn't take on that colour.
 
 import QtQuick
 import QtQuick.Effects
+import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 import org.vanguard.shell as Shell
 
@@ -30,7 +33,12 @@ Item {
     property point origin: Qt.point(0, 0)
     readonly property real bleed: 40
 
-    Kirigami.Theme.textColor: lightBehind && !tinted ? "#1d1d1f" : "#ffffff"
+    readonly property color ink: lightBehind && !tinted ? "#1d1d1f" : "#ffffff"
+    Kirigami.Theme.textColor: ink
+    // The lit rim: how strong its light is where it is brightest, and the share of that it keeps
+    // on the sides facing away from the light, so no part of the edge goes missing.
+    readonly property real rimLight: tinted ? 0.55 : lightBehind ? 0.8 : 0.6
+    readonly property real rimFloor: 0.38
 
     function place() {
         const point = card.mapToItem(null, 0, 0)
@@ -119,32 +127,90 @@ Item {
         visible: false
         layer.enabled: true
     }
-    // A light tint, then the rim.
+    // A light tint...
     Rectangle {
         anchors.fill: parent
         radius: card.radius
         color: card.tinted ? card.tint : card.lightBehind ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.08)
-        border.width: 1 / Screen.devicePixelRatio
-        border.color: Qt.rgba(1, 1, 1, card.tinted ? 0.2 : card.lightBehind ? 0.35 : 0.14)
         Behavior on color { ColorAnimation { duration: Kirigami.Units.longDuration } }
     }
-    Repeater {
-        model: 8
-        Item {
-            id: band
-            required property int index
-            y: index * height
-            width: card.width
-            height: card.height * 0.45 / 8
-            clip: true
-            Rectangle {
-                y: -band.y
-                width: card.width
-                height: card.height
-                radius: card.radius
-                color: "transparent"
-                border.width: 1 / Screen.devicePixelRatio
-                border.color: Qt.alpha("white", 0.4 * (1 - band.index / 8))
+
+    // ...the light caught inside the edge: a wide ring of the rim's light, blurred and kept inside
+    // the card...
+    Item {
+        anchors.fill: parent
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: shape
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: glowRing
+            blurEnabled: true
+            blur: 1.0
+            blurMax: 16
+            opacity: 0.55
+        }
+    }
+    Rim {
+        id: glowRing
+        anchors.fill: parent
+        thickness: 4
+        radius: card.radius
+        light: card.rimLight
+        floor: card.rimFloor
+        visible: false
+        layer.enabled: true
+    }
+    // ...and the lit rim itself, one pixel wide, all the way round.
+    Rim {
+        anchors.fill: parent
+        thickness: 1 / Screen.devicePixelRatio
+        radius: card.radius
+        light: card.rimLight
+        floor: card.rimFloor
+    }
+
+    // A ring along the card's edge, lit from the top left like the glass of the menus and the dock.
+    // (An inline component can't see the card, so it is given the card's values.)
+    component Rim: Shape {
+        id: rim
+        property real thickness: 1
+        property real radius: 0
+        property real light: 0.6
+        property real floor: 0.4
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+            strokeWidth: -1
+            fillRule: ShapePath.OddEvenFill
+            fillGradient: ConicalGradient {
+                centerX: rim.width / 2
+                centerY: rim.height / 2
+                angle: 135 // the top left; the gradient goes round anticlockwise from there
+                GradientStop { position: 0.0; color: Qt.alpha("white", rim.light) }
+                GradientStop { position: 0.125; color: Qt.alpha("white", rim.light * 0.75) }
+                GradientStop { position: 0.25; color: Qt.alpha("white", rim.light * rim.floor) }
+                GradientStop { position: 0.375; color: Qt.alpha("white", rim.light * 0.55) }
+                GradientStop { position: 0.5; color: Qt.alpha("white", rim.light * 0.85) }
+                GradientStop { position: 0.625; color: Qt.alpha("white", rim.light * 0.55) }
+                GradientStop { position: 0.75; color: Qt.alpha("white", rim.light * rim.floor) }
+                GradientStop { position: 0.875; color: Qt.alpha("white", rim.light * 0.75) }
+                GradientStop { position: 1.0; color: Qt.alpha("white", rim.light) }
+            }
+            PathRectangle {
+                width: rim.width
+                height: rim.height
+                radius: rim.radius
+            }
+            PathRectangle {
+                x: rim.thickness
+                y: rim.thickness
+                width: rim.width - 2 * rim.thickness
+                height: rim.height - 2 * rim.thickness
+                radius: Math.max(0, rim.radius - rim.thickness)
             }
         }
     }

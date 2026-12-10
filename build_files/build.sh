@@ -162,6 +162,9 @@ if [[ "${plasma}" != 6.8.* ]]; then
     echo "::warning::Plasma ${plasma}: the lock screen layout is based on Plasma 6.8; check it still unlocks."
 fi
 install -m 0644 /usr/share/vanguard/lockscreen/{LockScreenUi,MainBlock,GlassClock}.qml "${lockscreen}/"
+# Menus and popups from the menu bar float just below it, rounded all round (floating-popups.py
+# edits two lines of the same package's applet popup; it warns and leaves it if they've changed).
+python3 /ctx/floating-popups.py /usr/share/plasma/shells/org.kde.plasma.desktop/contents/applet/CompactApplet.qml
 
 # The Welcome Center with Vanguard's fixes (components/welcome): KDE's 6.8.4 program built with a
 # small patch to two of its pages (no stray small icon or grey logo smudge around the install and

@@ -152,11 +152,13 @@ PlasmoidItem {
                 visible: !root.placed
                 spacing: Kirigami.Units.smallSpacing
                 PlasmaComponents.Label {
+                    color: card.ink
                     text: i18nc("@title", "Weather")
                     font.weight: Font.Bold
                     font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.2
                 }
                 PlasmaComponents.Label {
+                    color: card.ink
                     Layout.fillWidth: true
                     text: i18nc("@info", "Choose a city to see its weather.")
                     wrapMode: Text.Wrap
@@ -180,11 +182,13 @@ PlasmoidItem {
                     ColumnLayout {
                         spacing: 0
                         PlasmaComponents.Label {
+                            color: card.ink
                             text: Plasmoid.configuration.city
                             font.weight: Font.Bold
                             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.15
                         }
                         PlasmaComponents.Label {
+                            color: card.ink
                             text: root.current ? root.degrees(root.current.temperature) : "–"
                             font.weight: Font.Light
                             font.pointSize: Kirigami.Theme.defaultFont.pointSize * 3.2
@@ -200,15 +204,17 @@ PlasmoidItem {
                             Layout.preferredHeight: Layout.preferredWidth
                             source: root.current ? root.describe(root.current.code, root.current.day)[1] : "weather-none-available-symbolic"
                             isMask: true
-                            color: Kirigami.Theme.textColor
+                            color: card.ink
                         }
                         Item { Layout.preferredHeight: Kirigami.Units.largeSpacing }
                         PlasmaComponents.Label {
+                            color: card.ink
                             Layout.alignment: Qt.AlignRight
                             text: root.problem !== "" ? root.problem : root.current ? root.describe(root.current.code, root.current.day)[0] : ""
                             font.weight: Font.DemiBold
                         }
                         PlasmaComponents.Label {
+                            color: card.ink
                             Layout.alignment: Qt.AlignRight
                             visible: !!root.today
                             text: root.today ? i18nc("@info high and low temperature", "H:%1 L:%2", root.degrees(root.today.high), root.degrees(root.today.low)) : ""
@@ -235,6 +241,7 @@ PlasmoidItem {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 spacing: Kirigami.Units.smallSpacing
                                 PlasmaComponents.Label {
+                                    color: card.ink
                                     Layout.alignment: Qt.AlignHCenter
                                     text: hour.modelData.time
                                     font.weight: Font.DemiBold
@@ -246,9 +253,10 @@ PlasmoidItem {
                                     Layout.preferredHeight: Layout.preferredWidth
                                     source: root.describe(hour.modelData.code, hour.modelData.day)[1]
                                     isMask: true
-                                    color: Kirigami.Theme.textColor
+                                    color: card.ink
                                 }
                                 PlasmaComponents.Label {
+                                    color: card.ink
                                     Layout.alignment: Qt.AlignHCenter
                                     text: root.degrees(hour.modelData.temperature)
                                     font.weight: Font.DemiBold

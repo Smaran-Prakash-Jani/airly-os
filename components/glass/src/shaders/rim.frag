@@ -54,8 +54,10 @@ void main(void)
     // block of glass: the two opposite corners shine.
     vec2 light = normalize(vec2(-0.55, -1.0)); // y points down
     float facing = dot(edgeNormal(vertex), light);
-    // Liquid glass (glow 1) also catches light evenly all round its edge, as a clear pane does.
-    float lit = 0.10 + 0.12 * glow + 0.62 * pow(max(facing, 0.0), 1.3) + 0.34 * pow(max(-facing, 0.0), 1.6);
+    // Every side keeps a clear share of the light, so the edge reads all the way round, even the
+    // sides facing away over a light background: menus and popups (frosted glass) more than the
+    // clear Liquid glass (glow 1), whose bent, colour-split edge shows where it is.
+    float lit = mix(0.36, 0.22, glow) + 0.62 * pow(max(facing, 0.0), 1.3) + 0.34 * pow(max(-facing, 0.0), 1.6);
 
     // Like a Mac's menus and panels: one dark pixel on the very edge sets the glass apart from
     // whatever is behind it, and the lit pixel just inside catches the light.

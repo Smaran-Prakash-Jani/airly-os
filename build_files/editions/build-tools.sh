@@ -12,6 +12,11 @@ esac
 
 dnf5 -y install --setopt=install_weak_deps=False golang cargo gcc libpcap-devel python3-devel git-core
 
+# /root links to /var/roothome, which only exists on a booted system: give the build a home of its own
+# (cargo, pip and git write there).
+export HOME=/tmp/build-home CARGO_HOME=/tmp/cargo-home
+mkdir -p "${HOME}" "${CARGO_HOME}"
+
 ### Recon and web tools in Go (projectdiscovery, OWASP Amass) ##################
 bin=/usr/libexec/airly/security/bin
 export GOPATH=/tmp/go GOCACHE=/tmp/go-cache GOFLAGS=-trimpath GOBIN="/out${bin}"

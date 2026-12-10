@@ -4,7 +4,8 @@
 #   podman build --build-arg VARIANT=nvidia --build-arg IMAGE_NAME=airly-os-nvidia -t airly-os-nvidia .
 
 ARG FEDORA_VERSION=45
-# base | security | ultra (ai once it exists): which edition of Airly OS to build.
+# Which edition to build: base (Airly OS) | kosmik (KosmiK Airly OS) | ultra (Airly OS Ultra);
+# albye (Albye Airly OS) once it exists.
 ARG EDITION=base
 
 # Airly's own parts, compiled against the exact KDE versions in the base image.

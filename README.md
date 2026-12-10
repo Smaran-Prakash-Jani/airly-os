@@ -5,6 +5,32 @@ A clean, fast Linux desktop with a glass look, built on Fedora and KDE Plasma.
 > **Status: early development (v0.1 in progress).** It builds and boots, but it is not ready
 > for daily use yet. Try it in a virtual machine or from a USB stick.
 
+## Editions
+
+Four editions of one system. Every edition is the same Airly desktop underneath, so you can switch
+between them later without reinstalling (`bootc switch`), and keep your files.
+
+| Edition | For | Status |
+|---|---|---|
+| **Airly OS** | Everyday use: a calm, fast desktop that works with your Android phone | Available, 0.1 |
+| **KosmiK Airly OS** | Security work, penetration testing and bug bounties: 70 tools built in, our own Security app and Scope Lock | In development |
+| **Albye Airly OS** | A voice assistant built in: local models by default, or Claude, ChatGPT or Gemini with a key or your account | In development |
+| **Airly OS Ultra** | Everything: Albye's assistant, KosmiK's tools and the AI coding tools (Claude Code, Codex, Antigravity, Freebuff, Gemini CLI, Qwen Code) | In development |
+
+### What your computer needs
+
+Minimum, then recommended. All editions need a 64-bit Intel or AMD PC with UEFI firmware (not
+Apple Silicon or other ARM computers yet). The figures for KosmiK, Albye and Ultra are targets
+while they are in development.
+
+| | Airly OS | KosmiK Airly OS | Albye Airly OS | Airly OS Ultra |
+|---|---|---|---|---|
+| Processor | 2 cores / 4 cores | 4 cores / 8 cores | 4 cores / 8 cores | 6 cores / 8 or more |
+| Memory | 4 GB / 8 GB | 8 GB / 16 GB | 8 GB / 16 GB | 16 GB / 32 GB |
+| Storage | 40 GB / 64 GB SSD | 64 GB / 256 GB SSD | 64 GB / 128 GB SSD | 128 GB SSD / 512 GB NVMe SSD |
+| Graphics | Intel HD 500, AMD Radeon from 2014, NVIDIA GTX 16 or newer / Intel Iris Xe, AMD Radeon 680M or NVIDIA RTX | Same as Airly OS / NVIDIA RTX or AMD Radeon RX for password cracking | Same as Airly OS (the assistant can run on the processor) / NVIDIA RTX or AMD Radeon with 8 GB video memory | NVIDIA RTX or AMD Radeon with 6 GB video memory / NVIDIA RTX with 12 GB or more |
+| Also | 8 GB USB stick to install / an Android phone for the phone features | 8 GB USB stick / a USB Wi-Fi adapter with monitor mode | Microphone and speakers / a headset; internet for cloud models | Microphone and speakers / monitor-mode Wi-Fi adapter and a headset |
+
 ## What it is
 
 Airly OS is a Linux distribution. The whole system ships as one signed image, rebuilt

@@ -1,19 +1,26 @@
 #!/bin/bash
 # Turns the Airly OS desktop into one of its editions. Called by build.sh near the end, with
-# EDITION = security | ai | ultra (the base edition skips this). Ultra is Security and AI together.
+# EDITION = kosmik | albye | ultra (the base edition, Airly OS, skips this).
+#   kosmik  KosmiK Airly OS: security, penetration testing and bug bounties
+#   albye   Albye Airly OS: the voice assistant, local and cloud models (to come)
+#   ultra   Airly OS Ultra: KosmiK and Albye together, with the AI coding tools
 set -euxo pipefail
 edition="$1"
 here="$(dirname "$0")"
 case "${edition}" in
-    security) "${here}/security/build.sh" ;;
-    ultra) "${here}/security/build.sh" ;;   # + ai/build.sh once the AI edition exists
+    kosmik) "${here}/kosmik/build.sh" ;;
+    ultra) "${here}/kosmik/build.sh" ;;   # + albye/build.sh once Albye exists
     *) echo "unknown edition: ${edition}" >&2; exit 1 ;;
 esac
 
-names=(security "Security") ; [[ "${edition}" == ultra ]] && names=(ultra "Ultra")
+case "${edition}" in
+    kosmik) name="KosmiK Airly OS" variant="KosmiK" ;;
+    albye) name="Albye Airly OS" variant="Albye" ;;
+    ultra) name="Airly OS Ultra" variant="Ultra" ;;
+esac
 sed -i \
-    -e "s|^NAME=.*|NAME=\"Airly OS ${names[1]}\"|" \
-    -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"Airly OS ${names[1]} ${AIRLY_VERSION}\"|" \
-    -e "s|^VARIANT=.*|VARIANT=\"${names[1]}\"|" \
+    -e "s|^NAME=.*|NAME=\"${name}\"|" \
+    -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"${name} ${AIRLY_VERSION}\"|" \
+    -e "s|^VARIANT=.*|VARIANT=\"${variant}\"|" \
     /usr/lib/os-release
-echo "AIRLY_EDITION=${names[0]}" >>/usr/lib/os-release
+echo "AIRLY_EDITION=${edition}" >>/usr/lib/os-release

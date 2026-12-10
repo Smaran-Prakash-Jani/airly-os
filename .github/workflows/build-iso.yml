@@ -6,7 +6,7 @@ on:
       edition:
         description: Edition
         type: choice
-        options: [base, security]
+        options: [base, kosmik]
         default: base
       variant:
         description: Which image to put on the ISO

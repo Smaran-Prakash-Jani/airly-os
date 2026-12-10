@@ -6,7 +6,7 @@ set -euxo pipefail
 edition="$1"
 mkdir -p /out
 case "${edition}" in
-    security | ultra) ;;
+    kosmik | ultra) ;;
     *) exit 0 ;;
 esac
 

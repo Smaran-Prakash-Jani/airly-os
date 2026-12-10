@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [base, security]
+        edition: [base, kosmik]
         variant: [main, nvidia]
 
     steps:

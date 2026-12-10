@@ -1,5 +1,5 @@
-# Airly OS Security: tools installed from Fedora's own repositories (checked against Fedora 45).
-# The rest of Kali's and Parrot's tools come in the Kali and Parrot boxes (airly-toolbox).
+# KosmiK Airly OS: tools installed from Fedora's own repositories (checked against Fedora 45).
+# The ones Fedora doesn't package are built by ../build-tools.sh from pinned releases.
 aide
 aircrack-ng
 arp-scan

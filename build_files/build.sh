@@ -4,7 +4,7 @@
 set -xeuo pipefail
 
 : "${VARIANT:=main}"                 # main | nvidia
-: "${EDITION:=base}"                 # base | security | ultra
+: "${EDITION:=base}"                 # base | kosmik | albye | ultra
 : "${IMAGE_NAME:=airly-os}"
 : "${IMAGE_VENDOR:=smaran-prakash-jani}"
 : "${IMAGE_TAG:=latest}"
@@ -184,7 +184,7 @@ policy=/etc/containers/policy.json
 [[ -f "$policy" ]] || echo '{"default":[{"type":"insecureAcceptAnything"}],"transports":{"docker":{}}}' >"$policy"
 tmp="$(mktemp)"
 jq --arg key /etc/pki/containers/airly-os.pub \
-    'reduce ("", "-security", "-ai", "-ultra") as $e (.;
+    'reduce ("", "-kosmik", "-albye", "-ultra") as $e (.;
         reduce ("", "-nvidia") as $v (.;
             .transports.docker["ghcr.io/smaran-prakash-jani/airly-os\($e)\($v)"] =
                 [{"type":"sigstoreSigned","keyPath":$key,"signedIdentity":{"type":"matchRepository"}}]))' \
@@ -232,7 +232,7 @@ chmod 0600 "/usr/lib/modules/${kernel}/initramfs.img"
 [[ "${created_roothome}" == 1 ]] && rmdir "${roothome}"
 
 ### Edition ######################################################################
-# Security and Ultra add their tools on top of the same desktop (build_files/editions).
+# KosmiK, Albye and Ultra add their parts on top of the same desktop (build_files/editions).
 if [[ "${EDITION}" != base ]]; then
     AIRLY_VERSION="${AIRLY_VERSION}" /ctx/editions/build.sh "${EDITION}"
 fi

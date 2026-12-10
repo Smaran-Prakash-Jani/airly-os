@@ -10,7 +10,8 @@ case "${edition}" in
     *) exit 0 ;;
 esac
 
-dnf5 -y install --setopt=install_weak_deps=False golang cargo gcc libpcap-devel python3-devel git-core
+dnf5 -y install --setopt=install_weak_deps=False golang cargo gcc libpcap-devel python3-devel git-core \
+    openssl-devel pkgconf-pkg-config
 
 # /root links to /var/roothome, which only exists on a booted system: give the build a home of its own
 # (cargo, pip and git write there).
@@ -27,7 +28,8 @@ CGO_ENABLED=0 go install github.com/owasp-amass/amass/v5/cmd/amass@v5.1.3
 CGO_ENABLED=1 go install github.com/projectdiscovery/naabu/v2/cmd/naabu@v2.8.0   # needs libpcap
 
 ### Content discovery in Rust ##################################################
-cargo install --locked --root /tmp/cargo feroxbuster --version 2.14.0
+# Link Fedora's OpenSSL instead of compiling a private copy: smaller, and it gets Fedora's fixes.
+OPENSSL_NO_VENDOR=1 cargo install --locked --root /tmp/cargo feroxbuster --version 2.14.0
 install -Dm0755 /tmp/cargo/bin/feroxbuster "/out${bin}/feroxbuster"
 
 ### Python tools, in one environment of their own ###############################

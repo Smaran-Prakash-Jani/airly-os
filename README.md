@@ -14,7 +14,7 @@ between them later without reinstalling (`bootc switch`), and keep your files.
 |---|---|---|
 | **Airly OS** | Everyday use: a calm, fast desktop that works with your Android phone | Available, 0.1 |
 | **KosmiK Airly OS** | Security work, penetration testing and bug bounties: 70 tools built in, our own Security app and Scope Lock | In development |
-| **Albye Airly OS** | A voice assistant built in: local models by default, or Claude, ChatGPT or Gemini with a key or your account | In development |
+| **Albye Airly OS** | A voice assistant built in: wake it with "Hey Albye", "Hey Airly" or a name you choose; local models by default, or Claude, ChatGPT or Gemini with a key or your account | In development |
 | **Airly OS Ultra** | Everything: Albye's assistant, KosmiK's tools and the AI coding tools (Claude Code, Codex, Antigravity, Freebuff, Gemini CLI, Qwen Code) | In development |
 
 ### What your computer needs

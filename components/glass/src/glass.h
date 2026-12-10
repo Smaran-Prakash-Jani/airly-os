@@ -44,6 +44,10 @@ struct GlassRenderData
     /// Dual Kawase render targets; the first holds the unblurred background behind the window.
     std::vector<std::unique_ptr<GLTexture>> textures;
     std::vector<std::unique_ptr<GLFramebuffer>> framebuffers;
+    /// The window as the genie bends it into or out of the dock, drawn first so the glass can go
+    /// behind every pixel of it (see drawGenie).
+    std::unique_ptr<GLTexture> genieTexture;
+    std::unique_ptr<GLFramebuffer> genieFramebuffer;
 };
 
 struct GlassWindowData
@@ -109,7 +113,8 @@ private:
     RegionF decorationGlassRegion(const EffectWindow *w) const;
     bool decorationSupportsBlurBehind(const EffectWindow *w) const;
     float clearness(EffectWindow *w) const; ///< 0 solid .. 1 as clear as set, while turning clear
-    bool shouldDraw(const EffectWindow *w, int mask, const WindowPaintData &data) const;
+    /// `bent`: drawn through drawGenie, which follows any shape, so a window bent out of shape is fine.
+    bool shouldDraw(const EffectWindow *w, int mask, const WindowPaintData &data, bool bent = false) const;
     static bool isMenuBar(const EffectWindow *w);
     static bool isNavigationLayer(const EffectWindow *w);
     /// Two materials, like a Mac's. Liquid: glass you look through at what is behind (the dock,
@@ -119,7 +124,11 @@ private:
     /// stay easy to read whatever is behind.
     static bool isLiquid(const EffectWindow *w);
     void updateGlassRegion(EffectWindow *w);
-    void drawGlass(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data);
+    /// With `coverage`, the glass fills `coverageArea` (logical) wherever that texture holds the
+    /// window: the genie's bent shape, which no rounded rectangle describes.
+    void drawGlass(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data,
+                   const GLTexture *coverage = nullptr, const Rect &coverageArea = Rect());
+    bool drawGenie(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data);
     void drawRim(const RenderViewport &viewport, EffectWindow *w, const WindowPaintData &data);
     void collectTimings();
 
@@ -174,6 +183,8 @@ private:
         int texSizeLocation;
         int sharpLocation;
         int clarityLocation;
+        int coverageLocation;
+        int coveredLocation;
     } m_glassPass;
 
     struct
@@ -217,11 +228,13 @@ private:
     KConfigWatcher::Ptr m_colorWatcher;
 
     /// Windows the genie is pouring into or out of the dock, until when: they have no rectangle
-    /// for the glass to follow, so it waits until they are whole again.
+    /// for the glass to follow, so drawGenie draws them (glass behind the bent shape itself).
     std::unordered_map<EffectWindow *, std::chrono::steady_clock::time_point> m_genie;
     std::chrono::milliseconds m_genieDuration{400};
-    /// Liquid Clear windows back from the dock, since when: they are drawn solid during the
-    /// genie and turn clear over a moment afterwards instead of all at once.
+    /// Of those, the ones drawGenie drew with their glass (and Liquid Clear) all the way.
+    std::unordered_set<EffectWindow *> m_genieGlass;
+    /// Liquid Clear windows back from the dock, since when: one drawn solid during the genie
+    /// (no glass then) turns clear over a moment afterwards instead of all at once.
     std::unordered_map<EffectWindow *, std::chrono::steady_clock::time_point> m_clearFade;
     bool m_wobbly = false; ///< Wobbly Windows is on: a window bent out of shape gets no glass
 

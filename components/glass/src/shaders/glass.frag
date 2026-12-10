@@ -17,6 +17,8 @@ uniform float refraction;    // how far the curved edge pulls the image inwards,
 uniform float dispersion;    // colour split along the edge, as a share of the refraction
 uniform float grain;         // fine grain against banding
 uniform vec2 textureSize;    // size of the area behind the glass, device pixels
+uniform sampler2D coverageUnit; // the window as the genie bends it, over the same area
+uniform float covered;        // 1: the glass only where that window is
 
 in vec2 uv;
 in vec2 vertex;
@@ -104,6 +106,11 @@ void main(void)
     // Anti-aliased rounded shape.
     float df = max(fwidth(f), 0.0001);
     color *= 1.0 - clamp(0.5 + f / df, 0.0, 1.0);
+
+    // The genie's bent window: its own alpha, above the faint shadow around it.
+    if (covered > 0.0) {
+        color *= smoothstep(0.45, 0.9, texture(coverageUnit, uv).a);
+    }
 
     fragColor = color;
 }

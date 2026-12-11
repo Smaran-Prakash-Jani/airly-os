@@ -188,17 +188,174 @@ def launchpad() -> str:
     return icon("#7F9CFF", "#4A3EDE", "".join(tiles), "".join(g.defs))
 
 
-def installer() -> str:
-    """Install Airly OS: the Airly mark in frosted glass over a progress bar of blue glass."""
+def tilted(angle: float, content: str) -> str:
+    return f'<g transform="rotate({angle} {CX} {CY})">{content}</g>'
+
+
+def photos() -> str:
+    """Two glass prints, the back one turned away; the front one shows a hill under the sun."""
     g = Glass()
-    w, h, t = 28, 23, 3.2
-    x, y = CX - w / 2, CY - 5 - h / 2
-    ring = rounded(x, y, w, h, 7) + " " + rounded(x + t, y + t, w - 2 * t, h - 2 * t, 7 - t)
-    art = (g.piece(ring, alpha=0.95, evenodd=True)
-           + g.piece(rounded(x + 18.6, y + 6.4, 3.8, 10.2, 1.9), alpha=0.95, shadow=0.6)
+    back = g.piece(rounded(CX - 15, CY - 13, 30, 24, 3.5), alpha=0.5, shadow=0.6, sheen=0.3)
+    x, y, w, h = CX - 16, CY - 10, 32, 25
+    px, py, pw, ph = x + 3, y + 3, w - 6, h - 6
+    hill = (f"M{px},{py + ph - 1.5} L{px + 8},{py + 8} L{px + 12.5},{py + 12.5} L{px + 17},{py + 9.5} "
+            f"L{px + pw},{py + ph - 3} V{py + ph - 1.5} Q{px + pw},{py + ph} {px + pw - 1.5},{py + ph} "
+            f"H{px + 1.5} Q{px},{py + ph} {px},{py + ph - 1.5} Z")
+    front = (g.piece(rounded(x, y, w, h, 3.5), alpha=0.96)
+             + g.piece(rounded(px, py, pw, ph, 1.8), color="#79C2FF", alpha=0.55, shadow=0, sheen=0.25, rim=0, glow=0)
+             + g.piece(hill, color="#2FBF86", alpha=0.92, shadow=0.3, sheen=0.35, rim=0.4, glow=0)
+             + g.piece(circle(px + 19.5, py + 5, 2.9), color="#FFC93C", alpha=0.97, shadow=0.3, sheen=0.5, rim=0.4,
+                       glow=0))
+    return icon("#FFA36E", "#EE4F7D", tilted(-9, back) + tilted(4, front), "".join(g.defs))
+
+
+def videos() -> str:
+    """A frosted strip of film with a play button of clear glass in its frame."""
+    g = Glass()
+    x, y, w, h = CX - 18, CY - 12, 36, 24
+    holes = " ".join(rounded(x + 3.2 + i * 5.2, y + 1.9, 3, 2.4, 0.8) + " "
+                     + rounded(x + 3.2 + i * 5.2, y + h - 4.3, 3, 2.4, 0.8) for i in range(6))
+    strip = rounded(x, y, w, h, 5) + " " + holes + " " + rounded(x + 2.6, y + 6, w - 5.2, h - 12, 2)
+    play = polygon([(CX - 3.6, CY - 5), (CX + 5.6, CY), (CX - 3.6, CY + 5)])
+    art = (g.piece(strip, alpha=0.95, evenodd=True)
+           + g.piece(play, alpha=0.97, shadow=0.8, sheen=0.5))
+    return icon("#8C7BFF", "#3A1FB8", art, "".join(g.defs))
+
+
+def calculator() -> str:
+    """A frosted calculator: a display of dark glass over a grid of glass keys, = in mint."""
+    g = Glass()
+    x, y, w, h = CX - 14, CY - 18, 28, 36
+    keys = []
+    for row in range(3):
+        for col in range(3):
+            last = row == 2 and col == 2
+            keys.append(g.piece(rounded(x + 4.7 + col * 6.8, y + 15.2 + row * 6.8, 5, 5, 1.6),
+                                color="#2FD3A0" if last else "#7D8A9E", alpha=0.95 if last else 0.5,
+                                shadow=0.3, sheen=0.35, rim=0.5, glow=0))
+    art = (g.piece(rounded(x, y, w, h, 6), alpha=0.95)
+           + g.piece(rounded(x + 3.5, y + 3.5, w - 7, 8.5, 2.5), color="#1E2A3A", alpha=0.85, shadow=0, sheen=0.25,
+                     rim=0.4, glow=0)
+           + g.piece(rounded(x + w - 13, y + 6.6, 7.5, 2.3, 1.15), color="#7DF5C8", alpha=0.95, shadow=0, sheen=0,
+                     rim=0, glow=0)
+           + "".join(keys))
+    return icon("#5BE6BE", "#0E8A74", art, "".join(g.defs))
+
+
+def text_lines(g: Glass, x: float, y: float, widths, step: float = 5) -> str:
+    return "".join(g.piece(rounded(x, y + i * step, wd, 2.2, 1.1), color="#5B6B82", alpha=0.5, shadow=0, sheen=0,
+                           rim=0, glow=0) for i, wd in enumerate(widths))
+
+
+def text_editor() -> str:
+    """A frosted page of glass with lines of text and a blue text cursor."""
+    g = Glass()
+    x, y = CX - 13, CY - 17
+    art = (g.piece(rounded(x, y, 26, 34, 4), alpha=0.96)
+           + text_lines(g, x + 4.5, y + 6, [17, 14, 17, 8])
+           + g.piece(rounded(x + 14, y + 20.6, 1.9, 8.6, 0.95), color="#2F7BFF", alpha=0.97, shadow=0.4, sheen=0.3,
+                     rim=0, glow=0))
+    return icon("#FFE58C", "#F4A422", art, "".join(g.defs))
+
+
+def clock() -> str:
+    """A frosted glass dial with ticks, dark hands and an orange second hand."""
+    g = Glass()
+    r = 19
+    ticks = []
+    for i in range(12):
+        a = i * math.pi / 6
+        inner = r - (4.2 if i % 3 == 0 else 3)
+        ticks.append(f'<line x1="{CX + inner * math.sin(a):.2f}" y1="{CY - inner * math.cos(a):.2f}" '
+                     f'x2="{CX + (r - 1.6) * math.sin(a):.2f}" y2="{CY - (r - 1.6) * math.cos(a):.2f}" '
+                     f'stroke="#39414F" stroke-opacity="{0.85 if i % 3 == 0 else 0.5}" '
+                     f'stroke-width="{1.5 if i % 3 == 0 else 1}" stroke-linecap="round"/>')
+
+    def hand(degrees, length, width, color, back=0.0):
+        a = math.radians(degrees)
+        return (f'<line x1="{CX - back * math.sin(a):.2f}" y1="{CY + back * math.cos(a):.2f}" '
+                f'x2="{CX + length * math.sin(a):.2f}" y2="{CY - length * math.cos(a):.2f}" '
+                f'stroke="{color}" stroke-width="{width}" stroke-linecap="round"/>')
+    art = (g.piece(circle(CX, CY, r), alpha=0.95)
+           + "".join(ticks)
+           + hand(305, 9, 2.6, "#1F2430") + hand(58, 13.5, 2, "#1F2430")
+           + hand(200, 14.5, 0.9, "#FF8A3D", back=3.5)
+           + f'<circle cx="{CX}" cy="{CY}" r="1.7" fill="#FF8A3D"/>')
+    return icon("#424B61", "#12151D", art, "".join(g.defs))
+
+
+def document_viewer() -> str:
+    """A frosted document with a lens of clear glass over its lower corner."""
+    g = Glass()
+    x, y = CX - 15, CY - 17
+    lx, ly, lr = CX + 5.5, CY + 4.5, 8.6
+    art = (g.piece(rounded(x, y, 25, 32, 3.6), alpha=0.96)
+           + text_lines(g, x + 4.5, y + 6, [16, 12, 16, 10])
+           + g.piece(stroke_outline([(lx + lr * 0.62, ly + lr * 0.62), (lx + lr + 4.6, ly + lr + 4.6)], 3.8),
+                     color="#E7ECF3", alpha=0.97, shadow=0.7, sheen=0.4)
+           + g.piece(circle(lx, ly, lr - 2), color="#A6D8FF", alpha=0.32, shadow=0, sheen=0.6, rim=0, glow=0.4)
+           + g.piece(circle(lx, ly, lr) + " " + circle(lx, ly, lr - 2.2), alpha=0.97, shadow=0.7, evenodd=True))
+    return icon("#FF8F7C", "#DF3A50", art, "".join(g.defs))
+
+
+def screenshot() -> str:
+    """Four corner marks of frosted glass around a lens of blue glass."""
+    g = Glass()
+    x, y, w, h, arm = CX - 17, CY - 14, 34, 28, 8
+    corners = [[(x, y + arm), (x, y), (x + arm, y)], [(x + w - arm, y), (x + w, y), (x + w, y + arm)],
+               [(x + w, y + h - arm), (x + w, y + h), (x + w - arm, y + h)], [(x + arm, y + h), (x, y + h), (x, y + h - arm)]]
+    art = ("".join(g.piece(stroke_outline(c, 3.2), alpha=0.96, shadow=0.7, sheen=0.4) for c in corners)
+           + g.piece(circle(CX, CY, 8.4), alpha=0.9, shadow=0.7)
+           + g.piece(circle(CX, CY, 5.8), color="#3D8BFF", alpha=0.95, shadow=0, sheen=0.55)
+           + g.piece(circle(CX - 1.8, CY - 1.8, 1.5), alpha=0.9, shadow=0, sheen=0, rim=0, glow=0))
+    return icon("#B3BBCB", "#555D70", art, "".join(g.defs))
+
+
+def system_monitor() -> str:
+    """A pane of clear glass with an activity graph in frosted glass and a lit line along its top."""
+    g = Glass()
+    x, y, w, h = CX - 18, CY - 15, 36, 30
+    left, right, floor = x + 3, x + w - 3, y + h - 3
+    points = [(left, floor - 6), (left + 5, floor - 9), (left + 9, floor - 7), (left + 14, floor - 17),
+              (left + 18, floor - 11), (left + 22, floor - 14), (left + 26, floor - 20), (right, floor - 12)]
+    area = ("M" + " L".join(f"{px:.2f},{py:.2f}" for px, py in points)
+            + f" L{right},{floor - 1.5} Q{right},{floor} {right - 1.5},{floor} H{left + 1.5} "
+            f"Q{left},{floor} {left},{floor - 1.5} Z")
+    line = " ".join(f"{px:.2f},{py:.2f}" for px, py in points)
+    grid = "".join(f'<line x1="{left}" y1="{gy}" x2="{right}" y2="{gy}" stroke="#fff" stroke-opacity="0.22" '
+                   f'stroke-width="0.6"/>' for gy in (y + 8, y + 15))
+    art = (g.piece(rounded(x, y, w, h, 6), alpha=0.14, shadow=0.4, sheen=0.2, rim=0.6, glow=0.25)
+           + grid
+           + g.piece(area, alpha=0.62, shadow=0, sheen=0.4, rim=0, glow=0)
+           + f'<polyline points="{line}" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" '
+             f'stroke-linecap="round"/>')
+    return icon("#46D98C", "#0F7A4C", art, "".join(g.defs))
+
+
+# The Airly mark's "a" (branding/src/logo.svg), in its own 128-unit drawing.
+AIRLY_A = ("M72 58 C69.5 52 64 49 57.5 49 C47.5 49 40 56.5 40 66 C40 75.5 47.5 83 57.5 83 "
+           "C64.5 83 70 78.5 72 72 M72 49 L72 75")
+AIRLY_BREATH = "M72 75 C72 84 78.5 87.5 86 85.5 C94 83.5 100 77.5 108 76"
+
+
+def installer() -> str:
+    """Install Airly OS: the Airly mark's "a", drawn in lit glass, over a progress bar of blue glass."""
+    g = Glass()
+    s = 0.34
+    tx, ty = CX - 74 * s, CY - 6 - 67 * s
+    stroke = 'fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"'
+    mark = (f'<g transform="translate({tx:.2f} {ty:.2f}) scale({s})">'
+            f'<g {stroke} filter="url(#air-glow)" opacity="0.75"><path d="{AIRLY_A}" stroke="#a3bdff"/>'
+            f'<path d="{AIRLY_BREATH}" stroke="url(#air-breath)"/></g>'
+            f'<g {stroke}><path d="{AIRLY_A}" stroke="#a3bdff"/><path d="{AIRLY_BREATH}" stroke="url(#air-breath)"/></g></g>')
+    defs = ('<linearGradient id="air-breath" gradientUnits="userSpaceOnUse" x1="76" y1="0" x2="110" y2="0">'
+            '<stop offset="0" stop-color="#a3bdff"/><stop offset="1" stop-color="#a3bdff" stop-opacity="0"/>'
+            '</linearGradient><filter id="air-glow" x="-50%" y="-50%" width="200%" height="200%">'
+            '<feGaussianBlur stdDeviation="3.5"/></filter>')
+    art = (mark
            + g.piece(rounded(CX - 13, CY + 12, 26, 3.6, 1.8), alpha=0.2, shadow=0, sheen=0.2, rim=0.5, glow=0)
            + g.piece(rounded(CX - 13, CY + 12, 16, 3.6, 1.8), color="#6F97FF", alpha=0.95, shadow=0.5, sheen=0.5))
-    return icon("#3D3D48", "#111116", art, "".join(g.defs))
+    return icon("#3D3D48", "#111116", art, defs + "".join(g.defs))
 
 
 ICONS = {
@@ -210,6 +367,14 @@ ICONS = {
     "user-trash-full": (lambda: trash(True), []),
     "airly-launchpad": (launchpad, []),
     "org.fedoraproject.AnacondaInstaller": (installer, ["liveinst", "anaconda"]),
+    "org.kde.gwenview": (photos, ["gwenview"]),
+    "org.kde.haruna": (videos, ["haruna"]),
+    "accessories-calculator": (calculator, ["org.kde.kcalc", "kcalc"]),
+    "kate": (text_editor, ["org.kde.kate", "accessories-text-editor"]),
+    "org.kde.kclock": (clock, ["kclock"]),
+    "org.kde.okular": (document_viewer, ["okular"]),
+    "spectacle": (screenshot, ["org.kde.spectacle", "applets-screenshooter"]),
+    "utilities-system-monitor": (system_monitor, ["org.kde.plasma-systemmonitor", "plasma-systemmonitor"]),
 }
 
 QT_SHEET = Path("/tmp/claude-1000/s/998299167754/scratchpad/qtrender/sheet.py")

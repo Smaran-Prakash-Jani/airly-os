@@ -265,8 +265,11 @@ PlasmoidItem {
     // banners in it take the pointer, everything else in it lets clicks through.
     Window {
         id: banners
+        // Shown once made, so it is a layer window from the start.
+        property bool made: false
+        Component.onCompleted: made = true
 
-        visible: !root.open
+        visible: made && !root.open
         color: "transparent"
         screen: root.barScreen
         width: root.cardWidth + root.gap * 2
@@ -278,7 +281,7 @@ PlasmoidItem {
 
         Shell.InputMask {
             window: banners
-            rect: bannerModel.count > 0 ? Qt.rect(0, 0, banners.width, bannerList.y + bannerList.contentHeight + root.gap) : Qt.rect(0, 0, 0, 0)
+            rect: bannerList.count > 0 ? Qt.rect(0, 0, banners.width, bannerList.y + bannerList.contentHeight + root.gap) : Qt.rect(0, 0, 0, 0)
         }
 
         ListView {
@@ -454,7 +457,7 @@ PlasmoidItem {
                     Item {
                         width: parent.width
                         height: clear.implicitHeight
-                        visible: historyModel.count > 0
+                        visible: list.count > 0
                         QQC2.AbstractButton {
                             id: clear
                             anchors.right: parent.right

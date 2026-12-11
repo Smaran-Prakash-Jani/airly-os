@@ -142,8 +142,42 @@ Window {
         filterByVirtualDesktop: false
         filterByActivity: true
         activity: activities.currentActivity
-        launcherList: Dock.launchers
-        onLauncherListChanged: Dock.launchers = launcherList
+        // The kept apps' order is the user's and lives in airlydockrc. TasksModel also reorders
+        // its launchers by itself when windows of kept apps come and go (all of them at once
+        // after KWin restarts), so it is saved only when the user moves, keeps or removes an
+        // app (saveLaunchers), and any other reordering is put back.
+        Component.onCompleted: launcherList = Dock.launchers
+        onLauncherListChanged: {
+            const kept = Dock.launchers
+            if (root.savingLaunchers || root.launcherRestores >= 3 || launcherList.length !== kept.length
+                || launcherList.every((url, i) => url === kept[i]) || !launcherList.every(url => kept.includes(url))) {
+                return
+            }
+            root.launcherRestores += 1
+            restoreReset.restart()
+            Qt.callLater(() => tasks.launcherList = Dock.launchers)
+        }
+    }
+    // Followed when the order changes elsewhere (another dock, or the file itself).
+    Connections {
+        target: Dock
+        function onLaunchersChanged() {
+            if (!root.savingLaunchers) {
+                tasks.launcherList = Dock.launchers
+            }
+        }
+    }
+    property bool savingLaunchers: false
+    property int launcherRestores: 0 // a guard, in case TasksModel insists on its own order
+    Timer {
+        id: restoreReset
+        interval: 2000
+        onTriggered: root.launcherRestores = 0
+    }
+    function saveLaunchers() {
+        savingLaunchers = true
+        Dock.launchers = tasks.launcherList
+        savingLaunchers = false
     }
 
     // Every window, one row each: for minimised windows, the full-screen check and where each
@@ -330,6 +364,7 @@ Window {
             tasks.requestRemoveLauncher(dragItem.launcherUrl)
         }
         tasks.syncLaunchers()
+        saveLaunchers()
         dragItem = null
         dragRow = -1
         dragOff = false
@@ -903,8 +938,14 @@ Window {
             enabled: taskMenu.launcherUrl !== ""
             QQC2.MenuItem {
                 text: taskMenu.pinned ? qsTr("Remove from Dock") : qsTr("Keep in Dock")
-                onTriggered: taskMenu.pinned ? tasks.requestRemoveLauncher(taskMenu.launcherUrl)
-                                             : tasks.requestAddLauncher(taskMenu.launcherUrl)
+                onTriggered: {
+                    if (taskMenu.pinned) {
+                        tasks.requestRemoveLauncher(taskMenu.launcherUrl)
+                    } else {
+                        tasks.requestAddLauncher(taskMenu.launcherUrl)
+                    }
+                    root.saveLaunchers()
+                }
             }
             QQC2.MenuItem {
                 text: qsTr("Open at Login")
@@ -954,6 +995,7 @@ Window {
                 text: qsTr("Keep in Dock")
                 onTriggered: {
                     tasks.requestAddLauncher(recentMenu.launcherUrl)
+                    root.saveLaunchers()
                     Dock.forgetRecent(recentMenu.launcherUrl)
                 }
             }

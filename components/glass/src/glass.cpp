@@ -1410,7 +1410,7 @@ bool GlassEffect::drawGenie(const RenderTarget &renderTarget, const RenderViewpo
             render.genieFramebuffer = std::make_unique<GLFramebuffer>(render.genieTexture.get());
         }
         if (!render.genieFramebuffer || !render.genieFramebuffer->valid()) {
-            qCWarning(VANGUARD_GLASS) << "Failed to create the genie's framebuffer";
+            qCWarning(AIRLY_GLASS) << "Failed to create the genie's framebuffer";
             render.genieFramebuffer.reset();
             render.genieTexture.reset();
             return effects->drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);

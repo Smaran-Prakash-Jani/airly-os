@@ -61,8 +61,10 @@ void IconStyle::apply()
     // this is kdeglobals itself, and KConfig leaves "global" entries out when it writes it.
     icons.writeEntry("Theme", wanted, KConfig::Notify);
     m_globals->sync();
-    // What KIconLoader::emitChange sends: every KDE app reloads its icons.
+    // What KIconLoader::emitChange sends: every KDE app reloads its icons. Sent on a connection
+    // of its own: the dock's icon loader listens on the main one, and the bus doesn't hand a
+    // connection back its own signal.
     QDBusMessage changed = QDBusMessage::createSignal(u"/KIconLoader"_s, u"org.kde.KIconLoader"_s, u"iconChanged"_s);
     changed << 0; // KIconLoader::Desktop
-    QDBusConnection::sessionBus().send(changed);
+    QDBusConnection::connectToBus(QDBusConnection::SessionBus, u"airly-icon-style"_s).send(changed);
 }

@@ -46,8 +46,9 @@ void IconStyle::apply()
     if (wanted == theme) {
         return; // another icon theme the user picked stays as it is
     }
-    // Notify: GTK apps follow too (KDE's GTK settings module watches this key).
-    icons.writeEntry("Theme", wanted, KConfig::Notify | KConfig::Global);
+    // Notify: GTK apps follow too (KDE's GTK settings module watches this key). Not Global:
+    // this is kdeglobals itself, and KConfig leaves "global" entries out when it writes it.
+    icons.writeEntry("Theme", wanted, KConfig::Notify);
     m_globals->sync();
     // What KIconLoader::emitChange sends: every KDE app reloads its icons.
     QDBusMessage changed = QDBusMessage::createSignal(u"/KIconLoader"_s, u"org.kde.KIconLoader"_s, u"iconChanged"_s);

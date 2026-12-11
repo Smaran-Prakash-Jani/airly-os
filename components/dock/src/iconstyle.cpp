@@ -6,6 +6,7 @@
 #include <KConfigGroup>
 #include <QDBusConnection>
 #include <QDBusMessage>
+#include <QIcon>
 
 using namespace Qt::StringLiterals;
 
@@ -23,9 +24,19 @@ IconStyle::IconStyle(QObject *parent)
     , m_globals(KSharedConfig::openConfig(u"kdeglobals"_s))
     , m_watcher(KConfigWatcher::create(m_globals))
 {
+    // The icon loader picks up a new theme when org.kde.KIconLoader's iconChanged arrives, which
+    // can come a little after the setting; the dock draws its icons again once both are in.
+    m_changed.setSingleShot(true);
+    m_changed.setInterval(400);
+    connect(&m_changed, &QTimer::timeout, this, [this] {
+        m_globals->reparseConfiguration();
+        QIcon::setThemeName(m_globals->group(u"Icons"_s).readEntry("Theme", u"Airly"_s));
+        Q_EMIT iconThemeChanged();
+    });
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group, const QByteArrayList &names) {
         if ((group.name() == "Icons"_L1 && names.contains("Theme")) || (group.name() == "Airly"_L1 && names.contains("IconStyle"))) {
             apply();
+            m_changed.start();
         }
     });
     apply();

@@ -313,7 +313,7 @@ Window {
         Kirigami.Icon {
             anchors.fill: parent
             visible: !art.image
-            source: art.isDir ? "folder" : Dock.iconForFile(art.url)
+            source: Dock.iconsResetting ? "" : (art.isDir ? "folder" : Dock.iconForFile(art.url))
             fallback: "unknown"
         }
     }

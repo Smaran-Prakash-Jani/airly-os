@@ -54,6 +54,9 @@ class Dock : public QObject
     Q_PROPERTY(QVariantList recentApps READ recentApps NOTIFY recentAppsChanged)
     Q_PROPERTY(QUrl downloadsUrl READ downloadsUrl CONSTANT)
     Q_PROPERTY(bool trashFull READ trashFull NOTIFY trashFullChanged)
+    /// True for a moment after the icon theme changed: icons bound with
+    /// `source: Dock.iconsResetting ? "" : name` load again from the new theme.
+    Q_PROPERTY(bool iconsResetting READ iconsResetting NOTIFY iconsResettingChanged)
     /// Changes whenever any app's badge changes; read badges with badge().
     Q_PROPERTY(int badgeRevision READ badgeRevision NOTIFY badgesChanged)
     /// The notch at the top centre of the screen (what's playing, the date, the shelf) is shown.
@@ -122,6 +125,13 @@ public:
     /// Shows these windows side by side (KWin's window view), like App Exposé.
     Q_INVOKABLE void showWindows(const QVariantList &windowIds);
 
+    bool iconsResetting() const
+    {
+        return m_iconsResetting;
+    }
+    /// The icon theme changed: draw every icon again.
+    void reloadIcons();
+
 public Q_SLOTS:
     // Over D-Bus (org.airlyos.Dock, /Dock).
     Q_SCRIPTABLE void showTitleBar(int top);
@@ -129,6 +139,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE void toggleLaunchpad();
 
 Q_SIGNALS:
+    void iconsResettingChanged();
     void titleBarShownChanged();
     void settingsChanged();
     void launchersChanged();
@@ -143,6 +154,7 @@ private Q_SLOTS:
     void onLauncherEntryUpdate(const QString &appUri, const QVariantMap &properties, const QDBusMessage &message);
 
 private:
+    bool m_iconsResetting = false;
     KConfigGroup group() const;
     void writeSetting(const char *key, const QVariant &value);
     void updateTrash();

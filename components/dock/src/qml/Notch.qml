@@ -665,7 +665,7 @@ Window {
                                 Layout.alignment: Qt.AlignHCenter
                                 Layout.preferredWidth: Math.round(notch.unit * 2.2)
                                 Layout.preferredHeight: Layout.preferredWidth
-                                source: target.iconName
+                                source: Dock.iconsResetting ? "" : target.iconName
                                 isMask: true
                                 color: "white"
                             }

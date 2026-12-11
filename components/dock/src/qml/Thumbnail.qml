@@ -29,7 +29,7 @@ Item {
         anchors.centerIn: parent
         width: parent.width * 0.62
         height: width
-        source: thumb.appIcon
+        source: Dock.iconsResetting ? "" : thumb.appIcon
         visible: stream.nodeId <= 0
     }
 
@@ -53,6 +53,6 @@ Item {
         anchors.bottom: parent.bottom
         anchors.rightMargin: -Math.round(width * 0.12)
         anchors.bottomMargin: -Math.round(width * 0.12)
-        source: thumb.appIcon
+        source: Dock.iconsResetting ? "" : thumb.appIcon
     }
 }

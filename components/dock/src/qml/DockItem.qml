@@ -120,7 +120,7 @@ Item {
             Kirigami.Icon {
                 anchors.fill: parent
                 visible: art.resting
-                source: dockItem.source
+                source: Dock.iconsResetting ? "" : dockItem.source
                 fallback: dockItem.fallback
                 smooth: true
                 roundToIconSize: false
@@ -134,7 +134,7 @@ Item {
                     height: art.largeSize
                     scale: dockItem.size / art.largeSize
                     transformOrigin: Item.TopLeft
-                    source: dockItem.source
+                    source: Dock.iconsResetting ? "" : dockItem.source
                     fallback: dockItem.fallback
                     smooth: true
                     roundToIconSize: false

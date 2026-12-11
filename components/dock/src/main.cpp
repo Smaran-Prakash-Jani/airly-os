@@ -44,6 +44,7 @@ int main(int argc, char *argv[])
         return 1;
     }
     auto *dock = engine.singletonInstance<Dock *>("org.airlyos.dock", "Dock");
+    QObject::connect(&iconStyle, &IconStyle::iconThemeChanged, dock, &Dock::reloadIcons);
     QObject::connect(&service, &KDBusService::activateRequested, dock, [dock](const QStringList &arguments) {
         if (arguments.contains(u"--launchpad"_s)) {
             Q_EMIT dock->launchpadRequested();

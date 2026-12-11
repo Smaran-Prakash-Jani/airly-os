@@ -24,6 +24,7 @@
 #include <QRegion>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QWindow>
 #include <algorithm>
 #include <cmath>
@@ -542,4 +543,14 @@ void Dock::setupShortcut()
     KGlobalAccel::self()->setDefaultShortcut(launchpad, {});
     KGlobalAccel::self()->setShortcut(launchpad, {});
     connect(launchpad, &QAction::triggered, this, &Dock::launchpadRequested);
+}
+
+void Dock::reloadIcons()
+{
+    m_iconsResetting = true;
+    Q_EMIT iconsResettingChanged();
+    QTimer::singleShot(0, this, [this] {
+        m_iconsResetting = false;
+        Q_EMIT iconsResettingChanged();
+    });
 }

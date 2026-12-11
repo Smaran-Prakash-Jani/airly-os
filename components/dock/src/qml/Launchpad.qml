@@ -152,7 +152,7 @@ Window {
 
                             Kirigami.Icon {
                                 id: appIcon
-                                source: cell.app.iconName || "application-x-executable"
+                                source: Dock.iconsResetting ? "" : (cell.app.iconName || "application-x-executable")
                                 width: pad.iconSize
                                 height: pad.iconSize
                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -170,6 +170,10 @@ Window {
                                 horizontalAlignment: Text.AlignHCenter
                                 elide: Text.ElideRight
                                 color: Kirigami.Theme.textColor
+                                // A faint halo in the opposite colour keeps the name readable over
+                                // a window behind the glass that has the same tone as the text.
+                                style: Text.Outline
+                                styleColor: Qt.alpha(Kirigami.Theme.backgroundColor, 0.5)
                                 font.pointSize: Kirigami.Theme.defaultFont.pointSize
                             }
                             MouseArea {

@@ -5,7 +5,15 @@ and soft shadow (icons.py: FINISH_DEFS, Glass). Original drawings.
 
 Writes system_files/usr/share/icons/Airly-Tiles/scalable/apps/*.svg (plus a copy of Launchpad in
 hicolor, for other icon themes). The image build tiles every other Papirus icon around these, and
-they take the place of MacTahoe's icons of the same name in Airly and Airly Dark.
+they take the place of MacTahoe's icons of the same name in Airly.
+
+Each icon also comes in three more looks, like the Mac's:
+  - Dark: a near-black tile, the art in the icon's own colour. The image build puts these in
+    Airly Dark (from system_files/usr/share/airly/icons/dark), so the dark look has them.
+  - Tinted: the tile in the accent colour, the art in white glass (Airly Tinted).
+  - Tinted, dark: a near-black tile, the art in the accent colour (Airly Tinted Dark).
+The tinted ones use KDE's colour-scheme classes (ColorScheme-Highlight), so they follow the
+accent colour, also when it follows the wallpaper, without being drawn again.
 
     core_icons.py            write the icons
     core_icons.py --sheet F  also write a preview sheet to F (Qt 6's SVG renderer if found, else rsvg)
@@ -21,6 +29,11 @@ from icons import (BODY, BODY_X, BODY_Y, CANVAS, FINISH_DEFS, TILE, Glass, finis
                    finish_over, finish_under)
 
 OUT = ROOT / "system_files/usr/share/icons/Airly-Tiles/scalable/apps"
+VARIANTS = {
+    "dark": ROOT / "system_files/usr/share/airly/icons/dark",
+    "tinted": ROOT / "system_files/usr/share/icons/Airly-Tinted/apps/scalable",
+    "tinted-dark": ROOT / "system_files/usr/share/icons/Airly-Tinted-Dark/apps/scalable",
+}
 HICOLOR = ROOT / "system_files/usr/share/icons/hicolor/scalable/apps"
 CX = CANVAS / 2
 CY = BODY_Y + BODY / 2
@@ -358,6 +371,127 @@ def installer() -> str:
     return icon("#3D3D48", "#111116", art, defs + "".join(g.defs))
 
 
+# Other looks ///////////////////////////////////////////////////////////////////////////////
+
+import re  # noqa: E402
+
+DARK_FACE = ("#3A3D46", "#121419")
+ACCENT_STYLE = ('<style id="current-color-scheme" type="text/css">'
+                '.ColorScheme-Highlight { color:#3d5bd9; }</style>')
+ACCENT = 'fill="currentColor" class="ColorScheme-Highlight"'
+FACE = re.compile(r'<linearGradient id="face"[^>]*>\s*<stop offset="0" stop-color="(#\w+)"/>\s*'
+                  r'<stop offset="1" stop-color="(#\w+)"/>')
+PIECE = re.compile(r'<linearGradient id="(vg-g\d+b)"[^>]*>(<stop[^>]*>)(<stop[^>]*>)</linearGradient>')
+
+
+def rgb(color: str) -> tuple[float, float, float]:
+    color = color.lstrip("#")
+    if len(color) == 3:
+        color = "".join(c * 2 for c in color)
+    return tuple(int(color[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def luminance(color: str) -> float:
+    r, g, b = rgb(color)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def mix(color: str, other: str, amount: float) -> str:
+    a, b = rgb(color), rgb(other)
+    return "#" + "".join(f"{round((x + (y - x) * amount) * 255):02X}" for x, y in zip(a, b))
+
+
+def kind(color: str) -> str:
+    """white, grey, dark or colour: what a piece of art turns into in the other looks."""
+    r, g, b = rgb(color)
+    high, low = max(r, g, b), min(r, g, b)
+    if low > 0.85:
+        return "white"
+    if luminance(color) < 0.3:
+        return "dark"
+    if high - low < 0.35 * high:
+        return "grey"
+    return "colour"
+
+
+def variant(svg: str, look: str) -> str:
+    """The icon in another look: dark, tinted or tinted-dark (see the top of this file)."""
+    top, bottom = FACE.search(svg).groups()
+    dark_tile = luminance(bottom) < 0.12 and luminance(top) < 0.35  # Terminal, Clock, Install
+    glyph = mix(top, "#ffffff", 0.15)
+    if look == "dark":
+        if dark_tile:
+            return svg
+        turn = {"white": glyph}
+    elif look == "tinted":
+        turn = {"colour": "#ffffff" if dark_tile else "accent"}
+    else:
+        turn = {"colour": "accent"} if dark_tile else {"white": "accent", "colour": "#ffffff"}
+
+    accents = []
+
+    def piece(match):
+        gid, first, second = match.groups()
+        color = re.search(r'stop-color="(#\w+)"', first).group(1)
+        to = turn.get(kind(color))
+        if to == "accent":
+            accents.append((gid, re.search(r'stop-opacity="([\d.]+)"', first).group(1)))
+        elif to:
+            first, second = (s.replace(f'stop-color="{color}"', f'stop-color="{to}"') for s in (first, second))
+        return match.group(0)[:match.start(2) - match.start(0)] + first + second + "</linearGradient>"
+    svg = PIECE.sub(piece, svg)
+    for gid, alpha in accents:
+        svg = svg.replace(f'fill="url(#{gid})"', f'{ACCENT} fill-opacity="{alpha}"')
+
+    # Art drawn without glass pieces: the clock's second hand, the Airly mark, the graph's line.
+    def raw(match):
+        attr, color = match.groups()
+        to = turn.get(kind(color))
+        if color == "#a3bdff" and look != "dark":
+            to = "#ffffff"  # the Airly mark (stroke and fading tail) stays one colour: white
+        elif color == "#FF8A3D" and look != "dark":
+            to = "accent"  # the clock's second hand, over its white dial
+        if to == "accent":
+            if attr == "stop-color":
+                to = "#ffffff"  # gradient stops can't take the class; white reads on either tile
+            else:
+                return f'{attr}="currentColor" class="ColorScheme-Highlight"'
+        return f'{attr}="{to}"' if to else match.group(0)
+    svg = re.sub(r'(stroke|fill|stop-color)="(#FF8A3D|#a3bdff)"', raw, svg)
+    svg = re.sub(r'(<(?:poly)?line\b[^>]*?)stroke="#fff"',
+                 lambda m: m.group(1) + raw(re.match(r'(stroke)="(#ffffff)"', 'stroke="#ffffff"')), svg)
+
+    if look == "tinted":
+        depth = ('<linearGradient id="tint-depth" x1="0" y1="0" x2="0" y2="1">'
+                 '<stop offset="0" stop-color="#fff" stop-opacity="0.30"/>'
+                 '<stop offset="0.5" stop-color="#fff" stop-opacity="0"/>'
+                 '<stop offset="1" stop-color="#000" stop-opacity="0.24"/></linearGradient>')
+        svg = svg.replace('<path d="' + TILE + '" fill="url(#face)"/>',
+                          f'<path d="{TILE}" {ACCENT}/><path d="{TILE}" fill="url(#tint-depth)"/>')
+        svg = svg.replace("<defs>", "<defs>" + depth, 1)
+    elif not dark_tile:
+        svg = FACE.sub(lambda m: m.group(0).replace(top, DARK_FACE[0]).replace(bottom, DARK_FACE[1]), svg)
+    if "ColorScheme-Highlight" in svg:
+        svg = re.sub(r"(<svg\b[^>]*>)", r"\1" + ACCENT_STYLE, svg, count=1)
+    return svg
+
+
+TINTED_INDEX = """[Icon Theme]
+Name={name}
+Comment={comment}
+Inherits={inherits}
+Directories=apps/scalable
+FollowsColorScheme=true
+
+[apps/scalable]
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications
+"""
+
+
 ICONS = {
     "org.kde.dolphin": (files, ["system-file-manager", "dolphin", "file-manager"]),
     "systemsettings": (settings, ["preferences-system", "org.kde.systemsettings"]),
@@ -403,5 +537,19 @@ if __name__ == "__main__":
             os.symlink(f"{name}.svg", link)
         print("wrote", name, *aliases)
     (HICOLOR / "airly-launchpad.svg").write_text(launchpad())
+    for look, folder in VARIANTS.items():
+        folder.mkdir(parents=True, exist_ok=True)
+        for old in folder.glob("*.svg"):
+            old.unlink()
+        for name, (make, aliases) in ICONS.items():
+            (folder / f"{name}.svg").write_text(variant(make(), look))
+            for alias in aliases:
+                os.symlink(f"{name}.svg", folder / f"{alias}.svg")
+        print("wrote the", look, "look")
+    for theme, name, inherits in (("Airly-Tinted", "Airly Tinted", "Airly"),
+                                  ("Airly-Tinted-Dark", "Airly Tinted Dark", "Airly-Dark")):
+        (ROOT / "system_files/usr/share/icons" / theme / "index.theme").write_text(TINTED_INDEX.format(
+            name=name, inherits=inherits,
+            comment="Airly OS icons with the core apps in the accent colour"))
     if "--sheet" in sys.argv:
         sheet(Path(sys.argv[sys.argv.index("--sheet") + 1]), list(ICONS))

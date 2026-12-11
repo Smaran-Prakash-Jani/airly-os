@@ -33,6 +33,9 @@ class AirlyAppearance : public KQuickConfigModule
     Q_PROPERTY(bool reducedMotion READ reducedMotion WRITE setReducedMotion NOTIFY reducedMotionChanged)
     /// Desktop widgets: "clear" glass, or "tinted" in the desktop picture's colour (kdeglobals [Airly] WidgetStyle).
     Q_PROPERTY(QString widgetStyle READ widgetStyle WRITE setWidgetStyle NOTIFY widgetStyleChanged)
+    /// App icons: "default", or "tinted" in the accent colour (kdeglobals [Airly] IconStyle; the dock
+    /// switches the icon theme, so it holds across light and dark).
+    Q_PROPERTY(QString iconStyle READ iconStyle WRITE setIconStyle NOTIFY iconStyleChanged)
     /// "power-saver", "balanced" or "performance"; empty when the power service isn't running.
     Q_PROPERTY(QString powerProfile READ powerProfile WRITE setPowerProfile NOTIFY powerProfileChanged)
     Q_PROPERTY(QStringList powerProfiles READ powerProfiles NOTIFY powerProfileChanged)
@@ -78,6 +81,8 @@ public:
     void setReducedMotion(bool reduced);
     QString widgetStyle() const;
     void setWidgetStyle(const QString &style);
+    QString iconStyle() const;
+    void setIconStyle(const QString &style);
 
     QString powerProfile() const;
     QStringList powerProfiles() const;
@@ -117,6 +122,7 @@ Q_SIGNALS:
     void glassChanged();
     void reducedMotionChanged();
     void widgetStyleChanged();
+    void iconStyleChanged();
     void powerProfileChanged();
     void dockChanged();
     void screenSaverChanged();
@@ -141,6 +147,7 @@ private:
     bool m_menuBarBackground = false;
     bool m_reducedMotion = false;
     QString m_widgetStyle = QStringLiteral("clear");
+    QString m_iconStyle = QStringLiteral("default");
     QString m_powerService;
     QString m_powerPath;
     QString m_powerProfile;

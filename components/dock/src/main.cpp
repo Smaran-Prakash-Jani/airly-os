@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Airly OS
 
 #include "dock.h"
+#include "iconstyle.h"
 
 #include <KAboutData>
 #include <KDBusService>
@@ -33,6 +34,9 @@ int main(int argc, char *argv[])
     // One dock per session. A second start hands its arguments to the running dock and exits,
     // so `airly-dock --launchpad` (a shortcut, the Launchpad search entry) opens Launchpad.
     KDBusService service(KDBusService::Unique);
+
+    // Keeps the app icons tinted across light and dark when Appearance says so.
+    IconStyle iconStyle;
 
     QQmlApplicationEngine engine;
     engine.loadFromModule("org.airlyos.dock", "Main");

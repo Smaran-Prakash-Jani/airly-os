@@ -312,6 +312,26 @@ KCM.SimpleKCM {
                 : i18nc("@info", "Desktop widgets are clear glass over your desktop picture.")
         }
 
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "App icons:")
+            spacing: Kirigami.Units.largeSpacing
+
+            QQC2.RadioButton {
+                text: i18nc("@option:radio icon style", "Default")
+                checked: kcm.iconStyle !== "tinted"
+                onToggled: kcm.iconStyle = "default"
+            }
+            QQC2.RadioButton {
+                text: i18nc("@option:radio icon style", "Tinted")
+                checked: kcm.iconStyle === "tinted"
+                onToggled: kcm.iconStyle = "tinted"
+            }
+        }
+        Caption {
+            text: kcm.iconStyle === "tinted" ? i18nc("@info", "The core app icons take on your accent colour. In dark mode they turn dark with the accent colour inside.")
+                : i18nc("@info", "App icons in their own colours. In dark mode the core apps turn dark too.")
+        }
+
         QQC2.CheckBox {
             Kirigami.FormData.label: i18nc("@label", "Motion:")
             text: i18nc("@option:check", "Reduce motion")

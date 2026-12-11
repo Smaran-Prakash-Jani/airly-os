@@ -58,6 +58,7 @@ void AirlyAppearance::load()
     }
     m_reducedMotion = kde.readEntry("AnimationDurationFactor", 1.0) <= 0.0;
     m_widgetStyle = m_globals->group(QStringLiteral("Airly")).readEntry("WidgetStyle", QStringLiteral("clear")).toLower();
+    m_iconStyle = m_globals->group(QStringLiteral("Airly")).readEntry("IconStyle", QStringLiteral("default")).toLower();
 
     const KConfigGroup general = m_globals->group(QStringLiteral("General"));
     m_accent = general.hasKey("AccentColor") ? general.readEntry("AccentColor", QColor()) : QColor();
@@ -70,6 +71,7 @@ void AirlyAppearance::load()
     Q_EMIT themeChanged();
     Q_EMIT reducedMotionChanged();
     Q_EMIT widgetStyleChanged();
+    Q_EMIT iconStyleChanged();
     Q_EMIT accentColorChanged();
     Q_EMIT glassChanged();
 
@@ -244,6 +246,23 @@ void AirlyAppearance::setWidgetStyle(const QString &style)
     m_globals->group(QStringLiteral("Airly")).writeEntry("WidgetStyle", style, KConfig::Notify);
     m_globals->sync();
     Q_EMIT widgetStyleChanged();
+}
+
+QString AirlyAppearance::iconStyle() const
+{
+    return m_iconStyle;
+}
+
+void AirlyAppearance::setIconStyle(const QString &style)
+{
+    if (style == m_iconStyle) {
+        return;
+    }
+    m_iconStyle = style;
+    // Notify: the dock puts in the matching icon theme at once (IconStyle in the dock).
+    m_globals->group(QStringLiteral("Airly")).writeEntry("IconStyle", style, KConfig::Notify);
+    m_globals->sync();
+    Q_EMIT iconStyleChanged();
 }
 
 void AirlyAppearance::setReducedMotion(bool reduced)

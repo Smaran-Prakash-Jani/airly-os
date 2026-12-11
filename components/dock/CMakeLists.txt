@@ -21,7 +21,7 @@ target_include_directories(airly-dock PRIVATE src)
 qt_add_qml_module(airly-dock
     URI org.airlyos.dock
     VERSION 1.0
-    SOURCES src/dock.h src/dock.cpp src/apps.h src/apps.cpp
+    SOURCES src/dock.h src/dock.cpp src/apps.h src/apps.cpp src/iconstyle.h src/iconstyle.cpp
     QML_FILES src/qml/Main.qml src/qml/DockItem.qml src/qml/Launchpad.qml src/qml/Stack.qml src/qml/EmptyTrashDialog.qml src/qml/Thumbnail.qml src/qml/FullScreenTitle.qml src/qml/Notch.qml
 )
 target_link_libraries(airly-dock PRIVATE

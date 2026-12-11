@@ -17,7 +17,11 @@ MacTahoe also draws the Apple logo as KDE's "start here" icon (the Application L
 Welcome Center's tour) in every size. Those go from every folder, and Airly's logo takes their
 place.
 
-    mac-icons.py <Airly> <Airly-Dark> <Airly-Tiles> <Papirus> <hand-made icon folder> <hicolor>
+The hand-made core icons also come in a dark look (core_icons.py), for Airly Dark. Its app folder
+is Airly's own (a link), so they go in a folder of its own, listed first.
+
+    mac-icons.py <Airly> <Airly-Dark> <Airly-Tiles> <Papirus> <hand-made icon folder> <hicolor> \
+        <hand-made dark icon folder>
 """
 import configparser
 import os
@@ -177,16 +181,20 @@ def apps_folder(theme: Path) -> Path:
     return theme / "apps" / "scalable"
 
 
-def write_index(theme: Path, name: str, comment: str, inherits: str) -> None:
+def write_index(theme: Path, name: str, comment: str, inherits: str, first: str | None = None) -> None:
     index = read_index(theme)
     head = index["Icon Theme"]
     head["Name"], head["Comment"], head["Inherits"] = name, comment, inherits
     # MacTahoe limits KDE to .svg files; the Airly tiles put in above are .svgz.
     head.pop("KDE-Extensions", None)
     for key in ("Directories", "ScaledDirectories"):
-        listed = [f for f in head.get(key, "").split(",") if f]
+        listed = [f for f in head.get(key, "").split(",") if f and f != first]
         apps = [f for f in listed if f.split("/")[0] in ("apps", "apps@2x")]
-        head[key] = ",".join(apps + [f for f in listed if f not in apps])
+        head[key] = ",".join(([first] if first and key == "Directories" else []) + apps
+                             + [f for f in listed if f not in apps])
+    if first:
+        index[first] = {"Size": "64", "Context": "Applications", "MinSize": "16", "MaxSize": "512",
+                        "Type": "Scalable"}
     lines = []
     for section in index.sections():
         lines.append(f"[{section}]")
@@ -195,7 +203,8 @@ def write_index(theme: Path, name: str, comment: str, inherits: str) -> None:
     (theme / "index.theme").write_text("\n".join(lines))
 
 
-def main(light: Path, dark: Path, tiles: Path, papirus: Path, handmade: Path, hicolor: Path) -> None:
+def main(light: Path, dark: Path, tiles: Path, papirus: Path, handmade: Path, hicolor: Path,
+         handmade_dark: Path) -> None:
     own = {stem(icon) for icon in handmade.iterdir()}
     deny = set(APPLE) | set(HARDWARE) | set(INTEL) | own
     plan = {theme: denied_icons(theme, deny) for theme in (light, dark)}
@@ -222,9 +231,13 @@ def main(light: Path, dark: Path, tiles: Path, papirus: Path, handmade: Path, hi
             folder = apps_folder(light)
         shutil.copyfile(source, folder / f"{name}{''.join(source.suffixes[-1:])}")
         replaced += 1
-    # The hand-made core icons always win.
+    # The hand-made core icons always win, in the dark look in their dark version.
     for icon in sorted(handmade.iterdir()):
         shutil.copyfile(icon, apps_folder(light) / icon.name)
+    core_dark = dark / "apps" / "core"
+    core_dark.mkdir(exist_ok=True)
+    for icon in sorted(handmade_dark.iterdir()):
+        shutil.copyfile(icon, core_dark / icon.name)
     # Apps MacTahoe draws only as a small symbol (KFind's magnifier) or not at all: the tile goes
     # into Airly itself, or the symbol would stand in for the app at every size.
     apps = apps_folder(light)
@@ -238,11 +251,11 @@ def main(light: Path, dark: Path, tiles: Path, papirus: Path, handmade: Path, hi
     write_index(light, "Airly", "Airly OS icons, based on MacTahoe by Vince Liuice",
                 "Airly-Tiles,breeze,hicolor")
     write_index(dark, "Airly Dark", "Airly OS icons for the dark look, based on MacTahoe by Vince Liuice",
-                "Airly-Tiles-Dark,breeze,hicolor")
+                "Airly-Tiles-Dark,breeze,hicolor", first="apps/core")
     print(f"Airly icons: {len(removed)} + {len(removed_dark)} (dark) MacTahoe icons taken out, "
           f"{replaced} Airly icons put in their place; {len(logos)} Apple logos taken out, "
           f"{put} Airly logos put in")
 
 
 if __name__ == "__main__":
-    main(*(Path(arg) for arg in sys.argv[1:7]))
+    main(*(Path(arg) for arg in sys.argv[1:8]))

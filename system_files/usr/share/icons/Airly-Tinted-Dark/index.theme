@@ -1,0 +1,13 @@
+[Icon Theme]
+Name=Airly Tinted Dark
+Comment=Airly OS icons with the core apps in the accent colour
+Inherits=Airly-Dark
+Directories=apps/scalable
+FollowsColorScheme=true
+
+[apps/scalable]
+Size=64
+MinSize=8
+MaxSize=512
+Type=Scalable
+Context=Applications

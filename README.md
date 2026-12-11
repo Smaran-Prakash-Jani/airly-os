@@ -2,8 +2,9 @@
 
 A clean, fast Linux desktop with a glass look, built on Fedora and KDE Plasma.
 
-> **Status: early development (v0.1 in progress).** It builds and boots, but it is not ready
-> for daily use yet. Try it in a virtual machine or from a USB stick.
+> **Status: early preview. [Airly OS 0.1](https://github.com/Smaran-Prakash-Jani/airly-os/releases/tag/v0.1.0) is out.**
+> It isn't ready for daily use yet: try it in a virtual machine or from a USB stick first.
+> Website: [airly-os-website.vercel.app](https://airly-os-website.vercel.app)
 
 ## What it is
 
@@ -82,9 +83,10 @@ home folder).
 
 ### Try it
 
-ISOs are built on demand by the **Build ISO** workflow while v0.1 is in progress. Download one
-from the workflow's artifacts, write it to a USB stick (for example with
-[Fedora Media Writer](https://flathub.org/apps/org.fedoraproject.MediaWriter) or Etcher), and
+Download the ISO from the [latest release](https://github.com/Smaran-Prakash-Jani/airly-os/releases/latest).
+It is about 6 GB, so it comes in three parts; the release page shows the one command that joins
+them on Windows, macOS and Linux. Write the ISO to a USB stick (for example with
+[Fedora Media Writer](https://flathub.org/apps/org.fedoraproject.MediaWriter) or Etcher) and
 boot from it. The live session can install Airly OS.
 
 ### Switch an existing Fedora Atomic or Universal Blue system

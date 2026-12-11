@@ -1,0 +1,155 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Airly OS
+"""Gives the apps plain names, like a Mac: Files, Photos, Videos, Calculator, Text Editor.
+
+The name is set in the app's [Desktop Entry] group, English translations included, so the dock,
+Launchpad, search and the menu bar all show it; the app's actions keep theirs. The KDE name is
+added to the Keywords, so searching for "Gwenview" still finds Photos. Other languages keep their
+own names. Apps that only repeat another one (KWrite next to Text Editor, KFind next to search)
+are hidden from Launchpad and search.
+
+    app-names build /usr/share/applications
+        While building the image: renames and hides the system's own apps in place. Stops with an
+        error if one of them or its Name is missing, so the image never ships half-renamed.
+
+    app-names flatpak
+        At boot and whenever Flatpak apps are installed, updated or removed (airly-app-names.path):
+        Flatpak apps can't be edited in place, so renamed copies of their entries go to
+        /var/lib/airly/apps/applications, which comes first in every session's data folders
+        (user-environment-generators/70-airly-apps). A copy whose app is gone is removed.
+"""
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+NAMES = {
+    # Installed with the system (renamed while building the image)
+    "org.kde.dolphin.desktop": "Files",
+    "org.kde.konsole.desktop": "Terminal",
+    "org.kde.discover.desktop": "App Store",
+    "org.kde.kate.desktop": "Text Editor",
+    "org.kde.kcalc.desktop": "Calculator",
+    "org.kde.spectacle.desktop": "Screenshot",
+    "org.kde.filelight.desktop": "Disk Usage",
+    "org.kde.ark.desktop": "Archive Manager",
+    "org.kde.kcharselect.desktop": "Characters",
+    "org.kde.kinfocenter.desktop": "System Information",
+    "org.kde.krfb.desktop": "Screen Sharing",
+    "org.kde.kwalletmanager.desktop": "Passwords",
+    "org.kde.partitionmanager.desktop": "Disks",
+    "org.kde.plasma.emojier.desktop": "Emoji",
+    # Flatpak apps (renamed copies at boot)
+    "org.kde.gwenview.desktop": "Photos",
+    "org.kde.haruna.desktop": "Videos",
+    "org.kde.okular.desktop": "Document Viewer",
+    "com.github.tchx84.Flatseal.desktop": "App Permissions",
+}
+# The same app twice: Text Editor already edits plain text, and search already finds files.
+HIDDEN = {"org.kde.kwrite.desktop", "org.kde.kfind.desktop"}
+# Must be in the image: everything above that isn't a Flatpak app.
+FLATPAK = {"org.kde.gwenview.desktop", "org.kde.haruna.desktop", "org.kde.okular.desktop",
+           "com.github.tchx84.Flatseal.desktop"}
+
+FLATPAK_APPS = Path("/var/lib/flatpak/exports/share/applications")
+COPIES = Path("/var/lib/airly/apps/applications")
+MARK = "X-Airly-Renamed"
+
+
+def key_of(line: str) -> str:
+    return line.split("=", 1)[0].strip()
+
+
+def entry_range(lines: list[str], path: Path) -> range:
+    if "[Desktop Entry]" not in lines:
+        sys.exit(f"{path}: no [Desktop Entry] group")
+    start = lines.index("[Desktop Entry]")
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("[")), len(lines))
+    return range(start + 1, end)
+
+
+def renamed(text: str, path: Path, name: str | None, hide: bool) -> str:
+    """The entry with its new name (or hidden), as text."""
+    lines = text.splitlines()
+    entry = entry_range(lines, path)
+    names = [i for i in entry if key_of(lines[i]) == "Name"]
+    if not names:
+        sys.exit(f"{path}: no Name in [Desktop Entry]")
+    first = names[0]
+    old = lines[first].split("=", 1)[1].strip()
+    extra = []
+
+    if name and name != old:
+        keywords = [i for i in entry if key_of(lines[i]) == "Keywords" or key_of(lines[i]).startswith("Keywords[en")]
+        for i in entry:
+            key = key_of(lines[i])
+            if key == "Name" or key.startswith("Name[en"):
+                lines[i] = f"{key}={name}"
+        for i in keywords:
+            value = lines[i].split("=", 1)[1].strip()
+            if old.lower() not in value.lower().split(";"):
+                value = value + ("" if value.endswith(";") or not value else ";") + old + ";"
+            lines[i] = f"{key_of(lines[i])}={value}"
+        if not keywords:
+            extra.append(f"Keywords={old};")
+    if hide:
+        for i in entry:
+            if key_of(lines[i]) == "NoDisplay":
+                lines[i] = "NoDisplay=true"
+                break
+        else:
+            extra.append("NoDisplay=true")
+    for offset, line in enumerate(extra, start=1):
+        lines.insert(first + offset, line)
+    return "\n".join(lines) + "\n"
+
+
+def build(folder: Path) -> None:
+    for file in sorted(set(NAMES) - FLATPAK | HIDDEN):
+        path = folder / file
+        if not path.is_file():
+            sys.exit(f"{path}: missing")
+        text = renamed(path.read_text(encoding="utf-8"), path, NAMES.get(file), file in HIDDEN)
+        path.write_text(text, encoding="utf-8")
+
+
+def write(path: Path, text: str) -> None:
+    """Replaces the file in one step, so a session never reads half of it."""
+    if path.is_file() and path.read_text(encoding="utf-8") == text:
+        return
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tmp-")
+    with os.fdopen(fd, "w", encoding="utf-8") as out:
+        out.write(text)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def flatpak() -> None:
+    COPIES.mkdir(parents=True, exist_ok=True)
+    wanted = set()
+    for file in sorted(set(NAMES) | HIDDEN):
+        source = FLATPAK_APPS / file
+        if not source.is_file():  # also follows Flatpak's link into the app
+            continue
+        text = renamed(source.read_text(encoding="utf-8"), source, NAMES.get(file), file in HIDDEN)
+        lines = text.splitlines()
+        lines.insert(entry_range(lines, source).stop, f"{MARK}=true")
+        write(COPIES / file, "\n".join(lines) + "\n")
+        wanted.add(file)
+    for path in COPIES.glob("*.desktop"):
+        if path.name not in wanted and f"{MARK}=true" in path.read_text(encoding="utf-8"):
+            path.unlink()
+
+
+def main() -> None:
+    if sys.argv[1:2] == ["build"] and len(sys.argv) == 3:
+        build(Path(sys.argv[2]))
+    elif sys.argv[1:] == ["flatpak"]:
+        flatpak()
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

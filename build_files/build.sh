@@ -148,8 +148,9 @@ rm -rf "${mactahoe}"
 # Screenshots with the Mac's keys: Meta+Shift+3 the screen, 4 an area, 5 Spectacle's window.
 python3 /ctx/mac-shortcuts.py /usr/share/applications/org.kde.spectacle.desktop
 
-# Plain names for the core apps, like a Mac: Files, Terminal and App Store.
-python3 /ctx/app-names.py /usr/share/applications
+# Plain names, like a Mac: Files, Photos, Videos, Calculator, Text Editor (KWrite and KFind,
+# which repeat Text Editor and search, are hidden). Flatpak apps get theirs at boot.
+/usr/libexec/airly/app-names build /usr/share/applications
 
 # The lock screen, laid out like the Mac's (usr/share/airly/lockscreen). Plasma reads it from
 # the desktop shell package, so ours replaces that package's layout files; the unlocking code in
@@ -202,6 +203,8 @@ systemctl --global enable airly-display-scale.service
 systemctl --global enable airly-finder-defaults.service
 # Pixel snow after a few idle minutes (see components/screensaver).
 systemctl --global enable airly-screensaver.service
+# Flatpak apps get plain names at boot and whenever they change (see app-names).
+systemctl enable airly-app-names.service airly-app-names.path
 
 ### NVIDIA #####################################################################
 if [[ "${VARIANT}" == "nvidia" ]]; then

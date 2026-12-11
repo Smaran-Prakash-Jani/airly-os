@@ -1,0 +1,5 @@
+#!/bin/sh
+# Renamed copies of Flatpak apps' entries (see /usr/libexec/airly/app-names) come before the
+# Flatpak apps' own, so the dock, Launchpad and search show Photos instead of Gwenview.
+# Runs after 60-flatpak, which puts the Flatpak folders at the front.
+echo "XDG_DATA_DIRS=/var/lib/airly/apps${XDG_DATA_DIRS:+:${XDG_DATA_DIRS}}"

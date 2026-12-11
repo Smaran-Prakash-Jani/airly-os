@@ -1,0 +1,12 @@
+[Unit]
+Description=Give Flatpak apps plain names (Photos, Videos...)
+Documentation=https://github.com/Smaran-Prakash-Jani/airly-os
+After=local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/airly/app-names flatpak
+
+[Install]
+WantedBy=multi-user.target

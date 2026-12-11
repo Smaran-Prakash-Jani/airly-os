@@ -1,0 +1,10 @@
+[Unit]
+Description=Rename Flatpak apps again when they are installed, updated or removed
+Documentation=https://github.com/Smaran-Prakash-Jani/airly-os
+
+[Path]
+PathChanged=/var/lib/flatpak/exports/share/applications
+Unit=airly-app-names.service
+
+[Install]
+WantedBy=paths.target

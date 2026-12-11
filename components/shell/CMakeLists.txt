@@ -3,6 +3,7 @@
 #  - ThemeOverride: gives an item (and what's inside it) its own text colour, say a whole panel.
 #  - WallpaperTone: how bright the wallpaper is under the menu bar, so its text can follow.
 #  - FocusWatch: whether one of the shell's popups or menus has the keyboard.
+#  - InputMask: only part of a window takes the pointer (the notification banners).
 cmake_minimum_required(VERSION 3.25)
 project(airly-shell VERSION 0.1 LANGUAGES CXX)
 
@@ -25,6 +26,7 @@ target_sources(airlyshell PRIVATE
     src/themeoverride.h src/themeoverride.cpp
     src/wallpapertone.h src/wallpapertone.cpp
     src/focuswatch.h src/focuswatch.cpp
+    src/inputmask.h src/inputmask.cpp
 )
 # The generated type registrations include each header by its bare name.
 target_include_directories(airlyshell PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

@@ -205,6 +205,8 @@ systemctl --global enable airly-display-scale.service
 systemctl --global enable airly-finder-defaults.service
 # Pixel snow after a few idle minutes (see components/screensaver).
 systemctl --global enable airly-screensaver.service
+# A desktop made by an older Airly OS gets the newer one's changes, once (see migrate-shell).
+systemctl --global enable airly-migrate-shell.service
 # Flatpak apps get plain names at boot and whenever they change (see app-names).
 systemctl enable airly-app-names.service airly-app-names.path
 

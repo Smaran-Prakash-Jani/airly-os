@@ -49,8 +49,8 @@ bar.addWidget("org.airlyos.menubar");
 bar.addWidget("org.kde.plasma.appmenu");
 bar.addWidget("org.kde.plasma.panelspacer");
 
-// Status, like a Mac's menu bar, left to right: other apps' icons (and notifications), the
-// running cat, then the battery and Wi-Fi, drawn like a Mac's (components/status). Keyboard
+// Status, like a Mac's menu bar, left to right: other apps' icons, the running cat, then the
+// battery and Wi-Fi, drawn like a Mac's (components/status). Keyboard
 // layout and the camera light appear only while needed. Sound, brightness, Bluetooth, media and
 // drives live in Control Centre instead, and their keys are handled by background services
 // (audio shortcuts, PowerDevil), so nothing waits behind an arrow.
@@ -59,10 +59,11 @@ tray.currentConfigGroup = ["General"];
 // Every widget installed counts as known, so the tray doesn't add new status items by itself
 // (Plasma 6.8 would add weather and dwell clicking, which wait behind an arrow when idle).
 const trayItems = [
-    "org.kde.plasma.notifications", "org.kde.plasma.keyboardlayout", "org.kde.plasma.cameraindicator",
+    "org.kde.plasma.keyboardlayout", "org.kde.plasma.cameraindicator",
 ];
+// Notifications are the clock's (components/clock): banners, and Notification Centre on a click.
 const notInTray = [
-    "org.kde.plasma.battery", "org.kde.plasma.networkmanagement",
+    "org.kde.plasma.notifications", "org.kde.plasma.battery", "org.kde.plasma.networkmanagement",
     "org.kde.plasma.volume", "org.kde.plasma.brightness", "org.kde.plasma.bluetooth",
     "org.kde.plasma.devicenotifier", "org.kde.plasma.mediacontroller", "org.kde.plasma.clipboard",
     "org.kde.plasma.keyboardindicator", "org.kde.plasma.printmanager", "org.kde.plasma.vault",
@@ -71,7 +72,7 @@ const notInTray = [
 ];
 tray.writeConfig("knownItems", Array.from(new Set(knownWidgetTypes.concat(trayItems, notInTray))));
 tray.writeConfig("extraItems", trayItems);
-tray.writeConfig("shownItems", ["org.kde.plasma.notifications"]);
+tray.writeConfig("shownItems", []);
 tray.writeConfig("hiddenItems", []);
 // The tray tucks idle ("passive") icons behind an arrow. Xwayland Video Bridge, which lets older
 // apps share Wayland windows, keeps one there; it works the same without its icon. (Showing all
@@ -87,17 +88,8 @@ bar.addWidget("org.airlyos.status.network");
 bar.addWidget("org.airlyos.search");
 bar.addWidget("org.airlyos.controlcentre");
 
-const clock = bar.addWidget("org.kde.plasma.digitalclock");
-clock.currentConfigGroup = ["Appearance"];
-clock.writeConfig("showDate", true);
-clock.writeConfig("dateDisplayFormat", "BesideTime");
-clock.writeConfig("dateFormat", "custom");
-clock.writeConfig("customDateFormat", "ddd d MMM");
-// The same type as the menus, rather than text stretched to the bar's height.
-clock.writeConfig("autoFontAndSize", false);
-clock.writeConfig("fontFamily", "Inter");
-clock.writeConfig("fontSize", 10);
-clock.writeConfig("fontWeight", 400);
+// The date and time, like a Mac's; a click opens Notification Centre (components/clock).
+bar.addWidget("org.airlyos.clock");
 // A little room after the clock, like the logo's on the left.
 const end = bar.addWidget("org.kde.plasma.panelspacer");
 end.currentConfigGroup = ["General"];

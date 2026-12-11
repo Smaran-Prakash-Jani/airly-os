@@ -1,0 +1,20 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Category": "Date and Time",
+        "Description": "The date and time in the menu bar. Click it for Notification Centre: notifications stacked by app, and a calendar. New notifications come in as banners of glass.",
+        "Icon": "preferences-system-time",
+        "Id": "org.airlyos.clock",
+        "License": "GPL-3.0-or-later",
+        "Name": "Clock and Notifications",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/airly-os"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "false"
+}

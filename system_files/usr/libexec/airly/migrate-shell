@@ -1,0 +1,32 @@
+#!/usr/bin/bash
+# Changes Airly OS makes to a desktop that already exists, when it updates: Plasma scripts in
+# /usr/share/airly/migrations, run once per user, in name order. They run live, once Plasma's shell
+# is up and has its menu bar, not as Plasma's own update scripts: those run while the shell is
+# still starting, and changing the menu bar then leaves it half drawn until the next login.
+set -uo pipefail
+
+done_list="${XDG_STATE_HOME:-${HOME}/.local/state}/airly/migrations-done"
+mkdir -p "$(dirname "${done_list}")"
+touch "${done_list}"
+
+shell() {
+    qdbus-qt6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$1"
+}
+
+ready=false
+for script in /usr/share/airly/migrations/*.js; do
+    [ -e "${script}" ] || continue
+    name=$(basename "${script}")
+    grep -qxF "${name}" "${done_list}" && continue
+    if ! ${ready}; then
+        # Up to two minutes for the shell and its menu bar.
+        for _ in $(seq 120); do
+            [ "$(shell 'print(panels().length)' 2>/dev/null)" -ge 1 ] 2>/dev/null && ready=true && break
+            sleep 1
+        done
+        ${ready} || exit 1
+    fi
+    if shell "$(cat "${script}")"; then
+        echo "${name}" >>"${done_list}"
+    fi
+done

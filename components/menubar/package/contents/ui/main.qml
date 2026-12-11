@@ -33,12 +33,13 @@ PlasmoidItem {
     property int frontRow: -1
     property QtObject frontObject: null // the row itself, which keeps its place if rows move
     property bool frontFullScreen: false
-    // Opening a menu or popup of the shell (the Airly menu, Control Centre...) takes the keyboard
-    // from the app in front, so to `tasks` no app is in front while it's open. The app keeps the
-    // menu bar meanwhile, like on a Mac: "Desktop" only once nothing is in front and no popup is
-    // open, checked when things settle.
+    // Like on a Mac, the app in front keeps the menu bar until another app comes to the front,
+    // or the desktop itself is clicked, or its window is minimised or closed. Menus and popups
+    // of the shell (the Airly menu, Control Centre...), the dock and search take the keyboard
+    // from the app while they're open, so to `tasks` no app is in front then; that isn't enough
+    // to switch to "Desktop". Checked once things settle.
     function checkFront() {
-        if (!frontObject || frontObject.active || Shell.FocusWatch.popupFocused) {
+        if (!frontObject || frontObject.active || (!frontObject.minimized && !Shell.FocusWatch.desktopFocused)) {
             return
         }
         frontObject = null
@@ -54,8 +55,8 @@ PlasmoidItem {
     }
     Connections {
         target: Shell.FocusWatch
-        function onPopupFocusedChanged() {
-            if (!Shell.FocusWatch.popupFocused) {
+        function onDesktopFocusedChanged() {
+            if (Shell.FocusWatch.desktopFocused) {
                 frontCheck.restart()
             }
         }
@@ -258,7 +259,12 @@ PlasmoidItem {
                 }
                 Qt.callLater(root.checkFullScreen)
             }
-            onMinimizedChanged: Qt.callLater(root.checkFullScreen)
+            onMinimizedChanged: {
+                Qt.callLater(root.checkFullScreen)
+                if (root.frontObject === taskRow) {
+                    frontCheck.restart()
+                }
+            }
             onMenuChanged: if (active) claim()
             Component.onCompleted: if (active) claim()
             Component.onDestruction: {

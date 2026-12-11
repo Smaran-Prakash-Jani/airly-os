@@ -18,6 +18,11 @@ bool FocusWatch::popupFocused() const
     return m_popupFocused;
 }
 
+bool FocusWatch::desktopFocused() const
+{
+    return m_desktopFocused;
+}
+
 void FocusWatch::update()
 {
     const QWindow *window = QGuiApplication::focusWindow();
@@ -28,5 +33,11 @@ void FocusWatch::update()
     if (popup != m_popupFocused) {
         m_popupFocused = popup;
         Q_EMIT popupFocusedChanged();
+    }
+    // Plasma's desktop window (one per screen).
+    const bool desktop = window && window->inherits("DesktopView");
+    if (desktop != m_desktopFocused) {
+        m_desktopFocused = desktop;
+        Q_EMIT desktopFocusedChanged();
     }
 }

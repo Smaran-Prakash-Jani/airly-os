@@ -11,3 +11,4 @@ kf6-kservice-devel
 kf6-kio-devel
 kf6-kwindowsystem-devel
 kf6-kglobalaccel-devel
+kf6-kiconthemes-devel

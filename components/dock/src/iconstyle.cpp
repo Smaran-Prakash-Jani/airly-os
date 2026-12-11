@@ -4,6 +4,8 @@
 #include "iconstyle.h"
 
 #include <KConfigGroup>
+#include <KIconLoader>
+#include <KIconTheme>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QIcon>
@@ -29,8 +31,13 @@ IconStyle::IconStyle(QObject *parent)
     m_changed.setSingleShot(true);
     m_changed.setInterval(400);
     connect(&m_changed, &QTimer::timeout, this, [this] {
+        // Switch this process's icon loader by hand: it reads the theme from Qt's theme name,
+        // and doesn't always see the change by itself (seen with the tinted themes).
         m_globals->reparseConfiguration();
+        KSharedConfig::openConfig()->reparseConfiguration();
         QIcon::setThemeName(m_globals->group(u"Icons"_s).readEntry("Theme", u"Airly"_s));
+        KIconTheme::reconfigure();
+        KIconLoader::global()->newIconLoader();
         Q_EMIT iconThemeChanged();
     });
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &group, const QByteArrayList &names) {

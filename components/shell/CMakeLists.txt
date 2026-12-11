@@ -2,6 +2,7 @@
 #  - GlassArea: marks a rounded part of its window as glass; several make separate glass pieces.
 #  - ThemeOverride: gives an item (and what's inside it) its own text colour, say a whole panel.
 #  - WallpaperTone: how bright the wallpaper is under the menu bar, so its text can follow.
+#  - FocusWatch: whether one of the shell's popups or menus has the keyboard.
 cmake_minimum_required(VERSION 3.25)
 project(airly-shell VERSION 0.1 LANGUAGES CXX)
 
@@ -23,6 +24,7 @@ target_sources(airlyshell PRIVATE
     src/glassarea.h src/glassarea.cpp
     src/themeoverride.h src/themeoverride.cpp
     src/wallpapertone.h src/wallpapertone.cpp
+    src/focuswatch.h src/focuswatch.cpp
 )
 # The generated type registrations include each header by its bare name.
 target_include_directories(airlyshell PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

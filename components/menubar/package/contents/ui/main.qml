@@ -31,7 +31,35 @@ PlasmoidItem {
     // active index can be stale while the shell starts, and reading through it crashes.
     property string frontApp: ""
     property int frontRow: -1
+    property QtObject frontObject: null // the row itself, which keeps its place if rows move
     property bool frontFullScreen: false
+    // Opening a menu or popup of the shell (the Airly menu, Control Centre...) takes the keyboard
+    // from the app in front, so to `tasks` no app is in front while it's open. The app keeps the
+    // menu bar meanwhile, like on a Mac: "Desktop" only once nothing is in front and no popup is
+    // open, checked when things settle.
+    function checkFront() {
+        if (!frontObject || frontObject.active || Shell.FocusWatch.popupFocused) {
+            return
+        }
+        frontObject = null
+        frontRow = -1
+        frontApp = ""
+        frontFullScreen = false
+        frontMenu = ""
+    }
+    Timer {
+        id: frontCheck
+        interval: 150
+        onTriggered: root.checkFront()
+    }
+    Connections {
+        target: Shell.FocusWatch
+        function onPopupFocusedChanged() {
+            if (!Shell.FocusWatch.popupFocused) {
+                frontCheck.restart()
+            }
+        }
+    }
     // A full-screen window is on this Space. Full screen gives a window a Space of its own, so the
     // menu bar is then over that window whichever app or popup has the focus (Plasma's own menus
     // take it from the app while they're open).
@@ -193,6 +221,7 @@ PlasmoidItem {
         onObjectAdded: Qt.callLater(root.checkFullScreen)
         onObjectRemoved: Qt.callLater(root.checkFullScreen)
         delegate: QtObject {
+            id: taskRow
             required property int index
             required property var model
             readonly property bool active: model.IsActive === true
@@ -205,19 +234,23 @@ PlasmoidItem {
 
             function claim() {
                 if (active) {
+                    root.frontObject = taskRow
                     root.frontRow = index
                     root.frontApp = name
                     root.frontFullScreen = fullScreen
                     root.frontMenu = menu
-                } else if (root.frontRow === index) {
-                    root.frontRow = -1
-                    root.frontApp = ""
-                    root.frontFullScreen = false
-                    root.frontMenu = ""
+                } else if (root.frontObject === taskRow) {
+                    frontCheck.restart()
                 }
             }
             onActiveChanged: claim()
-            onIndexChanged: if (active) claim()
+            onIndexChanged: {
+                if (active) {
+                    claim()
+                } else if (root.frontObject === taskRow) {
+                    root.frontRow = index
+                }
+            }
             onNameChanged: if (active) claim()
             onFullScreenChanged: {
                 if (active) {
@@ -228,7 +261,15 @@ PlasmoidItem {
             onMinimizedChanged: Qt.callLater(root.checkFullScreen)
             onMenuChanged: if (active) claim()
             Component.onCompleted: if (active) claim()
-            Component.onDestruction: if (root.frontRow === index) { root.frontRow = -1; root.frontApp = "" }
+            Component.onDestruction: {
+                if (root.frontObject === taskRow) {
+                    root.frontObject = null
+                    root.frontRow = -1
+                    root.frontApp = ""
+                    root.frontFullScreen = false
+                    root.frontMenu = ""
+                }
+            }
         }
     }
 

@@ -180,6 +180,45 @@ Window {
         savingLaunchers = false
     }
 
+    // TasksModel can also shuffle the icons themselves without touching the list: when the
+    // windows of kept apps all go and come back (KWin restarting), it puts launchers and windows
+    // back in a different order. Once windows stop coming and going, the kept apps (with their
+    // windows) are put back in the user's order, ahead of apps that aren't kept, like on a Mac.
+    Connections {
+        target: tasks
+        function onRowsInserted() { reorder.restart() }
+        function onRowsRemoved() { reorder.restart() }
+        function onModelReset() { reorder.restart() }
+        function onLauncherListChanged() { reorder.restart() }
+    }
+    Timer {
+        id: reorder
+        interval: 400
+        onTriggered: root.keepLauncherOrder()
+    }
+    function keepLauncherOrder() {
+        if (dragItem) {
+            return // the user is moving one; endDrag saves the new order
+        }
+        let target = 0
+        for (let position = 0; position < tasks.launcherCount; ++position) {
+            let row = -1
+            for (let r = target; r < tasks.count && row < 0; ++r) {
+                const url = tasks.data(tasks.makeModelIndex(r), TaskManager.AbstractTasksModel.LauncherUrlWithoutIcon)
+                if (url && tasks.launcherPosition(url) === position) {
+                    row = r
+                }
+            }
+            if (row < 0) {
+                continue // not shown (yet)
+            }
+            if (row !== target) {
+                tasks.move(row, target)
+            }
+            target += 1
+        }
+    }
+
     // Every window, one row each: for minimised windows, the full-screen check and where each
     // window minimises to.
     TaskManager.TasksModel {

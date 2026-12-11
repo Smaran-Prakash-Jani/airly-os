@@ -1,0 +1,67 @@
+# One-off: put the Airly OS 0.1 ISO on the Internet Archive as a single file.
+# Runs on GitHub's network instead of a home connection: it joins the three parts from the
+# v0.1.0 release, checks the result against the published SHA-256, then uploads it.
+name: Upload ISO to Internet Archive
+on:
+  push:
+    branches: [ia-upload]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: ia-upload
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      ISO: airly-os-0.1-20261210.iso
+      ITEM: airly-os-0.1
+      SHA256: e3b35a08665768980c7f42179ef5108ed29b30cb1f3ce91d0a9f89156a00bd89
+    steps:
+      - name: Make room on the runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h "$RUNNER_TEMP"
+
+      - name: Download the three parts and join them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP"
+          gh release download v0.1.0 -R "${{ github.repository }}" -p "$ISO.part*" -p 'airly-os-0.1-desktop.png'
+          cat "$ISO.part1" "$ISO.part2" "$ISO.part3" > "$ISO"
+          rm "$ISO".part*
+          echo "$SHA256  $ISO" | sha256sum -c -
+          ls -l
+
+      - name: Upload to archive.org
+        env:
+          IA_ACCESS: ${{ secrets.IA_ACCESS }}
+          IA_SECRET: ${{ secrets.IA_SECRET }}
+        run: |
+          cd "$RUNNER_TEMP"
+          [ -n "$IA_ACCESS" ] && [ -n "$IA_SECRET" ] || { echo "::error::IA_ACCESS / IA_SECRET secrets are not set"; exit 1; }
+          umask 077; printf 'authorization: LOW %s:%s\n' "$IA_ACCESS" "$IA_SECRET" > auth.hdr
+          put() {  # put FILE [extra curl args...]
+            local f=$1; shift
+            curl --fail-with-body -sS --retry 5 --retry-all-errors --retry-delay 60 \
+              -H @auth.hdr -H "Content-MD5: $(openssl md5 -binary "$f" | base64)" "$@" \
+              --upload-file "$f" "https://s3.us.archive.org/$ITEM/$f"
+            echo "uploaded $f"
+          }
+          put "$ISO" \
+            -H 'x-archive-auto-make-bucket:1' \
+            -H "x-archive-size-hint:$(stat -c %s "$ISO")" \
+            -H 'x-archive-meta-mediatype:software' \
+            -H 'x-archive-meta-collection:open_source_software' \
+            -H 'x-archive-meta-title:Airly OS 0.1 (preview)' \
+            -H 'x-archive-meta-creator:Airly OS' \
+            -H 'x-archive-meta-date:2026-12-11' \
+            -H 'x-archive-meta-licenseurl:https://www.gnu.org/licenses/gpl-3.0.html' \
+            -H 'x-archive-meta01-subject:linux' -H 'x-archive-meta02-subject:operating system' \
+            -H 'x-archive-meta03-subject:fedora' -H 'x-archive-meta04-subject:kde plasma' \
+            -H 'x-archive-meta05-subject:iso' -H 'x-archive-meta06-subject:airly os' \
+            -H "x-archive-meta-description:Airly OS is a free Linux desktop with a glass look, built on Fedora 45 and KDE Plasma 6. This is the 0.1 preview ISO: write it to a USB stick of 8 GB or more, start from it to try Airly OS live, and install it if you like it. SHA-256: $SHA256. Source code and release notes: https://github.com/${{ github.repository }}"
+          put airly-os-0.1-desktop.png
+          rm -f auth.hdr
+          echo "Done: https://archive.org/details/$ITEM"

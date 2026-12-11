@@ -134,6 +134,7 @@ private:
     void readScreenSaver();
     void writeScreenSaver(const char *key, const QVariant &value);
     void callKWinEffects(const QString &method, const QString &effect = QString());
+    void syncTerminal();
 
     KSharedConfigPtr m_globals;
     KSharedConfigPtr m_kwin;

@@ -5,6 +5,7 @@
 
 #include "appearance.h"
 
+#include <KConfig>
 #include <KConfigGroup>
 #include <KPluginFactory>
 
@@ -14,7 +15,10 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusPendingReply>
 #include <QDBusVariant>
+#include <QDir>
+#include <QFile>
 #include <QProcess>
+#include <QStandardPaths>
 
 #include <algorithm>
 #include <cmath>
@@ -174,6 +178,7 @@ void AirlyAppearance::setGlass(int level)
         callKWinEffects(QStringLiteral("loadEffect"));
         callKWinEffects(QStringLiteral("reconfigureEffect"));
     }
+    syncTerminal();
     Q_EMIT glassChanged();
 }
 
@@ -194,7 +199,46 @@ void AirlyAppearance::setWindowClarity(int clarity)
     if (m_glass > 0) {
         callKWinEffects(QStringLiteral("reconfigureEffect")); // open windows follow at once
     }
+    syncTerminal();
     Q_EMIT glassChanged();
+}
+
+// The Terminal follows Liquid Clear its own way: Liquid Clear turns the colour scheme's
+// background see-through in the finished window, which would leave halos round the terminal's
+// coloured text, so the glass effect leaves Konsole alone. Instead Konsole draws only its
+// background see-through, over the same frosted glass, and the text stays solid. It reads how
+// see-through from its colour scheme: Airly ships its schemes for the default, and for any other
+// setting a copy of them goes in the user's own Konsole folder (new Terminal windows read it).
+// Solid when Liquid Clear is at 0, or with no glass at all (nothing would frost what shows through).
+void AirlyAppearance::syncTerminal()
+{
+    const QString folder = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/konsole/");
+    const bool shipped = m_glass > 0 && m_windowClarity == 50;
+    const double opacity = m_glass > 0 ? 1.0 - m_windowClarity / 250.0 : 1.0;
+    const QString mark = QStringLiteral("X-Airly-LiquidClear");
+    for (const QString &name : {QStringLiteral("AirlyLight"), QStringLiteral("AirlyDark")}) {
+        const QString own = folder + name + QStringLiteral(".colorscheme");
+        // A scheme of the same name the user made themselves is theirs: never touched.
+        if (QFile::exists(own) && !KConfig(own, KConfig::SimpleConfig).group(QStringLiteral("General")).hasKey(mark)) {
+            continue;
+        }
+        QFile::remove(own);
+        if (shipped) {
+            continue;
+        }
+        const QString system = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("konsole/%1.colorscheme").arg(name));
+        if (system.isEmpty() || !QDir().mkpath(folder) || !QFile::copy(system, own)) {
+            continue;
+        }
+        // A copy of a file in /usr is read-only like it.
+        QFile::setPermissions(own, QFile::ReadOwner | QFile::WriteOwner | QFile::ReadGroup | QFile::ReadOther);
+        KConfig scheme(own, KConfig::SimpleConfig);
+        KConfigGroup general = scheme.group(QStringLiteral("General"));
+        general.writeEntry("Opacity", opacity);
+        general.writeEntry("Blur", opacity < 1.0);
+        general.writeEntry(mark, true);
+        scheme.sync();
+    }
 }
 
 bool AirlyAppearance::menuBarBackground() const

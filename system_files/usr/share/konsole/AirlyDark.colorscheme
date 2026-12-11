@@ -62,4 +62,7 @@ Color=255,255,255
 
 [General]
 Description=Airly Dark
-Opacity=1
+# See-through like the Mac's Terminal: only the background, with Airly's frosted glass
+# behind it (Blur asks the glass effect for it); the text stays solid.
+Opacity=0.8
+Blur=true

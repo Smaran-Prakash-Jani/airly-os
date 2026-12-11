@@ -214,11 +214,11 @@ void AirlyAppearance::setMenuBarBackground(bool shown)
     Q_EMIT glassChanged();
 }
 
-void AirlyAppearance::callKWinEffects(const QString &method)
+void AirlyAppearance::callKWinEffects(const QString &method, const QString &effect)
 {
     QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.KWin"), QStringLiteral("/Effects"),
                                                           QStringLiteral("org.kde.kwin.Effects"), method);
-    message << s_glassEffect;
+    message << (effect.isEmpty() ? s_glassEffect : effect);
     QDBusConnection::sessionBus().asyncCall(message);
 }
 
@@ -356,6 +356,28 @@ bool AirlyAppearance::dockMinimizeToApp() const
     return m_dockMinimizeToApp;
 }
 
+QString AirlyAppearance::minimizeEffect() const
+{
+    return m_minimizeEffect;
+}
+
+void AirlyAppearance::setMinimizeEffect(const QString &effect)
+{
+    if (effect == m_minimizeEffect || (effect != QLatin1String("genie") && effect != QLatin1String("scale"))) {
+        return;
+    }
+    m_minimizeEffect = effect;
+    const bool genie = effect == QLatin1String("genie");
+    KConfigGroup plugins = m_kwin->group(QStringLiteral("Plugins"));
+    plugins.writeEntry("magiclampEnabled", genie);
+    plugins.writeEntry("squashEnabled", !genie);
+    m_kwin->sync();
+    // Swap them in the running KWin too, so the next window minimised already uses the new one.
+    callKWinEffects(QStringLiteral("unloadEffect"), genie ? QStringLiteral("squash") : QStringLiteral("magiclamp"));
+    callKWinEffects(QStringLiteral("loadEffect"), genie ? QStringLiteral("magiclamp") : QStringLiteral("squash"));
+    Q_EMIT dockChanged();
+}
+
 void AirlyAppearance::readDock()
 {
     m_dock->reparseConfiguration();
@@ -377,6 +399,11 @@ void AirlyAppearance::readDock()
     m_dockHideForMaximized = general.readEntry("HideForMaximized", true);
     m_notch = general.readEntry("Notch", true);
     m_dockMinimizeToApp = general.readEntry("MinimizeToApp", false);
+    // KWin's Magic Lamp is the genie, its Squash the scale effect (Airly's kwinrc turns on Magic Lamp).
+    const KConfigGroup plugins = m_kwin->group(QStringLiteral("Plugins"));
+    m_minimizeEffect = !plugins.readEntry("magiclampEnabled", true) && plugins.readEntry("squashEnabled", false)
+        ? QStringLiteral("scale")
+        : QStringLiteral("genie");
     Q_EMIT dockChanged();
 }
 

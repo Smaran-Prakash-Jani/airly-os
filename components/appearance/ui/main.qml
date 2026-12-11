@@ -478,5 +478,19 @@ KCM.SimpleKCM {
             checked: kcm.dockMinimizeToApp
             onToggled: kcm.dockMinimizeToApp = checked
         }
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Minimise using:")
+            spacing: Kirigami.Units.largeSpacing
+            QQC2.RadioButton {
+                text: i18nc("@option:radio minimise animation", "Genie effect")
+                checked: kcm.minimizeEffect === "genie"
+                onToggled: if (checked) kcm.minimizeEffect = "genie"
+            }
+            QQC2.RadioButton {
+                text: i18nc("@option:radio minimise animation", "Scale effect")
+                checked: kcm.minimizeEffect === "scale"
+                onToggled: if (checked) kcm.minimizeEffect = "scale"
+            }
+        }
     }
 }

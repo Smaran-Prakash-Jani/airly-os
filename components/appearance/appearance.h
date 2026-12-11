@@ -50,6 +50,8 @@ class AirlyAppearance : public KQuickConfigModule
     Q_PROPERTY(bool notch READ notch WRITE setNotch NOTIFY dockChanged)
     /// Windows minimise into their app's icon instead of beside the Trash.
     Q_PROPERTY(bool dockMinimizeToApp READ dockMinimizeToApp WRITE setDockMinimizeToApp NOTIFY dockChanged)
+    /// How windows minimise into the dock: "genie" (bends in, the default) or "scale" (shrinks in).
+    Q_PROPERTY(QString minimizeEffect READ minimizeEffect WRITE setMinimizeEffect NOTIFY dockChanged)
     // Pixel snow after some idle minutes (components/screensaver).
     Q_PROPERTY(bool screenSaver READ screenSaver WRITE setScreenSaver NOTIFY screenSaverChanged)
     Q_PROPERTY(int screenSaverMinutes READ screenSaverMinutes WRITE setScreenSaverMinutes NOTIFY screenSaverChanged)
@@ -96,6 +98,8 @@ public:
     bool notch() const;
     void setNotch(bool on);
     bool dockMinimizeToApp() const;
+    QString minimizeEffect() const;
+    void setMinimizeEffect(const QString &effect);
     void setDockMinimizeToApp(bool on);
     bool screenSaver() const;
     void setScreenSaver(bool on);
@@ -123,7 +127,7 @@ private:
     void writeDock(const char *key, const QVariant &value);
     void readScreenSaver();
     void writeScreenSaver(const char *key, const QVariant &value);
-    void callKWinEffects(const QString &method);
+    void callKWinEffects(const QString &method, const QString &effect = QString());
 
     KSharedConfigPtr m_globals;
     KSharedConfigPtr m_kwin;
@@ -149,6 +153,7 @@ private:
     bool m_dockHideForMaximized = true;
     bool m_notch = true;
     bool m_dockMinimizeToApp = false;
+    QString m_minimizeEffect = QStringLiteral("genie");
     bool m_screenSaver = true;
     int m_screenSaverMinutes = 3;
 };

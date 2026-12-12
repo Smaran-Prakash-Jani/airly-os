@@ -234,7 +234,7 @@ void AirlyAppearance::syncTerminal()
         QFile::setPermissions(own, QFile::ReadOwner | QFile::WriteOwner | QFile::ReadGroup | QFile::ReadOther);
         KConfig scheme(own, KConfig::SimpleConfig);
         KConfigGroup general = scheme.group(QStringLiteral("General"));
-        general.writeEntry("Opacity", opacity);
+        general.writeEntry("Opacity", QString::number(opacity, 'g', 3));
         general.writeEntry("Blur", opacity < 1.0);
         general.writeEntry(mark, true);
         scheme.sync();

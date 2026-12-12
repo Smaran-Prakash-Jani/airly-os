@@ -1,0 +1,13 @@
+[Unit]
+Description=Give new Firefox profiles the Airly window buttons
+Documentation=https://github.com/Smaran-Prakash-Jani/airly-os
+
+[Path]
+PathChanged=%h/.var/app/org.mozilla.firefox/config/mozilla/firefox/profiles.ini
+PathChanged=%h/.var/app/org.mozilla.firefox/.mozilla/firefox/profiles.ini
+PathChanged=%h/.config/mozilla/firefox/profiles.ini
+PathChanged=%h/.mozilla/firefox/profiles.ini
+Unit=airly-gtk-look.service
+
+[Install]
+WantedBy=plasma-workspace.target

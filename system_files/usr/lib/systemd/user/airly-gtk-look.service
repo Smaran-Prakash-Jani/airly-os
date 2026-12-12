@@ -1,0 +1,11 @@
+[Unit]
+Description=Give GTK apps the Airly look
+Documentation=https://github.com/Smaran-Prakash-Jani/airly-os
+After=plasma-kded6.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/airly/gtk-look
+
+[Install]
+WantedBy=plasma-workspace.target

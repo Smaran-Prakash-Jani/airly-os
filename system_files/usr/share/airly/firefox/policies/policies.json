@@ -1,0 +1,18 @@
+{
+  "policies": {
+    "Preferences": {
+      "widget.gtk.libadwaita-colors.enabled": {
+        "Value": false,
+        "Status": "default"
+      },
+      "toolkit.legacyUserProfileCustomizations.stylesheets": {
+        "Value": true,
+        "Status": "default"
+      },
+      "widget.gtk.rounded-bottom-corners.enabled": {
+        "Value": true,
+        "Status": "default"
+      }
+    }
+  }
+}

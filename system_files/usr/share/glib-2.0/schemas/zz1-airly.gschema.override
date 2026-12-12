@@ -1,0 +1,3 @@
+# GTK apps use the Airly theme (build_files/gtk-theme.py), also for accounts KDE hasn't set up yet.
+[org.gnome.desktop.interface]
+gtk-theme='Airly'

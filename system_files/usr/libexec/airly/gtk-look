@@ -1,0 +1,120 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Airly OS
+"""Gives GTK apps (Firefox, GNOME apps...) the Airly look in this account. Runs at login.
+
+The look itself is built with the image (build_files/gtk-theme.py): the Airly GTK theme in
+/usr/share/themes/Airly and two stylesheets in /usr/share/airly/gtk. Here:
+
+- GTK apps get the Airly theme, once (KDE's GTK settings service sets it for GTK 3 and 4, GNOME's
+  settings and older X11 apps alike). A theme picked later in System Settings stays.
+- ~/.config/gtk-3.0 and gtk-4.0 get airly.css, read by every GTK app next to KDE's colors.css:
+  the accent colour picked in Appearance, and, for GTK 4 apps made with libadwaita (which ignore
+  themes), the Airly colours and traffic-light window buttons.
+- Apps in Flatpak's sandbox can't see /usr/share/themes, so they get a copy of the theme in
+  ~/.local/share/themes, and may read it and the two GTK settings folders (read-only).
+- Firefox draws its own window buttons: each Firefox profile gets the traffic lights in
+  chrome/airly.css, which its userChrome.css imports (one's own rules there stay, after it).
+  Airly's Firefox policy lets Firefox read userChrome.css. A new profile gets it when Firefox
+  makes one (airly-gtk-look.path runs this again), so from Firefox's next start.
+"""
+import configparser
+import os
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+data = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "airly"
+THEME = Path("/usr/share/themes/Airly")
+SHEETS = Path("/usr/share/airly/gtk")
+
+
+def copy_if_changed(source: Path, target: Path) -> None:
+    if not target.is_file() or target.read_bytes() != source.read_bytes():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+
+
+def import_line(folder: Path) -> None:
+    """Makes the folder's gtk.css read airly.css. It goes first, so lines of one's own after it
+    still win; KDE keeps the rest of the file as it is when it adds its colors.css line."""
+    sheet = folder / "gtk.css"
+    line = "@import 'airly.css';"
+    text = sheet.read_text() if sheet.is_file() else "@import 'colors.css';\n"
+    if line not in text:
+        sheet.write_text(f"{line}\n{text}")
+
+
+def set_theme_once() -> None:
+    mark = state / "gtk-theme"
+    if mark.exists():
+        return
+    # KDE's GTK settings service (kded) may still be starting.
+    for _ in range(20):
+        done = subprocess.run(["gdbus", "call", "--session", "--dest", "org.kde.kded6", "--object-path", "/GtkConfig",
+                               "--method", "org.kde.GtkConfig.setGtkTheme", "Airly"], capture_output=True)
+        if done.returncode == 0:
+            state.mkdir(parents=True, exist_ok=True)
+            mark.touch()
+            return
+        time.sleep(1)
+    print("gtk-look: KDE's GTK settings service didn't answer; trying again at the next login")
+
+
+def firefox_profiles():
+    """Every Firefox profile folder of this account: the Flatpak's, older and newer places, and a
+    Firefox installed in other ways."""
+    home = Path.home()
+    for root in (home / ".var/app/org.mozilla.firefox/config/mozilla/firefox", home / ".var/app/org.mozilla.firefox/.mozilla/firefox",
+                 config / "mozilla/firefox", home / ".mozilla/firefox"):
+        listing = configparser.ConfigParser(interpolation=None)
+        try:
+            listing.read(root / "profiles.ini")
+        except configparser.Error:
+            continue
+        for section in listing.sections():
+            entry = listing[section]
+            if section.startswith("Profile") and entry.get("Path"):
+                folder = root / entry["Path"] if entry.get("IsRelative", "1") == "1" else Path(entry["Path"])
+                if folder.is_dir():
+                    yield folder
+
+
+def firefox_buttons(profile: Path) -> None:
+    chrome = profile / "chrome"
+    copy_if_changed(SHEETS / "firefox.css", chrome / "airly.css")
+    for glyph in (SHEETS / "airly").glob("*.svg"):
+        copy_if_changed(glyph, chrome / "airly" / glyph.name)
+    sheet = chrome / "userChrome.css"
+    line = '@import "airly.css";'
+    text = sheet.read_text() if sheet.is_file() else ""
+    if line not in text:
+        sheet.write_text(f"{line}\n{text}")
+
+
+if THEME.is_dir() and SHEETS.is_dir():
+    # The copy for Flatpak apps, when the image's theme has changed.
+    copy = data / "themes" / "Airly"
+    stamp = (THEME / "airly-stamp").read_text() if (THEME / "airly-stamp").is_file() else ""
+    if not (copy / "airly-stamp").is_file() or (copy / "airly-stamp").read_text() != stamp:
+        shutil.rmtree(copy, ignore_errors=True)
+        shutil.copytree(THEME, copy)
+
+    for version, sheet in (("3.0", "gtk3.css"), ("4.0", "gtk4.css")):
+        folder = config / f"gtk-{version}"
+        copy_if_changed(SHEETS / sheet, folder / "airly.css")
+        import_line(folder)
+    for glyph in (SHEETS / "airly").glob("*.svg"):
+        copy_if_changed(glyph, config / "gtk-4.0" / "airly" / glyph.name)
+
+    for profile in firefox_profiles():
+        firefox_buttons(profile)
+
+    set_theme_once()
+
+    if shutil.which("flatpak"):
+        subprocess.run(["flatpak", "override", "--user", "--filesystem=xdg-config/gtk-3.0:ro",
+                        "--filesystem=xdg-config/gtk-4.0:ro", "--filesystem=xdg-data/themes:ro"], check=False)

@@ -1,0 +1,9 @@
+Firefox settings for Airly OS. Firefox is a Flatpak; it reads this folder as /app/etc/firefox
+through its systemconfig extension, which a link made at boot points here (usr/lib/tmpfiles.d).
+
+policies/policies.json, as defaults the user can still change in about:config:
+- widget.gtk.libadwaita-colors.enabled = false: Firefox takes its colours from the GTK theme,
+  Airly's, instead of its built-in GNOME colours, so it matches the other apps, in light and dark.
+- toolkit.legacyUserProfileCustomizations.stylesheets = true: Firefox reads userChrome.css in its
+  profile, where Airly's login script (gtk-look) puts the traffic-light window buttons.
+- widget.gtk.rounded-bottom-corners.enabled = true: rounded bottom corners, like every window.

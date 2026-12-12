@@ -39,6 +39,7 @@ dnf5 -y install \
     jetbrains-mono-fonts-all \
     papirus-icon-theme \
     kvantum \
+    adw-gtk3-theme \
     nodejs \
     nodejs-npm \
     plasma-welcome \
@@ -146,6 +147,11 @@ for style in Airly AirlyDark; do
     cp "${mactahoe}/kde/LICENSE" "${mactahoe}/kde/AUTHORS" "/usr/share/Kvantum/${style}/"
 done
 rm -rf "${mactahoe}"
+# GTK apps (Firefox, GNOME apps) get the same colours and traffic-light window buttons: the Airly
+# GTK theme, made from adw-gtk3 and the colour schemes above, and the stylesheets each account
+# gets at login (see gtk-look). It is the default GTK theme (zz1-airly.gschema.override).
+python3 /ctx/gtk-theme.py /usr/share/themes/adw-gtk3 /usr/share/color-schemes /usr/share/themes /usr/share/airly/gtk
+glib-compile-schemas /usr/share/glib-2.0/schemas
 
 # Screenshots with the Mac's keys: Meta+Shift+3 the screen, 4 an area, 5 Spectacle's window.
 python3 /ctx/mac-shortcuts.py /usr/share/applications/org.kde.spectacle.desktop
@@ -203,6 +209,8 @@ systemctl --global enable airly-ai-tools.service
 systemctl --global enable airly-display-scale.service
 # The file manager gets the Finder's look for each user, once (see finder-defaults).
 systemctl --global enable airly-finder-defaults.service
+# GTK apps get the Airly look for each user (see gtk-look).
+systemctl --global enable airly-gtk-look.service airly-gtk-look.path
 # Pixel snow after a few idle minutes (see components/screensaver).
 systemctl --global enable airly-screensaver.service
 # A desktop made by an older Airly OS gets the newer one's changes, once (see migrate-shell).

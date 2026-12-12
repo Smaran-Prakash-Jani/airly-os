@@ -5,10 +5,12 @@
 // that float over the desktop on their own, with no panel around them. The default set and order
 // are Tahoe's: Wi-Fi and what is playing; Bluetooth and KDE Connect (for AirDrop); Focus, Mission
 // Control and Screen Mirroring; Display; Sound; Dark Mode, Calculator, Timer and Screenshot.
-// "Edit Controls" removes controls and adds others (Night Shift, Launchpad, Lock Screen, ...).
-// Panes take a four-column grid in order, each in the first place it fits, as on a Mac. In Edit
-// Controls a control's corner handle resizes it (a button to a pill, Now Playing to a wide bar):
-// its glass stretches after the pointer like liquid and the others spring to their new places.
+// "Edit Controls" opens a gallery of every control beside it (Night Shift, Launchpad, Lock
+// Screen, ...). Panes take a four-column grid in order, each in the first place it fits, as on a
+// Mac. In Edit Controls a control is dragged to another place (the others make room as it moves),
+// dragged in from the gallery or back out to it, taken out with its minus, or resized with its
+// corner handle (a button to a pill, Now Playing to a wide bar): its glass stretches after the
+// pointer like liquid and the others spring to their new places.
 // Every control drives Plasma's own service, so it stays in step with System Settings; the words
 // beside a switch open its page in System Settings.
 
@@ -187,6 +189,14 @@ PlasmoidItem {
         "mirroring", "display", "sound", "darkmode", "calculator", "timer", "screenshot"]
     readonly property var sectionOrder: [i18nc("@title", "Connectivity"), i18nc("@title", "Now Playing"), i18nc("@title", "Focus"),
         i18nc("@title", "Windows"), i18nc("@title", "Display"), i18nc("@title", "Sound"), i18nc("@title", "Clock"), i18nc("@title", "Utilities")]
+    readonly property var sectionIcons: {
+        const icons = ["network-wireless-symbolic", "media-playback-start-symbolic", "weather-clear-night-symbolic",
+            "view-grid-symbolic", "display-brightness-symbolic", "audio-volume-high-symbolic", "chronometer-symbolic",
+            "applications-utilities-symbolic"]
+        const result = {}
+        sectionOrder.forEach((section, i) => result[section] = icons[i])
+        return result
+    }
 
     // The controls shown: the chosen ones this computer can use, in order.
     readonly property var chosen: (Plasmoid.configuration.controls || []).filter(id => id in catalogue)
@@ -201,8 +211,129 @@ PlasmoidItem {
         return true
     }
 
+    // Dragging a control in Edit Controls: one in Control Centre, to move it, or one from the
+    // gallery, to add it. Where it was picked up (0..1 across and down), where its middle is now
+    // (in the panes' coordinates), and where among the others it would go: -1 for nowhere (over
+    // the gallery, or from the gallery and not over Control Centre). The others make room for it.
+    property string draggingId: ""
+    property bool draggingNew: false
+    property point dragGrab: Qt.point(0.5, 0.5)
+    property point dragPoint: Qt.point(0, 0)
+    property point dragScenePos: Qt.point(0, 0)
+    property real dragStartScale: 1
+    property int dropIndex: -1
+    readonly property var layoutOrder: {
+        if (draggingId === "") {
+            return shown
+        }
+        const others = shown.filter(id => id !== draggingId)
+        if (dropIndex >= 0) {
+            others.splice(Math.min(dropIndex, others.length), 0, draggingId)
+        }
+        return others
+    }
+    signal pulseRequested(string id)
+
+    function beginDrag(id, isNew, grab, scenePos, startScale) {
+        draggingNew = isNew
+        dragGrab = grab
+        dragStartScale = startScale
+        dropIndex = isNew ? -1 : shown.indexOf(id)
+        draggingId = id
+        dragTo(scenePos)
+    }
+    function dragTo(scenePos) {
+        if (draggingId === "") {
+            return
+        }
+        dragScenePos = scenePos
+        const [columns, rowSpan] = sizes[sizeOf(draggingId)]
+        const width = overlay.span(columns)
+        const height = overlay.span(rowSpan)
+        const at = panes.mapFromItem(null, scenePos.x, scenePos.y)
+        dragPoint = Qt.point(at.x - dragGrab.x * width + width / 2, at.y - dragGrab.y * height + height / 2)
+        if (overGallery(scenePos)) {
+            dropIndex = -1
+            return
+        }
+        const reach = overlay.pitch
+        if (at.x < -reach || at.x > panes.width + reach || at.y < -reach || at.y > panes.height + reach) {
+            // Away from Control Centre: one from the gallery isn't going in; one being moved
+            // keeps the place it had.
+            if (draggingNew) {
+                dropIndex = -1
+            }
+            return
+        }
+        // The place among the others where it would sit nearest to where it is held.
+        const others = shown.filter(id => id !== draggingId)
+        const distanceAt = index => {
+            const order = others.slice()
+            order.splice(index, 0, draggingId)
+            const spot = placeAll(order).find(place => place.id === draggingId)
+            const x = spot.column * overlay.pitch + overlay.span(spot.width) / 2
+            const y = spot.row * overlay.pitch + overlay.span(spot.height) / 2
+            return (x - dragPoint.x) ** 2 + (y - dragPoint.y) ** 2
+        }
+        let best = 0
+        let bestDistance = Infinity
+        for (let i = 0; i <= others.length; ++i) {
+            const distance = distanceAt(i)
+            if (distance < bestDistance) {
+                bestDistance = distance
+                best = i
+            }
+        }
+        // Stay put unless the new place is clearly nearer, so the others don't flick to and fro.
+        if (dropIndex >= 0 && dropIndex <= others.length && best !== dropIndex && bestDistance > distanceAt(dropIndex) * 0.6) {
+            return
+        }
+        dropIndex = best
+    }
+    function endDrag() {
+        if (draggingId === "") {
+            return
+        }
+        const id = draggingId
+        if (dropIndex >= 0) {
+            commitOrder(layoutOrder)
+        } else if (!draggingNew && overGallery(dragScenePos)) {
+            // Dragged back into the gallery: out of Control Centre.
+            removeControl(id)
+        }
+        draggingId = ""
+        draggingNew = false
+        dropIndex = -1
+    }
+    function overGallery(scenePos) {
+        if (!gallery.visible) {
+            return false
+        }
+        const at = gallery.mapFromItem(null, scenePos.x, scenePos.y)
+        return at.x >= 0 && at.y >= 0 && at.x <= gallery.width && at.y <= gallery.height
+    }
+    // Saves a new order of the controls shown; those this computer can't use keep their places.
+    function commitOrder(order) {
+        const result = []
+        let next = 0
+        for (const id of chosen) {
+            if (shown.indexOf(id) >= 0) {
+                if (next < order.length) {
+                    result.push(order[next++])
+                }
+            } else if (order.indexOf(id) < 0) {
+                result.push(id)
+            }
+        }
+        while (next < order.length) {
+            result.push(order[next++])
+        }
+        setControls(result)
+    }
+
     // Places each control in the first free spot of a four-column grid, row by row.
-    readonly property var placements: {
+    readonly property var placements: placeAll(layoutOrder)
+    function placeAll(order) {
         const taken = []
         const isFree = (column, row, width, height) => {
             for (let y = row; y < row + height; ++y) {
@@ -215,7 +346,7 @@ PlasmoidItem {
             return true
         }
         const result = []
-        for (const id of shown) {
+        for (const id of order) {
             const [width, height] = sizes[sizeOf(id)]
             let placed = false
             for (let row = 0; !placed; ++row) {
@@ -247,15 +378,17 @@ PlasmoidItem {
     // The panes, one per control shown and kept while the layout changes (so they move to their
     // new places instead of being made again there).
     ListModel { id: tiles }
-    onShownChanged: syncTiles()
+    onLayoutOrderChanged: syncTiles()
     Component.onCompleted: syncTiles()
     function syncTiles() {
         for (let i = tiles.count - 1; i >= 0; --i) {
-            if (shown.indexOf(tiles.get(i).control) < 0) {
+            const id = tiles.get(i).control
+            // A control being moved keeps its pane even over the gallery: the pane holds the pointer.
+            if (layoutOrder.indexOf(id) < 0 && !(id === draggingId && !draggingNew)) {
                 tiles.remove(i)
             }
         }
-        for (const id of shown) {
+        for (const id of layoutOrder) {
             let known = false
             for (let i = 0; i < tiles.count && !known; ++i) {
                 known = tiles.get(i).control === id
@@ -506,20 +639,27 @@ PlasmoidItem {
                     delegate: Item {
                         id: place
                         required property string control
+                        required property int index
                         readonly property var spot: root.placementOf[control] || null
                         readonly property bool resizing: root.resizingId === control
                         readonly property bool resizable: root.sizesOf(control).length > 1
+                        // Being dragged: it follows the pointer, lifted a little.
+                        readonly property bool held: root.draggingId === control
+                        readonly property var heldCells: held ? root.sizes[root.sizeOf(control)] : [1, 1]
 
-                        visible: spot !== null
-                        z: resizing ? 2 : 0
-                        x: spot ? spot.column * overlay.pitch : 0
-                        y: spot ? spot.row * overlay.pitch : 0
-                        width: (spot ? overlay.span(spot.width) : overlay.cell) + (resizing ? root.stretchX : 0)
-                        height: (spot ? overlay.span(spot.height) : overlay.cell) + (resizing ? root.stretchY : 0)
+                        visible: spot !== null || held
+                        // Over the gallery the pane being moved gives way to its ghost there.
+                        opacity: held && root.dropIndex < 0 ? 0 : 1
+                        z: held ? 3 : resizing ? 2 : 0
+                        x: held ? root.dragPoint.x - width / 2 : spot ? spot.column * overlay.pitch : 0
+                        y: held ? root.dragPoint.y - height / 2 : spot ? spot.row * overlay.pitch : 0
+                        width: held ? overlay.span(heldCells[0]) : (spot ? overlay.span(spot.width) : overlay.cell) + (resizing ? root.stretchX : 0)
+                        height: held ? overlay.span(heldCells[1]) : (spot ? overlay.span(spot.height) : overlay.cell) + (resizing ? root.stretchY : 0)
                         // Springs, a little loose, like Liquid Glass: up and down quicker than
-                        // sideways, so panes make way before others slide past.
-                        Behavior on x { enabled: overlay.visible; SpringAnimation { spring: 2.8; damping: 0.26; epsilon: 0.25 } }
-                        Behavior on y { enabled: overlay.visible; SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.25 } }
+                        // sideways, so panes make way before others slide past. A held pane
+                        // follows the pointer on a stiff spring, then settles loosely into place.
+                        Behavior on x { enabled: overlay.visible; SpringAnimation { spring: place.held ? 14 : 2.8; damping: place.held ? 0.85 : 0.26; epsilon: 0.25 } }
+                        Behavior on y { enabled: overlay.visible; SpringAnimation { spring: place.held ? 14 : 5; damping: place.held ? 0.85 : 0.3; epsilon: 0.25 } }
                         Behavior on width { enabled: overlay.visible; SpringAnimation { spring: 2.4; damping: 0.22; epsilon: 0.25 } }
                         Behavior on height { enabled: overlay.visible; SpringAnimation { spring: 5; damping: 0.3; epsilon: 0.25 } }
 
@@ -559,14 +699,44 @@ PlasmoidItem {
                             yScale: 1 + place.stretchAlongY - place.stretchAlongX / 2
                         }
 
-                        // A control added in Edit Controls springs up from smaller.
+                        // A control added in Edit Controls springs up from smaller; a held one
+                        // is lifted a little.
                         property real appear: 1
-                        scale: appear
+                        property real lift: held ? 1.06 : 1
+                        scale: appear * lift
                         Behavior on appear { SpringAnimation { spring: 4; damping: 0.28; epsilon: 0.01 } }
+                        Behavior on lift { SpringAnimation { spring: 4.5; damping: 0.3; epsilon: 0.002 } }
                         Component.onCompleted: {
-                            if (overlay.visible) {
+                            if (overlay.visible && !held) {
                                 appear = 0.5
                                 appear = 1
+                            }
+                        }
+
+                        // Taken out with its minus: it shrinks away, then the others close up.
+                        function leave() {
+                            if (!leaving.running) {
+                                leaving.start()
+                            }
+                        }
+                        ParallelAnimation {
+                            id: leaving
+                            NumberAnimation { target: place; property: "appear"; to: 0.3; duration: 170; easing.type: Easing.InBack }
+                            NumberAnimation { target: place; property: "opacity"; to: 0; duration: 170 }
+                            onFinished: Qt.callLater(root.removeControl, place.control)
+                        }
+                        // Clicked in the gallery while it is already here: it bounces.
+                        SequentialAnimation {
+                            id: pulse
+                            NumberAnimation { target: place; property: "appear"; to: 1.12; duration: 110; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: place; property: "appear"; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
+                        }
+                        Connections {
+                            target: root
+                            function onPulseRequested(id) {
+                                if (id === place.control) {
+                                    pulse.restart()
+                                }
                             }
                         }
 
@@ -577,34 +747,90 @@ PlasmoidItem {
                             sourceComponent: root.controls[place.control] || null
                         }
 
-                        // In Edit Controls: a button to take the control out at its top-left, and
-                        // a handle to resize it at its bottom-right. Both step aside while a
-                        // control is being resized.
-                        GlassTile {
-                            readonly property bool shown: root.editing && root.resizingId === ""
-                            opacity: shown ? 1 : 0
-                            visible: opacity > 0
-                            Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
-                            x: -width / 3
-                            y: -height / 3
-                            width: Kirigami.Units.iconSizes.smallMedium + 2
-                            height: width
-                            glass: false
+                        // In Edit Controls the pane is picked up and moved anywhere but its resize
+                        // corner.
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: root.editing && root.resizingId === ""
+                            preventStealing: true
+                            cursorShape: place.held ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                            property point start
+                            property bool moved: false
+                            onPressed: pointer => {
+                                const corner = Kirigami.Units.gridUnit * 1.3
+                                if (place.resizable && pointer.x > width - corner && pointer.y > height - corner) {
+                                    pointer.accepted = false
+                                    return
+                                }
+                                start = Qt.point(pointer.x, pointer.y)
+                                moved = false
+                            }
+                            onPositionChanged: pointer => {
+                                const scenePos = mapToItem(null, pointer.x, pointer.y)
+                                if (!moved) {
+                                    if (Math.hypot(pointer.x - start.x, pointer.y - start.y) < Qt.styleHints.startDragDistance) {
+                                        return
+                                    }
+                                    moved = true
+                                    root.beginDrag(place.control, false, Qt.point(start.x / width, start.y / height), scenePos, 1)
+                                }
+                                root.dragTo(scenePos)
+                            }
+                            onReleased: if (moved) Qt.callLater(root.endDrag)
+                            onCanceled: if (moved) Qt.callLater(root.endDrag)
+                        }
+
+                        // Its minus, at the top-left: a frosted disc that pops in a moment after
+                        // the one before it, so they ripple in across Control Centre.
+                        Item {
+                            id: minus
+                            readonly property bool shown: root.editing && root.resizingId === "" && root.draggingId === ""
+                            readonly property real d: Math.round(Kirigami.Units.gridUnit * 1.15)
+                            width: d
+                            height: d
+                            x: -Math.round(d * 0.32)
+                            y: -Math.round(d * 0.32)
+                            z: 2
+                            visible: scale > 0.01
+                            scale: shown ? (minusMouse.pressed ? 0.82 : 1) : 0
+                            Behavior on scale {
+                                SequentialAnimation {
+                                    PauseAnimation { duration: minus.shown && !minusMouse.pressed ? Math.min(place.index, 14) * 18 : 0 }
+                                    NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2 }
+                                }
+                            }
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: width / 2
+                                color: Kirigami.ColorUtils.brightnessForColor(Kirigami.Theme.backgroundColor) === Kirigami.ColorUtils.Dark
+                                     ? Qt.rgba(0.32, 0.32, 0.35, 0.96) : Qt.rgba(0.97, 0.97, 0.98, 0.96)
+                                border.width: 1 / Screen.devicePixelRatio
+                                border.color: Qt.alpha(Kirigami.Theme.textColor, 0.16)
+                            }
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: parent.width * 0.45
-                                height: 2
-                                radius: 1
+                                width: Math.round(parent.d * 0.44)
+                                height: Math.max(2, Math.round(parent.d * 0.1))
+                                radius: height / 2
                                 color: Kirigami.Theme.textColor
+                                opacity: 0.85
                             }
-                            TapHandler { onTapped: root.removeControl(place.control) }
+                            MouseArea {
+                                id: minusMouse
+                                anchors.fill: parent
+                                anchors.margins: -Kirigami.Units.smallSpacing
+                                enabled: minus.shown
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: place.leave()
+                            }
                             Accessible.role: Accessible.Button
                             Accessible.name: i18nc("@action:button %1 is a control", "Remove %1", root.catalogue[place.control].title)
+                            Accessible.onPressAction: place.leave()
                         }
                         ResizeHandle {
                             anchors.fill: parent
                             visible: opacity > 0
-                            opacity: place.resizable && root.editing && (root.resizingId === "" || place.resizing) ? 1 : 0
+                            opacity: place.resizable && root.editing && root.draggingId === "" && (root.resizingId === "" || place.resizing) ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
                             radius: content.item && content.item.radius !== undefined ? content.item.radius : height / 2
                             onStarted: root.beginResize(place.control)
@@ -615,7 +841,7 @@ PlasmoidItem {
                 }
             }
 
-            // Edit Controls, under the panes; "Done" while editing.
+            // Edit Controls, under the panes; "Done" while editing, in the accent colour.
             GlassTile {
                 id: editButton
                 anchors.top: panes.bottom
@@ -623,29 +849,101 @@ PlasmoidItem {
                 anchors.horizontalCenter: panes.horizontalCenter
                 width: editLabel.implicitWidth + Kirigami.Units.largeSpacing * 3
                 height: editLabel.implicitHeight + Kirigami.Units.smallSpacing * 3
+                Behavior on width { SpringAnimation { spring: 4; damping: 0.3; epsilon: 0.25 } }
+                scale: editTap.pressed ? 0.94 : 1
+                Behavior on scale { SpringAnimation { spring: 4.5; damping: 0.2; epsilon: 0.002 } }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: height / 2
+                    color: Kirigami.Theme.highlightColor
+                    opacity: root.editing ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration } }
+                }
                 PlasmaComponents.Label {
                     id: editLabel
                     anchors.centerIn: parent
                     text: root.editing ? i18nc("@action:button", "Done") : i18nc("@action:button", "Edit Controls")
+                    font.weight: root.editing ? Font.DemiBold : Font.Normal
+                    color: root.editing ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
                 }
-                TapHandler { onTapped: root.editing = !root.editing }
+                TapHandler {
+                    id: editTap
+                    onTapped: root.editing = !root.editing
+                }
                 Accessible.role: Accessible.Button
                 Accessible.name: editLabel.text
+                Accessible.onPressAction: root.editing = !root.editing
             }
 
-            // The controls not shown, to add, beside the panes while editing.
+            // Every control, to add, beside the panes while editing: it grows out from beside
+            // Control Centre and shrinks back when done.
             Gallery {
-                visible: root.editing
+                id: gallery
+                visible: root.editing || galleryMotion.running
                 anchors.top: panes.top
                 anchors.right: panes.left
                 anchors.rightMargin: overlay.gap * 2
-                width: Kirigami.Units.gridUnit * 16
-                height: Math.max(panes.height, Kirigami.Units.gridUnit * 18)
+                width: Kirigami.Units.gridUnit * 23
+                height: Math.max(panes.height + overlay.gap + editButton.height, Kirigami.Units.gridUnit * 20)
+                transformOrigin: Item.TopRight
+                scale: root.editing ? 1 : 0.9
+                Behavior on scale {
+                    NumberAnimation {
+                        id: galleryMotion
+                        duration: root.editing ? 360 : 130
+                        easing.type: root.editing ? Easing.OutBack : Easing.InCubic
+                        easing.overshoot: 1.2
+                    }
+                }
                 catalogue: root.catalogue
                 sectionOrder: root.sectionOrder
+                sectionIcons: root.sectionIcons
                 chosen: root.chosen
+                controls: root.controls
+                cell: overlay.cell
+                gap: overlay.gap
                 onAddRequested: id => root.addControl(id)
+                onShowRequested: id => root.pulseRequested(id)
                 onResetRequested: root.setControls(root.defaultControls)
+                onDragStarted: (id, scenePos, grab, previewScale) => root.beginDrag(id, true, grab, scenePos, previewScale)
+                onDragMoved: (id, scenePos) => root.dragTo(scenePos)
+                onDragEnded: (id, scenePos) => {
+                    root.dragTo(scenePos)
+                    root.endDrag()
+                }
+            }
+
+            // A control being dragged where Control Centre has no place for it (from the gallery,
+            // or back over it): drawn on its own under the pointer, at full size. Coming out of
+            // the gallery it grows from the gallery's size.
+            Item {
+                id: ghost
+                readonly property string control: root.draggingId
+                readonly property var cells: control !== "" ? root.sizes[root.sizeOf(control)] : [1, 1]
+                visible: control !== "" && root.dropIndex < 0
+                width: overlay.span(cells[0])
+                height: overlay.span(cells[1])
+                x: root.dragScenePos.x - root.dragGrab.x * width
+                y: root.dragScenePos.y - root.dragGrab.y * height
+                property real lift: 1.06
+                scale: lift
+                Behavior on lift {
+                    id: ghostLift
+                    SpringAnimation { spring: 4; damping: 0.32; epsilon: 0.002 }
+                }
+                onControlChanged: {
+                    if (control !== "") {
+                        ghostLift.enabled = false
+                        lift = root.dragStartScale
+                        ghostLift.enabled = true
+                        lift = 1.06
+                    }
+                }
+                Loader {
+                    anchors.fill: parent
+                    enabled: false
+                    sourceComponent: ghost.control !== "" ? root.controls[ghost.control] || null : null
+                }
             }
         }
     }

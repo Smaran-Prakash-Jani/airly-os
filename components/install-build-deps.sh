@@ -7,6 +7,13 @@
 set -euo pipefail
 
 here="$(dirname "$(realpath "$0")")"
+
+# First the same update build.sh gives the image: every Fedora update but the kernel's. Fedora's
+# update repo keeps only the newest build of each package, so when it moves past the base image
+# (a new Qt, say) the old -devel builds are gone; after this the image and the -devel packages
+# are the same builds again. Once the base image has caught up, this changes nothing.
+dnf5 -y upgrade --exclude='kernel*,kmod-*,akmod*'
+
 packages=()
 while read -r dep; do
     [[ -n "${dep}" ]] || continue

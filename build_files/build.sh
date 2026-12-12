@@ -34,6 +34,10 @@ done
 sed -i '/^prefer /d' "${osd}/qmldir"
 
 ### Packages ###################################################################
+# Fedora's updates first (not the kernel: the NVIDIA modules are built for the base image's).
+# components/install-build-deps.sh does the same, so Airly's parts are compiled against the KDE
+# and Qt builds installed here, even on a day when Fedora has moved past the base image.
+dnf5 -y upgrade --exclude='kernel*,kmod-*,akmod*'
 dnf5 -y install \
     rsms-inter-fonts \
     jetbrains-mono-fonts-all \

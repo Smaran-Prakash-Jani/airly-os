@@ -192,7 +192,7 @@ PlasmoidItem {
     readonly property var sectionIcons: {
         const icons = ["network-wireless-symbolic", "media-playback-start-symbolic", "weather-clear-night-symbolic",
             "view-grid-symbolic", "display-brightness-symbolic", "audio-volume-high-symbolic", "chronometer-symbolic",
-            "applications-utilities-symbolic"]
+            "configure-symbolic"]
         const result = {}
         sectionOrder.forEach((section, i) => result[section] = icons[i])
         return result

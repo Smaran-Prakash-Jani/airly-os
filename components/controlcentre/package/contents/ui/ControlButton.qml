@@ -125,6 +125,7 @@ GlassTile {
     PlasmaCore.ToolTipArea {
         anchors.fill: parent
         mainText: button.title
-        active: button.wide < 0.5
+        // Not while Control Centre is being edited (its controls don't work then).
+        active: button.wide < 0.5 && button.enabled
     }
 }

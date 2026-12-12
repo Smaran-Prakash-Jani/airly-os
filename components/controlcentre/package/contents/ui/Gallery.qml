@@ -62,8 +62,13 @@ GlassTile {
     }
     readonly property bool nothingFound: sections.every(section => section.ids.length === 0)
 
-    // The section at the top of the list now, for the sidebar.
+    // The section at the top of the list now, for the sidebar; or the one last clicked there,
+    // until the list is scrolled by hand (the last few can't reach the top).
+    property int pickedSection: -1
     readonly property int currentSection: {
+        if (pickedSection >= 0) {
+            return pickedSection
+        }
         const top = flick.contentY + Kirigami.Units.gridUnit
         let current = 0
         for (let i = 0; i < sectionList.count; ++i) {
@@ -81,6 +86,7 @@ GlassTile {
         }
         scroll.to = Math.max(0, Math.min(item.y, flick.contentHeight - flick.height))
         scroll.restart()
+        pickedSection = index
     }
 
     // Clicks inside the gallery don't close Control Centre.
@@ -240,6 +246,11 @@ GlassTile {
             contentHeight: column.height
             boundsBehavior: Flickable.StopAtBounds
             QQC2.ScrollBar.vertical: PlasmaComponents.ScrollBar {}
+            onContentYChanged: {
+                if (!scroll.running) {
+                    gallery.pickedSection = -1
+                }
+            }
 
             NumberAnimation {
                 id: scroll

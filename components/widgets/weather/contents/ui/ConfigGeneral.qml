@@ -56,7 +56,7 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18nc("@label", "Find a city:")
             placeholderText: i18nc("@info:placeholder", "City name")
             onAccepted: page.search(text)
-            delayed: true
+            delaySearch: true
         }
         ColumnLayout {
             Kirigami.FormData.label: ""

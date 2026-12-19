@@ -11,6 +11,7 @@
 #include <KDecoration3/DecorationButtonGroup>
 #include <KDecoration3/DecorationSettings>
 #include <QFontMetricsF>
+#include <QHash>
 #include <QHoverEvent>
 #include <QPainter>
 #include <QPainterPath>
@@ -35,10 +36,39 @@ int g_liveDecorations = 0;
 
 // The title without the app's name. KDE, Qt and Firefox end a title with " — App", and the menu
 // bar already shows the front app, so like a Mac the frame shows "Home", not "Home — Dolphin".
+// Apps whose whole title is their KDE name show the plain name Airly gives them everywhere else
+// (/usr/libexec/airly/app-names): "KCalc" is Calculator, like on a Mac.
+const QHash<QString, QString> &plainNames()
+{
+    static const QHash<QString, QString> names = {
+        {QStringLiteral("KCalc"), QStringLiteral("Calculator")},
+        {QStringLiteral("Dolphin"), QStringLiteral("Files")},
+        {QStringLiteral("Konsole"), QStringLiteral("Terminal")},
+        {QStringLiteral("Discover"), QStringLiteral("App Store")},
+        {QStringLiteral("Kate"), QStringLiteral("Text Editor")},
+        {QStringLiteral("Spectacle"), QStringLiteral("Screenshot")},
+        {QStringLiteral("Filelight"), QStringLiteral("Disk Usage")},
+        {QStringLiteral("Ark"), QStringLiteral("Archive Manager")},
+        {QStringLiteral("KCharSelect"), QStringLiteral("Characters")},
+        {QStringLiteral("Info Center"), QStringLiteral("System Information")},
+        {QStringLiteral("Desktop Sharing"), QStringLiteral("Screen Sharing")},
+        {QStringLiteral("KWalletManager"), QStringLiteral("Passwords")},
+        {QStringLiteral("KDE Partition Manager"), QStringLiteral("Disks")},
+        {QStringLiteral("Emoji Selector"), QStringLiteral("Emoji")},
+        {QStringLiteral("Gwenview"), QStringLiteral("Photos")},
+        {QStringLiteral("Haruna"), QStringLiteral("Videos")},
+        {QStringLiteral("Okular"), QStringLiteral("Document Viewer")},
+        {QStringLiteral("KClock"), QStringLiteral("Clock")},
+        {QStringLiteral("Flatseal"), QStringLiteral("App Permissions")},
+    };
+    return names;
+}
+
 QString documentTitle(const QString &caption)
 {
     const qsizetype separator = caption.lastIndexOf(QStringLiteral(" \u2014 "));
-    return separator > 0 ? caption.left(separator) : caption;
+    const QString title = separator > 0 ? caption.left(separator) : caption;
+    return plainNames().value(title, title);
 }
 
 ShadowSet &shadowsFor(bool dark)

@@ -269,11 +269,24 @@ Window {
         fullScreenWindow = full
     }
 
+    // The shell's own windows, the settings of a widget ("Weather Settings"), show the widget's
+    // icon and name in the dock, not Plasma's logo: the shell is the app that owns them.
+    function isShellWindow(model) {
+        const id = model.AppId || ""
+        return model.IsWindow === true && (id === "org.kde.plasmashell" || id === "plasmashell")
+    }
+    function taskIcon(model) {
+        if (isShellWindow(model)) {
+            return Dock.shellWindowIcon(model.display || "") || "preferences-desktop-plasma"
+        }
+        return model.decoration
+    }
+
     function addMinimized(w) {
         if (!w.winId || minimized.some(m => m.id === w.winId)) {
             return
         }
-        minimized = minimized.concat([{ id: w.winId, icon: w.model.decoration, title: root.documentTitle(w.model.display || "") }])
+        minimized = minimized.concat([{ id: w.winId, icon: root.taskIcon(w.model), title: root.documentTitle(w.model.display || "") }])
     }
     function removeMinimized(id) {
         if (minimized.some(m => m.id === id)) {
@@ -501,8 +514,8 @@ Window {
                         edge: root.edge
                         dotRoom: root.dotRoom
                         size: root.sizeAt(restCentre)
-                        source: model.decoration
-                        label: model.AppName || model.display || ""
+                        source: root.taskIcon(model)
+                        label: root.isShellWindow(model) ? (model.display || "") : (model.AppName || model.display || "")
                         running: model.IsWindow === true && model.IsStartup !== true
                         launching: model.IsStartup === true
                         attention: model.IsDemandingAttention === true || appBadge.urgent === true

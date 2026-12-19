@@ -121,6 +121,9 @@ public:
 
     /// Icon name for a file, from its type.
     Q_INVOKABLE QString iconForFile(const QUrl &url) const;
+    // The icon for one of the shell's own windows, the settings of a widget ("Weather Settings"):
+    // the widget's icon, not Plasma's logo (the shell's). Empty if the title names no widget.
+    Q_INVOKABLE QString shellWindowIcon(const QString &title) const;
     Q_INVOKABLE bool isImage(const QUrl &url) const;
 
     /// Badge of an app: count, countVisible, progress, progressVisible and urgent.
@@ -175,6 +178,7 @@ private:
     QString m_trashFiles;
     bool m_trashFull = false;
     int m_menuBarHeight = 0;
+    mutable QList<QPair<QString, QString>> m_widgets; // name, icon of each installed widget, longest name first
     QTimer *m_menuBarRead = nullptr;
 
     // Badges sent by apps over com.canonical.Unity.LauncherEntry, by desktop file name, and which

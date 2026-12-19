@@ -188,6 +188,9 @@ if [[ "${welcome}" != 6.8.4 ]]; then
     echo "::warning::plasma-welcome ${welcome}: Airly's Welcome Center is built from 6.8.4; update components/welcome."
 fi
 mv -f /usr/libexec/airly/plasma-welcome /usr/bin/plasma-welcome
+# Its icon is Plasma's logo (start-here-kde-plasma); Airly draws its own (branding/core_icons.py).
+sed -i 's/^Icon=.*/Icon=org.kde.plasma-welcome/' /usr/share/applications/org.kde.plasma-welcome.desktop
+grep -q '^Icon=org.kde.plasma-welcome$' /usr/share/applications/org.kde.plasma-welcome.desktop
 
 ### Signed updates #############################################################
 # Updates are only accepted when they carry our cosign signature.

@@ -8,6 +8,7 @@
 #include <KIO/ApplicationLauncherJob>
 #include <KIO/CopyJob>
 #include <KIO/EmptyTrashJob>
+#include <KPluginMetaData>
 #include <KService>
 #include <KWindowEffects>
 #include <QAction>
@@ -486,6 +487,44 @@ QString Dock::iconForFile(const QUrl &url) const
     const QMimeType mime = QMimeDatabase().mimeTypeForUrl(url);
     const QString name = mime.iconName();
     return QIcon::hasThemeIcon(name) ? name : mime.genericIconName();
+}
+
+QString Dock::shellWindowIcon(const QString &title) const
+{
+    if (m_widgets.isEmpty()) {
+        QList<KPluginMetaData> found = KPluginMetaData::findPlugins(u"plasma/applets"_s);
+        const QStringList roots = QStandardPaths::locateAll(QStandardPaths::GenericDataLocation, u"plasma/plasmoids"_s,
+                                                            QStandardPaths::LocateDirectory);
+        for (const QString &root : roots) {
+            const QStringList ids = QDir(root).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+            for (const QString &id : ids) {
+                const QString file = root + u'/' + id + u"/metadata.json"_s;
+                if (QFile::exists(file)) {
+                    found.append(KPluginMetaData::fromJsonFile(file));
+                }
+            }
+        }
+        for (const KPluginMetaData &widget : std::as_const(found)) {
+            if (!widget.name().isEmpty() && !widget.iconName().isEmpty()) {
+                m_widgets.append({widget.name(), widget.iconName()});
+            }
+        }
+        std::sort(m_widgets.begin(), m_widgets.end(), [](const auto &a, const auto &b) {
+            return a.first.size() > b.first.size();
+        });
+    }
+    // "Weather Settings" in English; other languages put the name elsewhere in the title.
+    for (const auto &[name, icon] : std::as_const(m_widgets)) {
+        if (title.startsWith(name + u' ') || title == name) {
+            return icon;
+        }
+    }
+    for (const auto &[name, icon] : std::as_const(m_widgets)) {
+        if (name.size() > 3 && title.contains(name)) {
+            return icon;
+        }
+    }
+    return {};
 }
 
 bool Dock::isImage(const QUrl &url) const

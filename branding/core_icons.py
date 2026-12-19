@@ -371,6 +371,33 @@ def installer() -> str:
     return icon("#3D3D48", "#111116", art, defs + "".join(g.defs))
 
 
+def sparkle(x: float, y: float, r: float) -> str:
+    """A four-pointed sparkle with curved sides."""
+    return (f"M{x},{y - r} Q{x},{y} {x + r},{y} Q{x},{y} {x},{y + r} "
+            f"Q{x},{y} {x - r},{y} Q{x},{y} {x},{y - r} Z")
+
+
+def welcome() -> str:
+    """The Welcome Center: the Airly mark's "a" in lit white glass on a sky-blue tile, with a glass
+    sparkle beside it, a hello (KDE's Welcome Center otherwise wears Plasma's logo)."""
+    g = Glass()
+    s = 0.36
+    tx, ty = CX - 2 - 74 * s, CY + 1 - 67 * s
+    stroke = 'fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"'
+    mark = (f'<g transform="translate({tx:.2f} {ty:.2f}) scale({s})">'
+            f'<g {stroke} filter="url(#hi-glow)" opacity="0.6"><path d="{AIRLY_A}" stroke="#ffffff"/>'
+            f'<path d="{AIRLY_BREATH}" stroke="url(#hi-breath)"/></g>'
+            f'<g {stroke}><path d="{AIRLY_A}" stroke="#ffffff"/><path d="{AIRLY_BREATH}" stroke="url(#hi-breath)"/></g></g>')
+    defs = ('<linearGradient id="hi-breath" gradientUnits="userSpaceOnUse" x1="76" y1="0" x2="110" y2="0">'
+            '<stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>'
+            '</linearGradient><filter id="hi-glow" x="-50%" y="-50%" width="200%" height="200%">'
+            '<feGaussianBlur stdDeviation="3.5"/></filter>')
+    art = (mark
+           + g.piece(sparkle(CX + 12.5, CY - 11.5, 6.5), alpha=0.95, shadow=0.6, sheen=0.5, glow=0.6)
+           + g.piece(sparkle(CX + 18, CY - 3.5, 3), alpha=0.8, shadow=0.4, sheen=0.4, glow=0.4))
+    return icon("#8FD6FF", "#2C6EEA", art, defs + "".join(g.defs))
+
+
 # Other looks ///////////////////////////////////////////////////////////////////////////////
 
 import re  # noqa: E402
@@ -501,6 +528,7 @@ ICONS = {
     "user-trash-full": (lambda: trash(True), []),
     "airly-launchpad": (launchpad, []),
     "org.fedoraproject.AnacondaInstaller": (installer, ["liveinst", "anaconda"]),
+    "org.kde.plasma-welcome": (welcome, ["plasma-welcome"]),
     "org.kde.gwenview": (photos, ["gwenview"]),
     "org.kde.haruna": (videos, ["haruna"]),
     "accessories-calculator": (calculator, ["org.kde.kcalc", "kcalc"]),

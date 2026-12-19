@@ -33,10 +33,12 @@ Window {
     // Files are being dragged over the notch or one of its drop targets.
     readonly property bool dragInside: drops.containsDrag || shelfTarget.hot || phoneTarget.hot
 
-    // Sizes: the tab is as tall as the menu bar; the panel about a third of a laptop screen wide.
+    // Sizes: the tab is as tall as the menu bar (never taller, so it never reaches into the
+    // windows below) and about as wide as a MacBook's notch; the panel about a third of a laptop
+    // screen wide.
     readonly property real unit: Kirigami.Units.gridUnit
     readonly property int barHeight: 2 * Math.round(unit * 1.75 / 2)
-    readonly property real tabWidth: Math.round(unit * 10.5)
+    readonly property real tabWidth: Math.round(unit * 8.5)
     readonly property real liveWidth: tabWidth + 2 * barHeight
     readonly property real panelWidth: Math.round(unit * 35)
     readonly property real panelHeight: Math.round(unit * 10.6)
@@ -62,11 +64,12 @@ Window {
 
     Mpris.Mpris2Model { id: mpris }
 
-    // Opens after the pointer rests a moment (passing by to the menus doesn't open it), closes a
-    // moment after it leaves.
+    // Opens after the pointer rests on it a moment, so passing by on the way to the menus or to
+    // the top of a window below doesn't open it over that window; a click opens it at once.
+    // Closes a moment after the pointer leaves.
     Timer {
         id: openTimer
-        interval: 120
+        interval: 380
         onTriggered: if (notch.mode === "idle") notch.mode = "open"
     }
     Timer {
@@ -85,10 +88,11 @@ Window {
     }
 
     // Only the notch takes the pointer; the rest of this window lets it through. The tab's area
-    // reaches a little to the sides, so files dragged up near it find it.
+    // reaches a little to the sides, so files dragged up near it find it, but not below it: the
+    // top of a window under the menu bar keeps every click.
     function syncRegion() {
-        const grow = notch.expanded ? 0 : Math.round(notch.unit * 1.2)
-        Dock.setInputRegion(notch, Qt.rect(shape.leftEdge - notch.ear - grow, 0, shape.w + 2 * (notch.ear + grow), shape.h + (notch.expanded ? 0 : 4)))
+        const grow = notch.expanded ? 0 : Math.round(notch.unit * 0.5)
+        Dock.setInputRegion(notch, Qt.rect(shape.leftEdge - notch.ear - grow, 0, shape.w + 2 * (notch.ear + grow), Math.min(shape.h, notch.expanded ? shape.h : notch.barHeight)))
     }
     onVisibleChanged: if (visible) Qt.callLater(syncRegion)
     Component.onCompleted: Qt.callLater(syncRegion)

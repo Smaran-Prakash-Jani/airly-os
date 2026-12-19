@@ -94,6 +94,29 @@ for f in /usr/share/kde-settings/kde-profile/default/xdg/kdeglobals; do
     [[ -f "$f" ]] && sed -i 's|^LookAndFeelPackage=.*|LookAndFeelPackage=org.airlyos.desktop.light|' "$f"
 done
 
+# Only Airly's own looks in the theme pickers (Quick Settings, Global Theme): Breeze, Breeze Dark,
+# Breeze Twilight and Fedora's are taken off the list. Plasma lists every package with a
+# metadata.json under look-and-feel and has no "hidden" flag, so theirs is set aside; their files
+# stay, for anything that reaches into them by path. (Plasma 6.8's packages only hold a desktop
+# layout, previews and the start-up screen, which Airly's packages have themselves.)
+# Airly's packages have no previews yet and showed Breeze's through Plasma's fallback to it:
+# copied in first, so they keep a picture once Breeze is off the list.
+lnfs=/usr/share/plasma/look-and-feel
+for pair in "org.airlyos.desktop.light:org.kde.breeze.desktop" "org.airlyos.desktop:org.kde.breezedark.desktop"; do
+    airly="${pair%%:*}" breeze="${pair#*:}"
+    if [[ ! -d "${lnfs}/${airly}/contents/previews" && -d "${lnfs}/${breeze}/contents/previews" ]]; then
+        cp -a "${lnfs}/${breeze}/contents/previews" "${lnfs}/${airly}/contents/"
+    fi
+done
+for lnf in /usr/share/plasma/look-and-feel/*/; do
+    case "$(basename "$lnf")" in
+        org.airlyos.*) ;;
+        *) [[ -f "${lnf}metadata.json" ]] && mv "${lnf}metadata.json" "${lnf}metadata.json.not-listed" ;;
+    esac
+done
+test -f /usr/share/plasma/look-and-feel/org.airlyos.desktop/metadata.json
+test -f /usr/share/plasma/look-and-feel/org.airlyos.desktop.light/metadata.json
+
 # Boot splash: Fedora's spinner, with the Airly mark.
 theme=/usr/share/plymouth/themes/airly
 cp -an /usr/share/plymouth/themes/spinner/. "$theme"/

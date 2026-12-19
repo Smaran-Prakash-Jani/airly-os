@@ -26,6 +26,11 @@ import org.airlyos.shell as Shell
 PlasmoidItem {
     id: root
 
+    // No tooltip over the menu bar's left side, like a Mac's: Plasma would show the widget's
+    // name and description ("Airly Menu...") while the pointer rests on it.
+    toolTipMainText: ""
+    toolTipSubText: ""
+
     // The app in front: its name and its row in `tasks`, or "" and -1 when none is.
     // Read from the rows themselves, never by handing an index back to the model: TasksModel's
     // active index can be stale while the shell starts, and reading through it crashes.

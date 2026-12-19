@@ -1,0 +1,248 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Airly OS
+"""Software Update for Airly OS: the system image and the apps, like a Mac's Software Update.
+
+Used by System Settings > Software Update, the Airly menu and the daily check
+(airly-update-check.timer). Nothing here needs root: reading what is installed and asking the
+registry what is new are open to everyone, and installing goes through rpm-ostree and Flatpak,
+which ask polkit (an admin on this computer updates without a password, see
+50-airly-software-update.rules; only images signed by Airly OS are ever accepted).
+
+    software-update status      what is installed (JSON)
+    software-update check       ...and what is new, for the system and the apps (JSON)
+    software-update update      installs everything new; prints one line per step
+    software-update rollback    the previous system comes back at the next restart
+    software-update notify      a check that tells the user when something is new
+"""
+
+import json
+import os
+import subprocess
+import sys
+import time
+
+CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "airly", "software-update.json")
+IMAGE_INFO = "/usr/share/ublue-os/image-info.json"
+SETTINGS_PAGE = "kcm_airly_update"
+
+
+def run(args, timeout=120):
+    try:
+        done = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return 1, "", str(error)
+    return done.returncode, done.stdout, done.stderr
+
+
+def short_date(value):
+    """'2026-12-19T10:20:30Z' or seconds since 1970 -> '2026-12-19'."""
+    if isinstance(value, (int, float)):
+        return time.strftime("%Y-%m-%d", time.gmtime(value))
+    return (value or "")[:10]
+
+
+def describe(deployment):
+    if not deployment:
+        return None
+    reference = deployment.get("container-image-reference") or deployment.get("origin") or ""
+    return {
+        "version": deployment.get("version") or "",
+        "digest": deployment.get("container-image-reference-digest") or deployment.get("checksum") or "",
+        "image": reference,
+        "date": short_date(deployment.get("timestamp")),
+    }
+
+
+def status():
+    """The system as rpm-ostree sees it: booted, waiting for a restart, and the one before."""
+    result = {"installed": False, "os": None, "staged": None, "rollback": None, "edition": "main"}
+    try:
+        with open(IMAGE_INFO) as info:
+            image = json.load(info)
+        result["edition"] = image.get("image-flavor") or "main"
+        result["os"] = {"version": "", "digest": "", "date": "",
+                        "image": "%s:%s" % (image.get("image-ref", ""), image.get("image-tag", "latest"))}
+    except (OSError, ValueError):
+        pass
+    if not os.path.exists("/run/ostree-booted"):
+        return result  # the live system on the USB stick: nothing to update
+    code, out, _ = run(["rpm-ostree", "status", "--json"])
+    if code != 0:
+        return result
+    try:
+        deployments = json.loads(out).get("deployments", [])
+    except ValueError:
+        return result
+    # In boot order: the one waiting for the next restart (an update, or the one gone back to)
+    # first, then the running one, then the one before it.
+    booted = next((i for i, d in enumerate(deployments) if d.get("booted")), None)
+    if booted is None:
+        return result
+    result["installed"] = True
+    result["os"] = describe(deployments[booted]) or result["os"]
+    if booted > 0:
+        result["staged"] = describe(deployments[0])
+    elif booted + 1 < len(deployments):
+        result["rollback"] = describe(deployments[booted + 1])
+    return result
+
+
+def registry_image(reference):
+    """'ostree-image-signed:docker://ghcr.io/a/b:latest' -> 'docker://ghcr.io/a/b:latest'."""
+    if "docker://" in reference:
+        return "docker://" + reference.split("docker://", 1)[1]
+    return None
+
+
+def check():
+    result = status()
+    result["available"] = None
+    result["apps"] = []
+    result["error"] = ""
+    result["checked"] = int(time.time())
+    image = registry_image((result.get("os") or {}).get("image", ""))
+    if result["installed"] and image:
+        code, out, err = run(["skopeo", "inspect", "--no-tags", "--retry-times", "2", image], timeout=90)
+        if code == 0:
+            try:
+                remote = json.loads(out)
+                labels = remote.get("Labels") or {}
+                digest = remote.get("Digest", "")
+                current = (result.get("os") or {}).get("digest", "")
+                waiting = (result.get("staged") or {}).get("digest", "")
+                if digest and digest not in (current, waiting):
+                    result["available"] = {
+                        "version": labels.get("org.opencontainers.image.version") or labels.get("version") or "",
+                        "digest": digest,
+                        "date": short_date(labels.get("org.opencontainers.image.created") or remote.get("Created")),
+                    }
+            except ValueError:
+                result["error"] = "The update server sent something unexpected."
+        else:
+            result["error"] = "Couldn't reach the update server. Check the internet connection."
+    # Apps from Flathub (and any other Flatpak remote), for every user and for this one.
+    code, out, _ = run(["flatpak", "remote-ls", "--updates", "--app", "--columns=application,name,version"], timeout=120)
+    if code == 0:
+        for line in out.splitlines():
+            fields = line.split("\t")
+            if fields and fields[0]:
+                result["apps"].append({"id": fields[0], "name": fields[1] if len(fields) > 1 else fields[0],
+                                       "version": fields[2] if len(fields) > 2 else ""})
+    os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+    with open(CACHE + ".new", "w") as cache:
+        json.dump(result, cache)
+    os.replace(CACHE + ".new", CACHE)
+    return result
+
+
+def say(kind, text=""):
+    print("%s %s" % (kind, text), flush=True)
+
+
+def stream(args):
+    """Runs a command, passing on each line of its output as a STEP; returns its exit code."""
+    try:
+        process = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    except OSError as error:
+        say("ERROR", str(error))
+        return 1
+    last = ""
+    for line in process.stdout:
+        line = line.strip()
+        if line:
+            last = line
+            say("STEP", line)
+    code = process.wait()
+    if code != 0 and last:
+        say("DETAIL", last)
+    return code
+
+
+def update():
+    info = check()
+    did_system = False
+    if info["installed"] and info["available"]:
+        say("STAGE", "system")
+        if stream(["rpm-ostree", "upgrade"]) != 0:
+            say("ERROR", "The system update couldn't be installed.")
+            return 1
+        did_system = True
+    if info["apps"]:
+        say("STAGE", "apps")
+        if stream(["flatpak", "update", "--noninteractive", "-y"]) != 0:
+            say("ERROR", "Some apps couldn't be updated.")
+            return 1
+    check()
+    say("DONE", "restart" if did_system or status().get("staged") else "")
+    return 0
+
+
+def rollback():
+    if not status()["installed"]:
+        say("ERROR", "Nothing to go back to on a live system.")
+        return 1
+    say("STAGE", "rollback")
+    if stream(["rpm-ostree", "rollback"]) != 0:
+        say("ERROR", "Couldn't go back to the previous version.")
+        return 1
+    say("DONE", "restart")
+    return 0
+
+
+def auto_check():
+    """Off when the user switched off "Check every day" in Software Update (airlyupdaterc)."""
+    import configparser
+    config = configparser.ConfigParser(interpolation=None, strict=False)
+    path = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "airlyupdaterc")
+    try:
+        config.read(path)
+        return config.get("General", "AutoCheck", fallback="true").strip().lower() not in ("false", "0", "no")
+    except configparser.Error:
+        return True
+
+
+def notify():
+    if not auto_check():
+        return 0
+    info = check()
+    if not info["available"] and not info["apps"]:
+        return 0
+    if info["available"]:
+        title = "Airly OS update available"
+        body = "Airly OS %s is ready to install." % (info["available"]["version"] or info["available"]["date"])
+        if info["apps"]:
+            body += " %d app update%s too." % (len(info["apps"]), "" if len(info["apps"]) == 1 else "s")
+    else:
+        count = len(info["apps"])
+        title = "%d app update%s available" % (count, "" if count == 1 else "s")
+        body = ", ".join(app["name"] for app in info["apps"][:3]) + ("…" if count > 3 else "")
+    code, out, _ = run(["notify-send", "--app-name=Software Update", "--icon=system-software-update",
+                        "--action=open=Update Now", "--action=later=Later", "--wait", title, body],
+                       timeout=12 * 3600)
+    if out.strip() == "open":
+        subprocess.Popen(["systemsettings", SETTINGS_PAGE], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return 0
+
+
+def main():
+    command = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if command == "status":
+        print(json.dumps(status()))
+    elif command == "check":
+        print(json.dumps(check()))
+    elif command == "update":
+        return update()
+    elif command == "rollback":
+        return rollback()
+    elif command == "notify":
+        return notify()
+    else:
+        print(__doc__, file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-FileCopyrightText: 2026 Airly OS
+//
+// Software Update with one click: an admin of this computer (group wheel), sitting at it, updates
+// the system and the apps, or goes back to the previous system, without typing a password, like
+// on a Mac. Only images signed by Airly OS are ever installed (/etc/containers/policy.json).
+// Installing or removing anything else still asks.
+polkit.addRule(function (action, subject) {
+    var updates = [
+        "org.projectatomic.rpmostree1.repo-refresh",
+        "org.projectatomic.rpmostree1.upgrade",
+        "org.projectatomic.rpmostree1.rollback",
+        "org.projectatomic.rpmostree1.cancel",
+        "org.projectatomic.rpmostree1.cleanup",
+        "org.projectatomic.rpmostree1.finalize-deployment",
+        "org.freedesktop.Flatpak.app-update",
+        "org.freedesktop.Flatpak.runtime-update",
+        "org.freedesktop.Flatpak.appstream-update",
+        "org.freedesktop.Flatpak.metadata-update"
+    ];
+    if (updates.indexOf(action.id) >= 0 && subject.active && subject.local && subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});

@@ -1,0 +1,13 @@
+[Unit]
+Description=Check for Airly OS and app updates every day
+Documentation=https://github.com/Smaran-Prakash-Jani/airly-os
+
+[Timer]
+# A while after logging in, then once a day; a missed day is caught up.
+OnStartupSec=15min
+OnUnitActiveSec=1d
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

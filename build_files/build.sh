@@ -219,6 +219,8 @@ systemctl --global enable airly-gtk-look.service airly-gtk-look.path
 systemctl --global enable airly-screensaver.service
 # A desktop made by an older Airly OS gets the newer one's changes, once (see migrate-shell).
 systemctl --global enable airly-migrate-shell.service
+# Software Update looks for a new Airly OS and app updates once a day, and says so.
+systemctl --global enable airly-update-check.timer
 # Flatpak apps get plain names at boot and whenever they change (see app-names).
 systemctl enable airly-app-names.service airly-app-names.path
 

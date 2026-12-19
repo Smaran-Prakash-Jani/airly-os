@@ -203,6 +203,30 @@ PlasmoidItem {
         engine: "executable"
         onNewData: sourceName => disconnectSource(sourceName)
     }
+
+    // How many updates the last check found (Software Update writes it down), shown beside
+    // "Software Update…" like the Mac's badge. Read each time the Airly menu opens.
+    property int updateCount: 0
+    P5Support.DataSource {
+        id: updateCache
+        engine: "executable"
+        onNewData: (sourceName, data) => {
+            let count = 0
+            try {
+                const found = JSON.parse(data.stdout || "{}")
+                count = (found.available ? 1 : 0) + (found.apps ? found.apps.length : 0)
+            } catch (error) {
+                count = 0
+            }
+            root.updateCount = count
+            disconnectSource(sourceName)
+        }
+    }
+    onExpandedChanged: {
+        if (expanded) {
+            updateCache.connectSource("cat \"${XDG_CACHE_HOME:-$HOME/.cache}/airly/software-update.json\" 2>/dev/null || true")
+        }
+    }
     Sessions.SessionManagement { id: session }
     // Clipboard history (Meta+V) runs inside the shell for as long as something uses it. Its own
     // widget stays out of the menu bar, like on a Mac, so this always-present widget keeps it on.
@@ -556,6 +580,12 @@ PlasmoidItem {
             text: i18nc("@action:inmenu", "System Settings…")
             icon.name: "settings-configure"
             onClicked: root.run("systemsettings")
+        }
+        MenuRow {
+            text: i18nc("@action:inmenu", "Software Update…")
+            icon.name: "system-software-update"
+            shortcut: root.updateCount > 0 ? i18ncp("@info beside a menu item", "%1 update", "%1 updates", root.updateCount) : ""
+            onClicked: root.run("systemsettings kcm_airly_update")
         }
         MenuRow {
             text: i18nc("@action:inmenu", "App Store…")

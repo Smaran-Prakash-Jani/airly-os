@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "Update Airly OS and your apps with one click, or go back to the version before",
+        "Icon": "system-software-update",
+        "Name": "Software Update"
+    },
+    "X-KDE-Keywords": "update,updates,upgrade,software update,new version,version,install update,restart,rollback,go back,previous version,apps,flatpak,airly os",
+    "X-KDE-System-Settings-Parent-Category": "rootcategory",
+    "X-KDE-Weight": 40
+}

@@ -33,6 +33,7 @@ PlasmoidItem {
     property int frontRow: -1
     property QtObject frontObject: null // the row itself, which keeps its place if rows move
     property bool frontFullScreen: false
+    readonly property string frontAppId: frontObject ? frontObject.appId : ""
     // Like on a Mac, the app in front keeps the menu bar until another app comes to the front,
     // or the desktop itself is clicked, or its window is minimised or closed. Menus and popups
     // of the shell (the Airly menu, Control Centre...), the dock and search take the keyboard
@@ -251,6 +252,7 @@ PlasmoidItem {
             required property var model
             readonly property bool active: model.IsActive === true
             readonly property string name: model.AppName || ""
+            readonly property string appId: model.AppId || ""
             readonly property bool fullScreen: model.IsFullScreen === true
             readonly property bool minimized: model.IsMinimized === true
             // Apps with a menu of their own publish it, and the menu bar's next widget shows it.
@@ -350,6 +352,7 @@ PlasmoidItem {
             leftPadding: Kirigami.Units.smallSpacing + 3
             rightPadding: Kirigami.Units.smallSpacing + 3
             onClicked: root.frontRow >= 0 ? root.openMenu(appMenu, appName) : root.openMenu(desktopMenu, appName)
+            Component.onCompleted: root.appTitle = appName
         }
 
         Repeater {
@@ -379,6 +382,16 @@ PlasmoidItem {
     PlasmaExtras.Menu {
         id: appMenu
         visualParent: root.compactRepresentationItem
+        // The Terminal's own setting, where the Mac's Terminal has it too: in its app menu.
+        PlasmaExtras.MenuItem {
+            text: i18nc("@action:inmenu how see-through the Terminal's background is", "Transparency…")
+            visible: root.frontAppId === "org.kde.konsole"
+            onClicked: Qt.callLater(root.openTerminalTransparency)
+        }
+        PlasmaExtras.MenuItem {
+            separator: true
+            visible: root.frontAppId === "org.kde.konsole"
+        }
         PlasmaExtras.MenuItem {
             text: i18nc("@action:inmenu %1 is an app name", "Hide %1", root.frontApp)
             enabled: root.frontRow >= 0
@@ -407,6 +420,84 @@ PlasmoidItem {
             enabled: root.frontRow >= 0
             // The same as Alt+Q (KWin script airly-quit): every window of the app closes.
             onClicked: root.run("busctl --user call org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component invokeShortcut s 'Airly Quit App'")
+        }
+    }
+
+    // Terminal > Transparency...: how see-through the Terminal's background is, on a slider in a
+    // popup under the app's name. The glass effect draws the Terminal's background at that level
+    // (its TerminalOpacity), so every open Terminal window follows as it moves. Until a level is
+    // picked it goes with Liquid Clear (80 % solid at its default). Read again each time it opens.
+    property Item appTitle: null
+    readonly property string glassConfig: "--file kwinrc --group Effect-airly_glass"
+    function openTerminalTransparency() {
+        terminalLevel.connectSource("kreadconfig6 " + glassConfig + " --key TerminalOpacity --default -1; kreadconfig6 "
+                                    + glassConfig + " --key WindowClarity --default 50 # " + Date.now())
+        terminalPanel.visualParent = appTitle
+        terminalPanel.visible = true
+    }
+    P5Support.DataSource {
+        id: terminalLevel
+        engine: "executable"
+        onNewData: (sourceName, data) => {
+            disconnectSource(sourceName)
+            const [opacity, clarity] = (data.stdout || "").trim().split("\n").map(Number)
+            const level = opacity >= 0 ? (1 - opacity) * 100 : (clarity || 0) * 0.4
+            if (!isNaN(level)) {
+                terminalSlider.value = Math.round(level / 5) * 5
+            }
+        }
+    }
+    Timer {
+        id: terminalApply
+        interval: 120
+        onTriggered: root.run("kwriteconfig6 " + root.glassConfig + " --key TerminalOpacity "
+                              + (1 - Math.round(terminalSlider.value) / 100).toFixed(2)
+                              + " && busctl --user call org.kde.KWin /Effects org.kde.kwin.Effects reconfigureEffect s airly_glass")
+    }
+    PlasmaCore.Dialog {
+        id: terminalPanel
+        location: Plasmoid.location
+        type: PlasmaCore.Dialog.PopupMenu
+        hideOnWindowDeactivate: true
+        flags: Qt.WindowStaysOnTopHint
+        mainItem: ColumnLayout {
+            width: Kirigami.Units.gridUnit * 15
+            spacing: Kirigami.Units.smallSpacing
+            Kirigami.Theme.colorSet: Kirigami.Theme.Window
+            Kirigami.Theme.inherit: false
+            Keys.onEscapePressed: terminalPanel.visible = false
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                text: i18nc("@title", "Terminal Transparency")
+                font.weight: Font.DemiBold
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                PlasmaComponents.Label {
+                    text: i18nc("@label:slider the Terminal's background, not see-through", "Solid")
+                    opacity: 0.7
+                }
+                PlasmaComponents.Slider {
+                    id: terminalSlider
+                    Layout.fillWidth: true
+                    from: 0
+                    to: 90
+                    stepSize: 5
+                    onMoved: terminalApply.restart()
+                    Accessible.name: i18nc("@label:slider", "Terminal transparency")
+                }
+                PlasmaComponents.Label {
+                    text: i18nc("@label:slider the Terminal's background, see-through", "Clear")
+                    opacity: 0.7
+                }
+            }
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                text: i18nc("@info %1 is a number", "%1% see-through", Math.round(terminalSlider.value))
+                font: Kirigami.Theme.smallFont
+                opacity: 0.7
+                horizontalAlignment: Text.AlignHCenter
+            }
         }
     }
 

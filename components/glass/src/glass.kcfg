@@ -61,7 +61,15 @@
              photo is full of greys that happen to fall on them: those turn see-through, frame by
              frame, so a video in a browser flickers with the wallpaper behind it. -->
         <entry name="ClearExclude" type="StringList">
-            <default>mpv,vlc,haruna,celluloid,totem,showtime,steam,gamescope,wine,lutris,heroic,virtualbox,virt-manager,remmina,krdc,obs,kdenlive,blender,gimp,krita,inkscape,darktable,gwenview,org.kde.konsole,kitty,alacritty,wezterm,foot,ghostty,firefox,librewolf,floorp,zen,chrom,brave,vivaldi,opera,microsoft-edge,epiphany</default>
+            <default>mpv,vlc,haruna,celluloid,totem,showtime,steam,gamescope,wine,lutris,heroic,virtualbox,virt-manager,remmina,krdc,obs,kdenlive,blender,gimp,krita,inkscape,darktable,gwenview,kitty,alacritty,wezterm,foot,ghostty,firefox,librewolf,floorp,zen,chrom,brave,vivaldi,opera,microsoft-edge,epiphany</default>
+        </entry>
+        <!-- The Terminal (Konsole) is never keyed on its colours: its coloured text would get halos.
+             It draws its own background half see-through (Airly's colour schemes, Opacity 0.5) and
+             the effect turns that into this much solid, 0.1 to 1, live; the letters stay solid.
+             Set from the Terminal's app menu (Terminal > Transparency...). Below 0: in step with
+             Liquid Clear (0.8 solid at its default). Its toolbar and tabs follow Liquid Clear. -->
+        <entry name="TerminalOpacity" type="Double">
+            <default>-1</default>
         </entry>
         <!-- In full screen, windows whose class contains one of these stay solid too: a full-screen
              browser is nearly always playing video, which then keeps the screen to itself. -->

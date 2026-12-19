@@ -134,6 +134,8 @@ private:
 
     // Liquid Clear: app windows show the glass through their own background colour.
     bool wantsClear(const EffectWindow *w) const;
+    static bool isTerminal(const EffectWindow *w);
+    void setClearUniforms(GLShader *shader, EffectWindow *w); ///< the clarity and Terminal level for this window
     void updateClear(EffectWindow *w);
     void readClearColors();
     void uploadClearUniforms();
@@ -207,6 +209,8 @@ private:
         std::unique_ptr<GLShader> shader;
         int keyCountLocation;
         int clarityLocation;
+        int terminalBaseLocation;
+        int terminalTargetLocation;
         int keyLocations[MaxClearKeys];
         int inkLocations[MaxClearKeys];
         int weightLocations[MaxClearKeys];
@@ -220,6 +224,10 @@ private:
     };
     QList<ClearKey> m_clearKeys;
     float m_clarity = 0; ///< 0 (solid windows) .. 1 (Liquid Clear)
+    /// How solid the Terminal's background is drawn: picked in its app menu (TerminalOpacity),
+    /// else in step with Liquid Clear. Konsole draws it TerminalBase solid (Airly's colour schemes).
+    float m_terminalOpacity = 1;
+    static constexpr float TerminalBase = 0.5f;
     bool m_dark = false; ///< the colour scheme is dark: the glass edges get a stronger dark outline
     bool m_menuBarBackground = false;
     QStringList m_clearExclude;

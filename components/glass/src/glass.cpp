@@ -177,6 +177,8 @@ GlassEffect::GlassEffect()
     if (m_clearPass.shader) {
         m_clearPass.keyCountLocation = m_clearPass.shader->uniformLocation("keyCount");
         m_clearPass.clarityLocation = m_clearPass.shader->uniformLocation("clarity");
+        m_clearPass.terminalBaseLocation = m_clearPass.shader->uniformLocation("terminalBase");
+        m_clearPass.terminalTargetLocation = m_clearPass.shader->uniformLocation("terminalTarget");
         for (int i = 0; i < MaxClearKeys; ++i) {
             m_clearPass.keyLocations[i] = m_clearPass.shader->uniformLocation(QByteArray("keys[" + QByteArray::number(i) + "]").constData());
             m_clearPass.inkLocations[i] = m_clearPass.shader->uniformLocation(QByteArray("inks[" + QByteArray::number(i) + "]").constData());
@@ -297,6 +299,9 @@ void GlassEffect::reconfigure(ReconfigureFlags flags)
     m_genieDuration = animationTime(lamp, QStringLiteral("AnimationDuration"), std::chrono::milliseconds(250));
 
     m_clarity = std::clamp(GlassConfig::windowClarity(), 0, 100) / 100.0f;
+    // As before Terminal > Transparency... existed: 80 % solid at the default Liquid Clear (50).
+    const double terminal = GlassConfig::terminalOpacity();
+    m_terminalOpacity = terminal >= 0 ? std::clamp(float(terminal), 0.1f, 1.0f) : 1.0f - m_clarity * 0.4f;
     m_clearExclude = GlassConfig::clearExclude();
     m_clearExcludeFullScreen = GlassConfig::clearExcludeFullScreen();
     m_menuBarBackground = GlassConfig::menuBarBackground();
@@ -906,7 +911,7 @@ bool GlassEffect::drawWindow(const RenderTarget &renderTarget, const RenderViewp
         // The clarity is one uniform for every window; a window turning clear gets its own share.
         {
             ShaderBinder binder(m_clearPass.shader.get());
-            m_clearPass.shader->setUniform(m_clearPass.clarityLocation, m_clarity * 0.8f * clearness(w));
+            setClearUniforms(m_clearPass.shader.get(), w);
         }
         painted = OffscreenEffect::drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
     } else {
@@ -1441,7 +1446,7 @@ bool GlassEffect::drawGenie(const RenderTarget &renderTarget, const RenderViewpo
                              : ShaderManager::instance()->shader(ShaderTrait::MapTexture | ShaderTrait::Modulate | ShaderTrait::AdjustSaturation | ShaderTrait::TransformColorspace);
     ShaderBinder binder(shader);
     if (clear) {
-        shader->setUniform(m_clearPass.clarityLocation, m_clarity * 0.8f * clearness(w));
+        setClearUniforms(shader, w);
     }
 
     GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
@@ -1497,9 +1502,32 @@ void GlassEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePai
     effects->prePaintWindow(view, w, data);
 }
 
+bool GlassEffect::isTerminal(const EffectWindow *w)
+{
+    return w->windowClass().contains(QLatin1String("konsole"), Qt::CaseInsensitive);
+}
+
+void GlassEffect::setClearUniforms(GLShader *shader, EffectWindow *w)
+{
+    const float clear = clearness(w);
+    shader->setUniform(m_clearPass.clarityLocation, m_clarity * 0.8f * clear);
+    if (isTerminal(w)) {
+        // Starts from how Konsole draws it (as the genie leaves it), towards the level set.
+        shader->setUniform(m_clearPass.terminalBaseLocation, TerminalBase);
+        shader->setUniform(m_clearPass.terminalTargetLocation, TerminalBase + (m_terminalOpacity - TerminalBase) * clear);
+    } else {
+        shader->setUniform(m_clearPass.terminalBaseLocation, 0.0f);
+    }
+}
+
 bool GlassEffect::wantsClear(const EffectWindow *w) const
 {
-    if (m_clarity <= 0 || !m_clearPass.shader || m_clearKeys.isEmpty()) {
+    if (!m_clearPass.shader) {
+        return false;
+    }
+    // The Terminal always: its background's level is set here (Terminal > Transparency...), live.
+    const bool terminal = isTerminal(w);
+    if (!terminal && (m_clarity <= 0 || m_clearKeys.isEmpty())) {
         return false;
     }
     // Full-screen windows keep their glass, like a Mac's full-screen apps (the wallpaper shows
@@ -1517,6 +1545,9 @@ bool GlassEffect::wantsClear(const EffectWindow *w) const
     // (KWin doesn't export LayerShellV1Window, so it is found by its class name.)
     if (w->window()->inherits("KWin::LayerShellV1Window")) {
         return false;
+    }
+    if (terminal) {
+        return true;
     }
     const QString windowClass = w->windowClass().toLower();
     for (const QString &excluded : m_clearExclude) {

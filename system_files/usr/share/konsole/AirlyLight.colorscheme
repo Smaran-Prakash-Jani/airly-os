@@ -65,6 +65,8 @@ Color=0,0,0
 [General]
 Description=Airly Light
 # See-through like the Mac's Terminal: only the background, with Airly's frosted glass
-# behind it (Blur asks the glass effect for it); the text stays solid.
-Opacity=0.8
+# behind it (Blur asks the glass effect for it); the text stays solid. Drawn half see-through:
+# the glass effect turns that into the level set in Terminal > Transparency... (its
+# TerminalOpacity, live), so keep it at 0.5.
+Opacity=0.5
 Blur=true

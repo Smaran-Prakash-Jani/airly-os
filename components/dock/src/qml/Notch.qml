@@ -37,7 +37,15 @@ Window {
     // windows below) and about as wide as a MacBook's notch; the panel about a third of a laptop
     // screen wide.
     readonly property real unit: Kirigami.Units.gridUnit
-    readonly property int barHeight: 2 * Math.round(unit * 1.75 / 2)
+    // The menu bar's own height, as Plasma keeps it; until that is known, worked out the way the
+    // desktop layout first set it (from the height of an "M", not Kirigami's taller grid unit,
+    // which made the tab 4 px taller than the menu bar).
+    readonly property int barHeight: Dock.menuBarHeight > 0 ? Dock.menuBarHeight : 2 * Math.round(layoutUnit * 1.75 / 2)
+    readonly property int layoutUnit: {
+        const height = Math.ceil(letterM.boundingRect("M").height)
+        return height % 2 === 0 ? height : height + 1
+    }
+    FontMetrics { id: letterM; font: Kirigami.Theme.defaultFont }
     readonly property real tabWidth: Math.round(unit * 8.5)
     readonly property real liveWidth: tabWidth + 2 * barHeight
     readonly property real panelWidth: Math.round(unit * 35)

@@ -4,6 +4,8 @@
 #pragma once
 
 #include <KConfigWatcher>
+
+class QTimer;
 #include <KSharedConfig>
 #include <QDBusMessage>
 #include <QHash>
@@ -63,6 +65,10 @@ class Dock : public QObject
     Q_PROPERTY(bool notch READ notch NOTIFY settingsChanged)
     /// Files kept on the notch's shelf, to drag somewhere else later.
     Q_PROPERTY(QList<QUrl> shelf READ shelf WRITE setShelf NOTIFY shelfChanged)
+    /// How tall the menu bar at the top of the screen is (Plasma's top panel), in logical
+    /// pixels; 0 while unknown. The notch is exactly this tall, so it never reaches into the
+    /// windows below the menu bar.
+    Q_PROPERTY(int menuBarHeight READ menuBarHeight NOTIFY menuBarHeightChanged)
 
 public:
     explicit Dock(QObject *parent = nullptr);
@@ -87,6 +93,7 @@ public:
     bool trashFull() const;
     int badgeRevision() const;
     bool notch() const;
+    int menuBarHeight() const;
     QList<QUrl> shelf() const;
     void setShelf(const QList<QUrl> &files);
 
@@ -147,6 +154,7 @@ Q_SIGNALS:
     void trashFullChanged();
     void badgesChanged();
     void shelfChanged();
+    void menuBarHeightChanged();
     /// Launchpad should open, or close if it is open.
     void launchpadRequested();
 
@@ -159,12 +167,15 @@ private:
     void writeSetting(const char *key, const QVariant &value);
     void updateTrash();
     void setupShortcut();
+    void readMenuBarHeight();
 
     KSharedConfig::Ptr m_config;
     KConfigWatcher::Ptr m_watcher;
     KDirWatch *m_trashWatch = nullptr;
     QString m_trashFiles;
     bool m_trashFull = false;
+    int m_menuBarHeight = 0;
+    QTimer *m_menuBarRead = nullptr;
 
     // Badges sent by apps over com.canonical.Unity.LauncherEntry, by desktop file name, and which
     // D-Bus connection sent each, so they go when the app quits.

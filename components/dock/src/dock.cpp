@@ -104,6 +104,21 @@ Dock::Dock(QObject *parent)
     connect(m_trashWatch, &KDirWatch::deleted, this, &Dock::updateTrash);
     updateTrash();
 
+    // The menu bar's height, for the notch: from Plasma's own settings for the top panel, read
+    // again whenever Plasma saves them (a moment later, as it writes them in more than one go).
+    m_menuBarRead = new QTimer(this);
+    m_menuBarRead->setSingleShot(true);
+    m_menuBarRead->setInterval(250);
+    connect(m_menuBarRead, &QTimer::timeout, this, &Dock::readMenuBarHeight);
+    auto *shellWatch = new KDirWatch(this);
+    const QString configDir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    shellWatch->addFile(configDir + "/plasmashellrc"_L1);
+    shellWatch->addFile(configDir + "/plasma-org.kde.plasma.desktop-appletsrc"_L1);
+    for (auto signal : {&KDirWatch::dirty, &KDirWatch::created}) {
+        connect(shellWatch, signal, m_menuBarRead, qOverload<>(&QTimer::start));
+    }
+    readMenuBarHeight();
+
     // Badges and progress that apps publish for their launcher (Unity LauncherEntry), as Plasma's
     // task manager reads them: unread counts, download progress, urgent requests.
     QDBusConnection bus = QDBusConnection::sessionBus();
@@ -192,6 +207,43 @@ bool Dock::hideForMaximized() const
 bool Dock::notch() const
 {
     return group().readEntry("Notch", true);
+}
+
+int Dock::menuBarHeight() const
+{
+    return m_menuBarHeight;
+}
+
+void Dock::readMenuBarHeight()
+{
+    // The top panel is the containment with plugin org.kde.panel at location 3 (the top edge);
+    // its thickness is kept in plasmashellrc under [PlasmaViews][Panel <id>].
+    const KSharedConfig::Ptr applets = KSharedConfig::openConfig(u"plasma-org.kde.plasma.desktop-appletsrc"_s, KConfig::SimpleConfig);
+    const KSharedConfig::Ptr shell = KSharedConfig::openConfig(u"plasmashellrc"_s, KConfig::SimpleConfig);
+    applets->reparseConfiguration();
+    shell->reparseConfiguration();
+    int height = 0;
+    const KConfigGroup containments = applets->group(u"Containments"_s);
+    const QStringList ids = containments.groupList();
+    for (const QString &id : ids) {
+        const KConfigGroup containment = containments.group(id);
+        if (containment.readEntry("plugin", QString()) != "org.kde.panel"_L1 || containment.readEntry("location", 0) != 3) {
+            continue;
+        }
+        const KConfigGroup view = shell->group(u"PlasmaViews"_s).group(u"Panel "_s + id);
+        int thickness = view.group(u"Defaults"_s).readEntry("thickness", 0);
+        if (thickness <= 0) {
+            thickness = view.readEntry("thickness", 0);
+        }
+        if (thickness > 0) {
+            height = thickness;
+            break;
+        }
+    }
+    if (height != m_menuBarHeight) {
+        m_menuBarHeight = height;
+        Q_EMIT menuBarHeightChanged();
+    }
 }
 
 QList<QUrl> Dock::shelf() const

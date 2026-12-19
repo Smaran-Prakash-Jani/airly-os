@@ -9,8 +9,10 @@ airly-osdEnabled=true
 airly-placementEnabled=true
 # Alt+Q quits the app in front, like Command-Q.
 airly-quitEnabled=true
-# Full screen like a Mac: a Space of its own per full-screen window, menu bar at the top edge.
+# Full screen like a Mac: a Space of its own per full-screen window, menu bar at the top edge,
+# sliding down over the app and back up (effect airly_menubar).
 airly-fullscreenEnabled=true
+airly_menubarEnabled=true
 # Trackpad gestures like a Mac's (System Settings > Trackpad Gestures).
 airly-gesturesEnabled=true
 # A screen that is plugged in gets a Mac-like scale the first time (150 % on a 16-inch 2560x1600).

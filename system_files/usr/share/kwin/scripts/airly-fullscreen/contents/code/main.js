@@ -4,8 +4,10 @@
 // Full screen like a Mac.
 //
 // - A window that goes full screen (the green button, Ctrl+Meta+F, or the app itself, such as a
-//   video) moves into a Space of its own: a new desktop right after the one it was on, and the
-//   screen slides over to it. Leaving full screen slides back and removes that desktop again.
+//   video) moves into a Space of its own: a new desktop right after the one it was on. Like on a
+//   Mac, the window grows to fill the screen where it is while the desktop behind it slides away;
+//   leaving full screen, it shrinks back while its desktop slides in again, and the full-screen
+//   desktop is removed.
 //   Clicking the app in the dock, or Ctrl+Meta+Left/Right, moves between Spaces.
 // - Resting the pointer on the top edge of a full-screen window brings the menu bar over it, with
 //   the window's title bar and buttons under it (the dock draws those); both go again once the
@@ -20,8 +22,52 @@ const titleBarHeight = 30;
 // Full-screen Spaces end their name with this invisible mark, so ones left behind (after a crash)
 // are known and removed when the script starts.
 const spaceMark = "​";
+// How long the screen takes to slide between Spaces (KWin's Slide), with a little to spare. For
+// that long a window going into or out of full screen is on every Space, so the slide leaves it
+// where it is and only the desktop behind it moves; then it is put on its own Space.
+const slideTime = 650;
 
 const spaces = new Map(); // window id -> { window, home: desktop id, space: desktop id }
+const settling = new Map(); // window id -> { timer, then }: what to do once the slide is over
+
+// After the slide, `then` runs for the window.
+function afterSlide(window, then) {
+    finishSlide(window);
+    const key = keyOf(window);
+    const timer = new QTimer();
+    timer.singleShot = true;
+    timer.interval = slideTime;
+    const pending = { timer: timer, then: then };
+    timer.timeout.connect(() => {
+        if (settling.get(key) === pending) {
+            settling.delete(key);
+            if (!window.deleted) {
+                then();
+            }
+        }
+    });
+    settling.set(key, pending);
+    timer.start();
+}
+
+// Does now what was waiting for the slide (the window went in or out of full screen again).
+function finishSlide(window) {
+    const key = keyOf(window);
+    const pending = settling.get(key);
+    if (pending) {
+        pending.timer.stop();
+        settling.delete(key);
+        pending.then();
+    }
+}
+
+function stopSettling(window) {
+    const pending = settling.get(keyOf(window));
+    if (pending) {
+        pending.timer.stop();
+        settling.delete(keyOf(window));
+    }
+}
 
 function keyOf(window) {
     return String(window.internalId);
@@ -55,6 +101,7 @@ function removeIfEmpty(id, leaving) {
 
 function enter(window) {
     const key = keyOf(window);
+    finishSlide(window);
     if (spaces.has(key) || !window.normalWindow || window.transient || window.onAllDesktops || window.desktops.length !== 1) {
         return;
     }
@@ -73,9 +120,17 @@ function enter(window) {
         return;
     }
     spaces.set(key, { window: window, home: home.id, space: space.id });
-    window.desktops = [space];
+    // On every Space while the screen slides, so it grows in place instead of sliding in.
+    window.onAllDesktops = true;
     workspace.currentDesktop = space;
     workspace.activeWindow = window;
+    afterSlide(window, () => {
+        const entry = spaces.get(key);
+        const desktop = entry ? desktopById(entry.space) : null;
+        if (window.fullScreen && desktop) {
+            window.desktops = [desktop];
+        }
+    });
 }
 
 function leave(window, closing) {
@@ -84,19 +139,39 @@ function leave(window, closing) {
     if (!entry) {
         return;
     }
+    finishSlide(window);
     spaces.delete(key);
     const space = desktopById(entry.space);
     const home = desktopById(entry.home) || workspace.desktops[0];
-    if (!closing && space && isOn(window, space)) {
+    if (closing) {
+        if (space && workspace.currentDesktop.id === space.id) {
+            workspace.currentDesktop = home;
+        }
+        removeIfEmpty(entry.space, window);
+        return;
+    }
+    const sliding = space && workspace.currentDesktop.id === space.id;
+    if (sliding) {
+        // On every Space while its desktop slides back in, so it shrinks in place.
+        window.onAllDesktops = true;
+        workspace.currentDesktop = home;
+    } else if (space && (window.onAllDesktops || isOn(window, space))) {
         window.desktops = [home];
     }
-    if (space && workspace.currentDesktop.id === space.id) {
-        workspace.currentDesktop = home;
+    workspace.activeWindow = window;
+    const finish = () => {
+        // Back on its own desktop (also when it is going full screen again: that starts there).
+        const back = desktopById(entry.home) || workspace.desktops[0];
+        if (window.onAllDesktops || (space && isOn(window, space))) {
+            window.desktops = [back];
+        }
+        removeIfEmpty(entry.space, null);
+    };
+    if (sliding) {
+        afterSlide(window, finish);
+    } else {
+        finish();
     }
-    if (!closing) {
-        workspace.activeWindow = window;
-    }
-    removeIfEmpty(entry.space, closing ? window : null);
 }
 
 // A Mac can't minimise a full-screen window. Here a minimise that still arrives (a keyboard
@@ -118,7 +193,7 @@ function watch(window) {
     window.minimizedChanged.connect(() => {
         if (window.minimized && window.fullScreen) {
             window.minimized = false;
-            hideMenuBar();
+            hideMenuBar(true);
             window.fullScreen = false;
             pendingMinimize = window;
             minimizeTimer.start();
@@ -128,7 +203,7 @@ function watch(window) {
         if (window.fullScreen) {
             enter(window);
         } else {
-            hideMenuBar();
+            hideMenuBar(true);
             leave(window, false);
         }
     });
@@ -168,25 +243,75 @@ function menusOpen() {
     return workspace.stackingOrder.some(w => (w.popupWindow || w.appletPopup) && !w.minimized);
 }
 
+// The menu bar slides down and back up (KWin effect airly_menubar; the dock slides the title bar
+// along). Going, the window comes back over it once it is up.
+const slideUpTime = 220;
+let hiding = null;        // the full-screen window waiting for the menu bar to slide up
+const hideTimer = new QTimer();
+hideTimer.singleShot = true;
+hideTimer.interval = slideUpTime;
+hideTimer.timeout.connect(() => {
+    const window = hiding;
+    hiding = null;
+    if (window && !window.deleted) {
+        window.keepBelow = false;
+    }
+});
+
+function menuBarEffect(name) {
+    callDBus("org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component",
+             "invokeShortcut", name);
+}
+
+function finishHiding() {
+    if (hiding) {
+        hideTimer.stop();
+        const window = hiding;
+        hiding = null;
+        if (!window.deleted) {
+            window.keepBelow = false;
+        }
+    }
+}
+
 function showMenuBar() {
     const front = fullScreenFront();
     if (!front || lowered || !atTopEdge(front)) {
         return;
     }
-    lowered = front;
-    lowered.keepBelow = true;
+    if (hiding === front) {
+        // Back to the top edge while it was going up: it comes down again.
+        hideTimer.stop();
+        hiding = null;
+        lowered = front;
+        menuBarEffect("Airly Menu Bar Show");
+    } else {
+        finishHiding();
+        lowered = front;
+        lowered.keepBelow = true;
+    }
     checkTimer.start();
     callDBus("org.airlyos.Dock", "/Dock", "org.airlyos.Dock", "showTitleBar",
              menuBarBottom(front) - front.output.geometry.y);
 }
 
-function hideMenuBar() {
+// `now`: no sliding up (the window leaves full screen, is minimised, or another app comes in).
+function hideMenuBar(now) {
     checkTimer.stop();
     if (lowered) {
         const window = lowered;
         lowered = null;
-        window.keepBelow = false;
         callDBus("org.airlyos.Dock", "/Dock", "org.airlyos.Dock", "hideTitleBar");
+        if (now) {
+            window.keepBelow = false;
+        } else {
+            hiding = window;
+            menuBarEffect("Airly Menu Bar Hide");
+            hideTimer.start();
+        }
+    }
+    if (now) {
+        finishHiding();
     }
 }
 
@@ -223,7 +348,7 @@ workspace.windowActivated.connect(window => {
     // Another app in front (from the dock, Command-Tab, a click on the menu bar's search): the
     // full-screen window goes back to its normal place once the menu bar is no longer needed.
     if (lowered && window && window !== lowered && !window.popupWindow && !window.appletPopup && !window.dock) {
-        hideMenuBar();
+        hideMenuBar(true);
     }
 });
 
@@ -248,6 +373,11 @@ registerShortcut("Airly Full Screen", "Enter or Leave Full Screen", "Ctrl+Meta+F
 
 workspace.windowAdded.connect(watch);
 workspace.windowRemoved.connect(window => {
+    stopSettling(window);
+    if (hiding === window) {
+        hideTimer.stop();
+        hiding = null;
+    }
     if (lowered === window) {
         lowered = null;
         checkTimer.stop();

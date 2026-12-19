@@ -462,7 +462,10 @@ PlasmoidItem {
     preferredRepresentation: compactRepresentation
     Plasmoid.icon: "airly-control-centre-symbolic"
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
-    toolTipMainText: i18nc("@info:tooltip", "Control Centre")
+    // No tooltip, like the Mac's menu bar: one that comes up under the pointer can take the first
+    // tap, so Control Centre seemed slow to open.
+    readonly property string title: i18nc("@title", "Control Centre")
+    toolTipMainText: ""
     toolTipSubText: ""
 
     // Plasma's own popup is never shown (Plasma needs one to show the button at all): asked to
@@ -515,7 +518,8 @@ PlasmoidItem {
         readonly property string screenName: Screen.name
         readonly property real barHeight: Window.height
         hoverEnabled: true
-        onClicked: {
+        // Opens as the button goes down, like a Mac's menu bar, not when it comes up again.
+        onPressed: {
             if (!root.open && Date.now() - root.closedAt < 400) {
                 return
             }
@@ -523,7 +527,8 @@ PlasmoidItem {
         }
         Component.onCompleted: root.button = compact
         Accessible.role: Accessible.Button
-        Accessible.name: root.toolTipMainText
+        Accessible.name: root.title
+        Accessible.onPressAction: root.open = !root.open
 
         Rectangle {
             anchors.fill: parent

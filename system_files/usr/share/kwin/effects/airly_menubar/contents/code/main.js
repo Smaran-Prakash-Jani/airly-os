@@ -1,17 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Airly OS
 
-// The menu bar over a full-screen app, moving like a Mac's.
+// The menu bar and full screen, moving like a Mac's.
 //
-// KWin script airly-fullscreen brings the menu bar over a full-screen window by keeping that
-// window below for a while (see showMenuBar there). This effect makes the menu bar slide down
-// from the top edge when that happens, instead of appearing at once. Before the window comes back
-// over it, the script asks for "Airly Menu Bar Hide" and waits while the menu bar slides up.
+// - Going into a full-screen Space (KWin script airly-fullscreen makes one per full-screen app,
+//   its name ending in an invisible mark), the menu bar slides up out of the way while the screen
+//   slides over; coming back to a desktop, it slides down again. (While the screen slides, KWin
+//   draws the menu bar over everything, so without this it stayed over the app for a moment.)
+// - Over a full-screen app, the script brings the menu bar back by keeping the window below for a
+//   while (see showMenuBar there): the menu bar then slides down from the top edge instead of
+//   appearing at once. Before the window comes back over it, the script asks for "Airly Menu Bar
+//   Hide" and waits while it slides up.
 
 "use strict";
 
+const spaceMark = "\u200b";
+
 var menuBarEffect = {
     duration: animationTime(220),
+    away: [],      // animation ids: menu bars held up out of sight while the screen slides
     revealed: [],  // names of the screens where a full-screen window is held below the menu bar
     hiding: [],    // { window, id }: menu bars held up out of sight until the window covers them
 
@@ -26,7 +33,7 @@ var menuBarEffect = {
                 return false;
             }
             const screen = w.screen.geometry;
-            const frame = w.frameGeometry;
+            const frame = w.geometry;
             return Math.abs(frame.y - screen.y) < 2 && frame.height < screen.height / 4;
         });
     },
@@ -53,6 +60,7 @@ var menuBarEffect = {
     },
 
     slideIn: function (screenName) {
+        menuBarEffect.releaseAway();
         menuBarEffect.stopHiding(screenName);
         menuBarEffect.barsOn(screenName).forEach(function (bar) {
             animate({
@@ -60,7 +68,7 @@ var menuBarEffect = {
                 duration: menuBarEffect.duration,
                 animations: [{
                     type: Effect.Translation,
-                    from: { value1: 0, value2: -bar.frameGeometry.height },
+                    from: { value1: 0, value2: -bar.geometry.height },
                     to: { value1: 0, value2: 0 },
                     curve: QEasingCurve.OutCubic
                 }]
@@ -78,7 +86,7 @@ var menuBarEffect = {
                     animations: [{
                         type: Effect.Translation,
                         from: { value1: 0, value2: 0 },
-                        to: { value1: 0, value2: -bar.frameGeometry.height },
+                        to: { value1: 0, value2: -bar.geometry.height },
                         curve: QEasingCurve.InCubic
                     }]
                 });
@@ -96,6 +104,63 @@ var menuBarEffect = {
                 menuBarEffect.slideIn(screenName);
             }
         });
+    },
+
+    allBars: function () {
+        return effects.stackingOrder.filter(function (w) {
+            if (!w.dock || !w.screen) {
+                return false;
+            }
+            const screen = w.screen.geometry;
+            const frame = w.geometry;
+            return Math.abs(frame.y - screen.y) < 2 && frame.height < screen.height / 4;
+        });
+    },
+
+    releaseAway: function () {
+        menuBarEffect.away.forEach(function (id) {
+            cancel(id);
+        });
+        menuBarEffect.away = [];
+    },
+
+    desktopChanged: function (oldDesktop, newDesktop) {
+        const intoSpace = !!newDesktop && newDesktop.name.endsWith(spaceMark);
+        const fromSpace = !!oldDesktop && oldDesktop.name.endsWith(spaceMark);
+        if (intoSpace) {
+            if (menuBarEffect.away.length > 0) {
+                return;
+            }
+            menuBarEffect.allBars().forEach(function (bar) {
+                menuBarEffect.away.push(set({
+                    window: bar,
+                    duration: menuBarEffect.duration,
+                    animations: [{
+                        type: Effect.Translation,
+                        from: { value1: 0, value2: 0 },
+                        to: { value1: 0, value2: -bar.geometry.height },
+                        curve: QEasingCurve.InCubic
+                    }]
+                }));
+            });
+            // Put back once the slide is over (or when the menu bar is brought over the app, or
+            // on the way out of the Space); until then it is out of sight either way.
+        } else if (fromSpace) {
+            menuBarEffect.releaseAway();
+            menuBarEffect.allBars().forEach(function (bar) {
+                animate({
+                    window: bar,
+                    duration: menuBarEffect.duration,
+                    animations: [{
+                        type: Effect.Translation,
+                        from: { value1: 0, value2: -bar.geometry.height },
+                        to: { value1: 0, value2: 0 },
+                        curve: QEasingCurve.OutCubic
+                    }]
+                });
+            });
+        }
+        menuBarEffect.update();
     },
 
     update: function () {
@@ -123,7 +188,26 @@ var menuBarEffect = {
                 return entry.window !== window;
             });
         });
-        effects.desktopChanged.connect(menuBarEffect.update);
+        // KWin 6.8 doesn't pass desktop switches on to scripted effects, so the switch is noticed
+        // when the slide starts (or the stacking changes) and the current desktop is another one.
+        menuBarEffect.lastDesktop = effects.currentDesktop;
+        const noticeSwitch = function () {
+            const now = effects.currentDesktop;
+            const before = menuBarEffect.lastDesktop;
+            if (now && (!before || now.id !== before.id)) {
+                menuBarEffect.lastDesktop = now;
+                menuBarEffect.desktopChanged(before, now);
+            }
+        };
+        effects.hasActiveFullScreenEffectChanged.connect(function () {
+            if (effects.hasActiveFullScreenEffect) {
+                noticeSwitch();
+            } else {
+                // The slide is over: the bars go back to their place, under the full-screen app.
+                menuBarEffect.releaseAway();
+            }
+        });
+        effects.stackingOrderChanged.connect(noticeSwitch);
         registerShortcut("Airly Menu Bar Hide", "Slide the menu bar up over a full-screen app", "",
                          menuBarEffect.slideOut);
         registerShortcut("Airly Menu Bar Show", "Slide the menu bar down over a full-screen app again", "",

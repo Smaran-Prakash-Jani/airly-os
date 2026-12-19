@@ -75,6 +75,13 @@ Dock::Dock(QObject *parent)
     , m_config(KSharedConfig::openConfig(u"airlydockrc"_s))
     , m_watcher(KConfigWatcher::create(m_config))
 {
+    // Plasma's on-screen messages, for the notch to show (Notch.qml). Plasma sends them out with
+    // every display, from whichever service runs the shell.
+    QDBusConnection::sessionBus().connect(QString(), u"/org/kde/osdService"_s, u"org.kde.osdService"_s, u"osdProgress"_s, this,
+                                          SLOT(onOsdProgress(QString,int,int,QString)));
+    QDBusConnection::sessionBus().connect(QString(), u"/org/kde/osdService"_s, u"org.kde.osdService"_s, u"osdText"_s, this,
+                                          SLOT(onOsdText(QString,QString)));
+
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this](const KConfigGroup &changed, const QByteArrayList &names) {
         if (changed.name() == "Shelf"_L1) {
             Q_EMIT shelfChanged();
@@ -487,6 +494,16 @@ QString Dock::iconForFile(const QUrl &url) const
     const QMimeType mime = QMimeDatabase().mimeTypeForUrl(url);
     const QString name = mime.iconName();
     return QIcon::hasThemeIcon(name) ? name : mime.genericIconName();
+}
+
+void Dock::onOsdProgress(const QString &icon, int value, int maximum, const QString &text)
+{
+    Q_EMIT osdLevel(icon, value, maximum, text);
+}
+
+void Dock::onOsdText(const QString &icon, const QString &text)
+{
+    Q_EMIT osdMessage(icon, text);
 }
 
 QString Dock::shellWindowIcon(const QString &title) const

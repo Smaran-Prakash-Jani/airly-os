@@ -160,8 +160,14 @@ Q_SIGNALS:
     void menuBarHeightChanged();
     /// Launchpad should open, or close if it is open.
     void launchpadRequested();
+    /// Plasma's on-screen messages (org.kde.osdService), shown in the notch: a level (volume,
+    /// brightness...) or a line of text ("Performance Mode").
+    void osdLevel(const QString &icon, int value, int maximum, const QString &text);
+    void osdMessage(const QString &icon, const QString &text);
 
 private Q_SLOTS:
+    void onOsdProgress(const QString &icon, int value, int maximum, const QString &text);
+    void onOsdText(const QString &icon, const QString &text);
     void onLauncherEntryUpdate(const QString &appUri, const QVariantMap &properties, const QDBusMessage &message);
 
 private:

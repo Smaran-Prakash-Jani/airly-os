@@ -6,6 +6,8 @@
 // springs it open into a panel: what's playing with its controls and this week's dates on one
 // page, the shelf on the other. Dragging files onto it opens two places to drop them: the shelf,
 // which keeps them for later (drag them out again anywhere), or Send to Phone (KDE Connect).
+// Plasma's on-screen messages (volume, brightness, "Performance Mode"...) drop down from it for a
+// moment as an island under the tab, instead of a popup in the corner.
 // Hidden while a full-screen window is in front, and when turned off in Appearance.
 
 pragma ComponentBehavior: Bound
@@ -53,9 +55,37 @@ Window {
     readonly property real ear: Math.round(unit * 0.45)      // the inward curve where it meets the top edge
     readonly property real shadowRoom: Math.round(unit * 1.6)
 
+    // An on-screen message from Plasma (Dock.osdLevel and osdMessage): { icon, text, level }, the
+    // level 0..1, or -1 for a message without one. Shown for a moment, unless the notch is open.
+    // While it shows, Plasma's own popup stays hidden (KWin script airly-osd).
+    property var osd: null
+    property var shownOsd: ({ icon: "", text: "", level: -1 }) // kept while the island closes
+    readonly property bool showingOsd: osd !== null && mode === "idle"
+    readonly property real osdWidth: Math.round(unit * 17)
+    readonly property real osdHeight: barHeight + Math.round(unit * 2.3)
+    function showOsd(message) {
+        osd = message
+        shownOsd = message
+        osdTimer.restart()
+    }
+    Timer {
+        id: osdTimer
+        interval: 1800 // as long as Plasma shows its own
+        onTriggered: notch.osd = null
+    }
+    Connections {
+        target: Dock
+        function onOsdLevel(icon, value, maximum, text) {
+            notch.showOsd({ icon: icon, text: text, level: maximum > 0 ? Math.max(0, Math.min(1, value / maximum)) : 0 })
+        }
+        function onOsdMessage(icon, text) {
+            notch.showOsd({ icon: icon, text: text, level: -1 })
+        }
+    }
+
     readonly property bool expanded: mode !== "idle"
-    readonly property real targetWidth: expanded ? panelWidth : playing ? liveWidth : tabWidth
-    readonly property real targetHeight: expanded ? panelHeight : barHeight
+    readonly property real targetWidth: expanded ? panelWidth : showingOsd ? osdWidth : playing ? liveWidth : tabWidth
+    readonly property real targetHeight: expanded ? panelHeight : showingOsd ? osdHeight : barHeight
     // How open it is, 0 the tab .. 1 the panel: the panel's contents follow it.
     readonly property real openness: Math.max(0, Math.min(1, (shape.h - barHeight) / (panelHeight - barHeight)))
 
@@ -111,7 +141,8 @@ Window {
         // The notch's size, springing between the tab and the panel like liquid.
         property real w: notch.targetWidth
         property real h: notch.targetHeight
-        property real radius: notch.expanded ? Math.round(notch.unit * 1.6) : Math.round(notch.barHeight * 0.42)
+        property real radius: notch.expanded ? Math.round(notch.unit * 1.6)
+                            : notch.showingOsd ? Math.round(notch.unit * 1.15) : Math.round(notch.barHeight * 0.42)
         Behavior on w { SpringAnimation { spring: 3.2; damping: 0.3; epsilon: 0.25 } }
         Behavior on h { SpringAnimation { spring: 4.2; damping: 0.32; epsilon: 0.25 } }
         Behavior on radius { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
@@ -271,6 +302,80 @@ Window {
                             NumberAnimation { to: 0.25; duration: 300 + level.index * 50; easing.type: Easing.InOutSine }
                         }
                     }
+                }
+            }
+        }
+
+        // An on-screen message, under the tab: its symbol, then the level as a bar (with how
+        // much) or the message's text.
+        Item {
+            id: osdView
+            x: shape.leftEdge
+            y: notch.barHeight
+            width: shape.w
+            height: Math.max(0, shape.h - notch.barHeight)
+            clip: true
+            opacity: notch.showingOsd ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: notch.showingOsd ? 220 : 120 } }
+
+            // Plasma names the display brightness "video-display-brightness", which icon themes
+            // lack, so it becomes the sun; others have a one-colour form under their own name.
+            readonly property string symbol: {
+                const name = notch.shownOsd.icon.replace(/-symbolic$/, "")
+                if (name.startsWith("video-display-brightness") || name === "display-brightness") {
+                    return "display-brightness-symbolic"
+                }
+                if (name.startsWith("input-keyboard-brightness")) {
+                    return "keyboard-brightness-symbolic"
+                }
+                return name + "-symbolic"
+            }
+            readonly property bool hasLevel: notch.shownOsd.level >= 0
+
+            RowLayout {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.leftMargin: Math.round(notch.unit * 1.1)
+                anchors.rightMargin: Math.round(notch.unit * 1.1)
+                y: Math.round((notch.osdHeight - notch.barHeight - height) / 2) - Math.round(notch.unit * 0.1)
+                spacing: Math.round(notch.unit * 0.7)
+
+                Kirigami.Icon {
+                    Layout.preferredWidth: Math.round(notch.unit * 1.25)
+                    Layout.preferredHeight: Layout.preferredWidth
+                    source: osdView.symbol
+                    fallback: notch.shownOsd.icon
+                    isMask: true
+                    color: "white"
+                }
+                // The level: white filling a faint track, moving to each new value.
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.round(notch.unit * 0.38)
+                    visible: osdView.hasLevel
+                    radius: height / 2
+                    color: Qt.rgba(1, 1, 1, 0.22)
+                    Rectangle {
+                        height: parent.height
+                        radius: parent.radius
+                        color: "white"
+                        width: Math.max(height, parent.width * notch.shownOsd.level)
+                        opacity: notch.shownOsd.level > 0 ? 1 : 0
+                        Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                    }
+                }
+                Text {
+                    Layout.fillWidth: !osdView.hasLevel
+                    Layout.minimumWidth: osdView.hasLevel ? Math.round(notch.unit * 1.6) : 0
+                    horizontalAlignment: osdView.hasLevel ? Text.AlignRight : Text.AlignLeft
+                    text: osdView.hasLevel ? Math.round(notch.shownOsd.level * 100) : notch.shownOsd.text
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: "white"
+                    font.pixelSize: Math.round(notch.unit * (osdView.hasLevel ? 0.78 : 0.86))
+                    font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
                 }
             }
         }

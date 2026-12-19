@@ -47,7 +47,8 @@ bar.opacity = "translucent";
 bar.addWidget("org.airlyos.menubar");
 
 bar.addWidget("org.kde.plasma.appmenu");
-bar.addWidget("org.kde.plasma.panelspacer");
+// Airly's spaces, not Plasma's: those turn into a solid strip while the desktop is edited.
+bar.addWidget("org.airlyos.spacer");
 
 // Status, like a Mac's menu bar, left to right: other apps' icons, the running cat, then the
 // battery and Wi-Fi, drawn like a Mac's (components/status). Keyboard
@@ -91,7 +92,7 @@ bar.addWidget("org.airlyos.controlcentre");
 // The date and time, like a Mac's; a click opens Notification Centre (components/clock).
 bar.addWidget("org.airlyos.clock");
 // A little room after the clock, like the logo's on the left.
-const end = bar.addWidget("org.kde.plasma.panelspacer");
+const end = bar.addWidget("org.airlyos.spacer");
 end.currentConfigGroup = ["General"];
 end.writeConfig("expanding", false);
 end.writeConfig("length", 6);

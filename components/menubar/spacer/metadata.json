@@ -1,0 +1,19 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Category": "Windows and Tasks",
+        "Description": "Room in the menu bar that stays clear, even while widgets are being moved.",
+        "Icon": "distribute-horizontal-x",
+        "Id": "org.airlyos.spacer",
+        "License": "GPL-3.0-or-later",
+        "Name": "Menu Bar Space",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/airly-os"
+    },
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

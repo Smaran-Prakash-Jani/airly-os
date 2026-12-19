@@ -31,6 +31,26 @@ PlasmoidItem {
     toolTipMainText: ""
     toolTipSubText: ""
 
+    // Plasma's Global Menu widget, which shows the front app's menus after this one, writes its own
+    // name ("Global Menu") while it has none to show: for the desktop, for apps without menus (which
+    // get this widget's File, Window and Help instead) and while the desktop is edited. Its name is
+    // only kept in memory, so it is set again whenever a menu bar's widgets change.
+    function quietGlobalMenu() {
+        const applets = Plasmoid.containment ? Plasmoid.containment.applets : []
+        for (let i = 0; i < applets.length; ++i) {
+            if (applets[i].pluginName === "org.kde.plasma.appmenu" && applets[i].title !== "\u200b") {
+                applets[i].title = "\u200b"
+            }
+        }
+    }
+    Connections {
+        target: Plasmoid.containment
+        function onAppletsChanged() {
+            root.quietGlobalMenu()
+        }
+    }
+    Component.onCompleted: quietGlobalMenu()
+
     // The app in front: its name and its row in `tasks`, or "" and -1 when none is.
     // Read from the rows themselves, never by handing an index back to the model: TasksModel's
     // active index can be stale while the shell starts, and reading through it crashes.

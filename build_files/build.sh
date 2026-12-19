@@ -53,6 +53,46 @@ dnf5 -y install \
     plymouth-plugin-two-step \
     plymouth-theme-spinner
 
+### Apps from their makers ######################################################
+# Downloaded while building and checked against these checksums: a file that changes stops the build.
+fetch() {
+    curl --retry 3 -fLo "$3" "$1"
+    echo "$2  $3" | sha256sum -c -
+}
+# balenaEtcher, to write a downloaded system onto a USB stick or memory card (Apache-2.0; its own
+# RPM, which keeps to /usr).
+fetch https://github.com/balena-io/etcher/releases/download/v2.1.12/balena-etcher-2.1.12-1.x86_64.rpm \
+    4a842aee3d1130a85da4c893d2e298c5e00ab10b4b078222965e7a0dccdcabd0 /tmp/balena-etcher.rpm
+dnf5 -y install /tmp/balena-etcher.rpm
+rm -f /tmp/balena-etcher.rpm
+test -x /usr/lib/balena-etcher/balena-etcher
+
+# Orbit (a control centre for the computer: gauges, processes, storage, health checks) and Orbit
+# Relay (finds and safely repairs common desktop problems), by Airly OS's author. Their AppImages
+# are unpacked into /usr/lib, so they start without FUSE and update with the system.
+orbit_app() { # repo, release, AppImage, checksum, program, icon file inside, app ID
+    local repo="$1" tag="$2" file="$3" sum="$4" program="$5" icon="$6" id="$7"
+    fetch "https://github.com/Smaran-Prakash-Jani/${repo}/releases/download/${tag}/${file}" "${sum}" "/tmp/${file}"
+    chmod +x "/tmp/${file}"
+    (cd /tmp && "./${file}" --appimage-extract >/dev/null)
+    rm -rf "/usr/lib/${repo}"
+    mv /tmp/squashfs-root "/usr/lib/${repo}"
+    rm -f "/tmp/${file}" "/usr/lib/${repo}/app-update.yml" "/usr/lib/${repo}/resources/app-update.yml"
+    chmod -R u=rwX,go=rX "/usr/lib/${repo}"
+    test -x "/usr/lib/${repo}/${program}"
+    install -Dm644 "/usr/lib/${repo}/${icon}" \
+        "/usr/share/icons/hicolor/$(dirname "${icon#usr/share/icons/hicolor/}")/${id}.png"
+    sed -e "s|^Exec=.*|Exec=/usr/lib/${repo}/${program} %U|" -e "s|^Icon=.*|Icon=${id}|" \
+        -e '/^X-AppImage-/d' "/usr/lib/${repo}/${id}.desktop" >"/usr/share/applications/${id}.desktop"
+    grep -q "^Exec=/usr/lib/${repo}/${program} %U$" "/usr/share/applications/${id}.desktop"
+}
+orbit_app orbit-desktop v0.1.0 Orbit-0.1.0-linux-x86_64.AppImage \
+    0ae5dd8f24d33cc21db13fb1e19fefcb04512508b7b054645f527b6fd3dd2801 orbit \
+    usr/share/icons/hicolor/512x512/apps/orbit.png io.github.Smaran_Prakash_Jani.orbit-desktop
+orbit_app orbit-relay v0.1.1 Orbit-Relay-0.1.1-linux-x86_64.AppImage \
+    561a9ece975ebf4537b30edb6dd9b45298bfadb159da5adf83dd623d7f432022 orbit-relay \
+    usr/share/icons/hicolor/256x256/apps/orbit-relay.png io.github.Smaran_Prakash_Jani.orbit-relay
+
 ### Branding ###################################################################
 # os-release: keep VERSION_ID (dnf and friends rely on it), change the names.
 sed -i \

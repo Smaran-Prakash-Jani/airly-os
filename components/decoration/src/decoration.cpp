@@ -60,6 +60,7 @@ const QHash<QString, QString> &plainNames()
         {QStringLiteral("Okular"), QStringLiteral("Document Viewer")},
         {QStringLiteral("KClock"), QStringLiteral("Clock")},
         {QStringLiteral("Flatseal"), QStringLiteral("App Permissions")},
+        {QStringLiteral("Cider"), QStringLiteral("Apple Music")},
     };
     return names;
 }

@@ -45,12 +45,14 @@ NAMES = {
     "org.kde.haruna.desktop": "Videos",
     "org.kde.okular.desktop": "Document Viewer",
     "com.github.tchx84.Flatseal.desktop": "App Permissions",
+    # Cider plays Apple Music (with an Apple Music subscription).
+    "sh.cider.Cider.desktop": "Apple Music",
 }
 # The same app twice: Text Editor already edits plain text, and search already finds files.
 HIDDEN = {"org.kde.kwrite.desktop", "org.kde.kfind.desktop"}
 # Must be in the image: everything above that isn't a Flatpak app.
 FLATPAK = {"org.kde.gwenview.desktop", "org.kde.haruna.desktop", "org.kde.okular.desktop",
-           "com.github.tchx84.Flatseal.desktop"}
+           "com.github.tchx84.Flatseal.desktop", "sh.cider.Cider.desktop"}
 
 FLATPAK_APPS = Path("/var/lib/flatpak/exports/share/applications")
 COPIES = Path("/var/lib/airly/apps/applications")

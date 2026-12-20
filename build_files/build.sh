@@ -66,19 +66,27 @@ fetch https://github.com/balena-io/etcher/releases/download/v2.1.12/balena-etche
     4a842aee3d1130a85da4c893d2e298c5e00ab10b4b078222965e7a0dccdcabd0 /tmp/balena-etcher.rpm
 dnf5 -y install /tmp/balena-etcher.rpm
 rm -f /tmp/balena-etcher.rpm
-test -x /usr/lib/balena-etcher/balena-etcher
+# The program is etcher (/usr/bin/balena-etcher points to it); two links in the package point to
+# the folder it was built in, so they point to the program instead.
+ln -sf etcher /usr/lib/balena-etcher/balena-etcher
+ln -sf etcher /usr/lib/balena-etcher/balenaEtcher
+test -x /usr/lib/balena-etcher/etcher
+test -x /usr/bin/balena-etcher
 
 # Orbit (a control centre for the computer: gauges, processes, storage, health checks) and Orbit
 # Relay (finds and safely repairs common desktop problems), by Airly OS's author. Their AppImages
 # are unpacked into /usr/lib, so they start without FUSE and update with the system.
 orbit_app() { # repo, release, AppImage, checksum, program, icon file inside, app ID
     local repo="$1" tag="$2" file="$3" sum="$4" program="$5" icon="$6" id="$7"
-    fetch "https://github.com/Smaran-Prakash-Jani/${repo}/releases/download/${tag}/${file}" "${sum}" "/tmp/${file}"
-    chmod +x "/tmp/${file}"
-    (cd /tmp && "./${file}" --appimage-extract >/dev/null)
+    # Unpacked in /var/tmp: the AppImage runs to unpack itself, and /tmp may forbid running programs.
+    local work=/var/tmp/airly-appimage
+    rm -rf "${work}" && mkdir -p "${work}"
+    fetch "https://github.com/Smaran-Prakash-Jani/${repo}/releases/download/${tag}/${file}" "${sum}" "${work}/${file}"
+    chmod +x "${work}/${file}"
+    (cd "${work}" && "./${file}" --appimage-extract >/dev/null)
     rm -rf "/usr/lib/${repo}"
-    mv /tmp/squashfs-root "/usr/lib/${repo}"
-    rm -f "/tmp/${file}" "/usr/lib/${repo}/app-update.yml" "/usr/lib/${repo}/resources/app-update.yml"
+    mv "${work}/squashfs-root" "/usr/lib/${repo}"
+    rm -rf "${work}" "/usr/lib/${repo}/app-update.yml" "/usr/lib/${repo}/resources/app-update.yml"
     chmod -R u=rwX,go=rX "/usr/lib/${repo}"
     test -x "/usr/lib/${repo}/${program}"
     install -Dm644 "/usr/lib/${repo}/${icon}" \
@@ -99,7 +107,8 @@ orbit_app orbit-relay v0.1.1 Orbit-Relay-0.1.1-linux-x86_64.AppImage \
 fetch https://github.com/spicetify/cli/releases/download/v2.46.7/spicetify-2.46.7-linux-amd64.tar.gz \
     be73b8c82c445f0d5425ef6044d5d46330fb7a3413d81031225c71bba55bb3e2 /tmp/spicetify.tar.gz
 mkdir -p /usr/lib/spicetify
-tar xzf /tmp/spicetify.tar.gz -C /usr/lib/spicetify
+tar xzf /tmp/spicetify.tar.gz --no-same-owner -C /usr/lib/spicetify
+test -x /usr/lib/spicetify/spicetify
 ln -sf /usr/lib/spicetify/spicetify /usr/bin/spicetify
 fetch https://github.com/spicetify/marketplace/releases/download/v1.0.12/marketplace.zip \
     43c8ccff189636cf2a8e8b5ca77e87487d22599ff8dc53b692170f92cbbb4e16 /tmp/marketplace.zip

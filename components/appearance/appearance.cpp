@@ -593,6 +593,39 @@ void AirlyAppearance::setDockMinimizeToApp(bool on)
     writeDock("MinimizeToApp", on);
 }
 
+QVariantMap AirlyAppearance::dock() const
+{
+    const KConfigGroup general = m_dock->group(QStringLiteral("General"));
+    const int iconSize = general.readEntry("IconSize", s_dockSizes[1]);
+    return {
+        {QStringLiteral("LaunchBounce"), general.readEntry("LaunchBounce", true)},
+        {QStringLiteral("ShowIndicators"), general.readEntry("ShowIndicators", true)},
+        {QStringLiteral("OpenAppsOnly"), general.readEntry("OpenAppsOnly", false)},
+        {QStringLiteral("DimHidden"), general.readEntry("DimHidden", false)},
+        {QStringLiteral("Style"), general.readEntry("Style", QStringLiteral("glass"))},
+        {QStringLiteral("ShowLaunchpad"), general.readEntry("ShowLaunchpad", true)},
+        {QStringLiteral("ShowDownloads"), general.readEntry("ShowDownloads", true)},
+        {QStringLiteral("IconSize"), iconSize},
+        {QStringLiteral("MagnifiedSize"), std::clamp(general.readEntry("MagnifiedSize", 88), iconSize, 128)},
+    };
+}
+
+void AirlyAppearance::setDock(const QString &key, const QVariant &value)
+{
+    static const QStringList switches = {QStringLiteral("LaunchBounce"), QStringLiteral("ShowIndicators"), QStringLiteral("OpenAppsOnly"),
+                                         QStringLiteral("DimHidden"), QStringLiteral("ShowLaunchpad"), QStringLiteral("ShowDownloads")};
+    static const QStringList styles = {QStringLiteral("glass"), QStringLiteral("frosted"), QStringLiteral("tinted"), QStringLiteral("clear")};
+    const QByteArray name = key.toUtf8();
+    if (switches.contains(key)) {
+        writeDock(name.constData(), value.toBool());
+    } else if (key == QLatin1String("Style") && styles.contains(value.toString())) {
+        writeDock(name.constData(), value.toString());
+    } else if (key == QLatin1String("MagnifiedSize")) {
+        const int iconSize = dock().value(QStringLiteral("IconSize")).toInt();
+        writeDock(name.constData(), std::clamp(value.toInt(), iconSize, 128));
+    }
+}
+
 void AirlyAppearance::readScreenSaver()
 {
     m_saver->reparseConfiguration();

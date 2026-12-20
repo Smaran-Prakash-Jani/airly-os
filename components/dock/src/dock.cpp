@@ -381,6 +381,43 @@ bool Dock::notchHello() const
     return group().readEntry("NotchHello", true);
 }
 
+bool Dock::launchBounce() const
+{
+    return group().readEntry("LaunchBounce", true);
+}
+
+bool Dock::showIndicators() const
+{
+    return group().readEntry("ShowIndicators", true);
+}
+
+bool Dock::openAppsOnly() const
+{
+    return group().readEntry("OpenAppsOnly", false);
+}
+
+bool Dock::dimHidden() const
+{
+    return group().readEntry("DimHidden", false);
+}
+
+QString Dock::style() const
+{
+    static const QStringList styles = {u"glass"_s, u"frosted"_s, u"tinted"_s, u"clear"_s};
+    const QString style = group().readEntry("Style", styles.first());
+    return styles.contains(style) ? style : styles.first();
+}
+
+bool Dock::showLaunchpad() const
+{
+    return group().readEntry("ShowLaunchpad", true);
+}
+
+bool Dock::showDownloads() const
+{
+    return group().readEntry("ShowDownloads", true);
+}
+
 bool Dock::claimHello()
 {
     // A mark in the session's runtime folder, which goes when the user logs out.

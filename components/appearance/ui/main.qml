@@ -629,5 +629,79 @@ KCM.SimpleKCM {
                 onToggled: if (checked) kcm.minimizeEffect = "scale"
             }
         }
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Magnification:")
+            enabled: kcm.dockMagnification
+            spacing: Kirigami.Units.smallSpacing
+            QQC2.Label {
+                text: i18nc("@label slider end", "Small")
+            }
+            QQC2.Slider {
+                Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+                from: kcm.dock.IconSize
+                to: 128
+                stepSize: 4
+                value: kcm.dock.MagnifiedSize
+                onMoved: kcm.setDock("MagnifiedSize", value)
+            }
+            QQC2.Label {
+                text: i18nc("@label slider end", "Large")
+            }
+        }
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Dock glass:")
+            spacing: Kirigami.Units.largeSpacing
+            Repeater {
+                model: [
+                    { style: "glass", text: i18nc("@option:radio dock glass", "Liquid") },
+                    { style: "frosted", text: i18nc("@option:radio dock glass", "Frosted") },
+                    { style: "tinted", text: i18nc("@option:radio dock glass", "Tinted") },
+                    { style: "clear", text: i18nc("@option:radio dock glass", "Clear") }
+                ]
+                delegate: QQC2.RadioButton {
+                    required property var modelData
+                    text: modelData.text
+                    checked: kcm.dock.Style === modelData.style
+                    onToggled: if (checked) kcm.setDock("Style", modelData.style)
+                }
+            }
+        }
+        Caption {
+            text: i18nc("@info", "Tinted takes the accent colour; Clear leaves only the blur.")
+        }
+        QQC2.CheckBox {
+            Kirigami.FormData.label: i18nc("@label", "In the dock:")
+            text: i18nc("@option:check", "Animate opening apps")
+            checked: kcm.dock.LaunchBounce
+            onToggled: kcm.setDock("LaunchBounce", checked)
+        }
+        QQC2.CheckBox {
+            text: i18nc("@option:check", "Show indicators for open apps")
+            checked: kcm.dock.ShowIndicators
+            onToggled: kcm.setDock("ShowIndicators", checked)
+        }
+        QQC2.CheckBox {
+            text: i18nc("@option:check", "Show only open apps")
+            checked: kcm.dock.OpenAppsOnly
+            onToggled: kcm.setDock("OpenAppsOnly", checked)
+        }
+        Caption {
+            text: i18nc("@info", "Apps kept in the dock show only while they are open; they stay kept.")
+        }
+        QQC2.CheckBox {
+            text: i18nc("@option:check", "Fade apps whose windows are all minimised")
+            checked: kcm.dock.DimHidden
+            onToggled: kcm.setDock("DimHidden", checked)
+        }
+        QQC2.CheckBox {
+            text: i18nc("@option:check", "Show Launchpad")
+            checked: kcm.dock.ShowLaunchpad
+            onToggled: kcm.setDock("ShowLaunchpad", checked)
+        }
+        QQC2.CheckBox {
+            text: i18nc("@option:check", "Show the Downloads stack")
+            checked: kcm.dock.ShowDownloads
+            onToggled: kcm.setDock("ShowDownloads", checked)
+        }
     }
 }

@@ -444,10 +444,16 @@ Window {
 
         // The tint over the glass. Airly Glass draws the blur behind it and the edge (a dark
         // outer pixel and a lit inner one, on whole screen pixels) over it.
+        // Its strength follows the dock style chosen in Appearance: frosted is milkier, tinted takes
+        // the accent colour, clear is barely there.
         Rectangle {
             anchors.fill: parent
             radius: bar.radius
-            color: Qt.alpha(Kirigami.Theme.backgroundColor, 0.16)
+            color: Dock.style === "frosted" ? Qt.alpha(Kirigami.Theme.backgroundColor, 0.5)
+                : Dock.style === "tinted" ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
+                : Dock.style === "clear" ? Qt.alpha(Kirigami.Theme.backgroundColor, 0.03)
+                : Qt.alpha(Kirigami.Theme.backgroundColor, 0.16)
+            Behavior on color { ColorAnimation { duration: 200 } }
         }
 
         Item {
@@ -489,6 +495,8 @@ Window {
                     size: root.sizeAt(restCentre)
                     source: "airly-launchpad"
                     label: qsTr("Launchpad")
+                    visible: Dock.showLaunchpad
+                    onVisibleChanged: Qt.callLater(root.relayout)
                     onActivated: launchpad.toggle()
                     onHoveredChanged: if (hovered) root.hoveredItem = launchpadIcon
                 }
@@ -523,6 +531,12 @@ Window {
                         progress: appBadge.progressVisible === true ? Number(appBadge.progress) : -1
                         draggable: model.IsStartup !== true
                         lifted: root.dragItem === task
+                        // "Show only open apps": a kept app shows only while it is open.
+                        visible: !(Dock.openAppsOnly && model.IsLauncher === true)
+                        onVisibleChanged: Qt.callLater(root.relayout)
+                        // "Dim hidden apps": every window minimised.
+                        opacity: Dock.dimHidden && model.IsWindow === true && model.IsMinimized === true ? 0.45 : 1
+                        Behavior on opacity { NumberAnimation { duration: 200 } }
                         highlighted: root.dropTarget === task
 
                         function dropUrls(urls) {
@@ -597,6 +611,8 @@ Window {
                     source: "folder-downloads"
                     fallback: "folder-download"
                     label: qsTr("Downloads")
+                    visible: Dock.showDownloads
+                    onVisibleChanged: Qt.callLater(root.relayout)
                     onActivated: stack.toggle(downloads)
                     onMenuRequested: stackMenu.popup(downloads, root.edge === "bottom" ? 0 : downloads.width, root.edge === "bottom" ? -stackMenu.implicitHeight - 8 : 0)
                     onHoveredChanged: if (hovered) root.hoveredItem = downloads

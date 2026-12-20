@@ -60,6 +60,10 @@ class AirlyAppearance : public KQuickConfigModule
     Q_PROPERTY(bool dockMinimizeToApp READ dockMinimizeToApp WRITE setDockMinimizeToApp NOTIFY dockChanged)
     /// How windows minimise into the dock: "genie" (bends in, the default) or "scale" (shrinks in).
     Q_PROPERTY(QString minimizeEffect READ minimizeEffect WRITE setMinimizeEffect NOTIFY dockChanged)
+    /// The dock's other settings, by their airlydockrc key: LaunchBounce, ShowIndicators,
+    /// OpenAppsOnly, DimHidden, Style, ShowLaunchpad, ShowDownloads, IconSize, MagnifiedSize.
+    /// Changed with setDock().
+    Q_PROPERTY(QVariantMap dock READ dock NOTIFY dockChanged)
     // Pixel snow after some idle minutes (components/screensaver).
     Q_PROPERTY(bool screenSaver READ screenSaver WRITE setScreenSaver NOTIFY screenSaverChanged)
     Q_PROPERTY(int screenSaverMinutes READ screenSaverMinutes WRITE setScreenSaverMinutes NOTIFY screenSaverChanged)
@@ -118,6 +122,8 @@ public:
     bool notchHello() const;
     void setNotchHello(bool on);
     bool dockMinimizeToApp() const;
+    QVariantMap dock() const;
+    Q_INVOKABLE void setDock(const QString &key, const QVariant &value);
     QString minimizeEffect() const;
     void setMinimizeEffect(const QString &effect);
     void setDockMinimizeToApp(bool on);

@@ -73,6 +73,19 @@ class Dock : public QObject
     Q_PROPERTY(bool notchCharacter READ notchCharacter NOTIFY settingsChanged)
     /// The notch writes "hello" when a session starts.
     Q_PROPERTY(bool notchHello READ notchHello NOTIFY settingsChanged)
+    /// Icons bounce while their app starts (General LaunchBounce).
+    Q_PROPERTY(bool launchBounce READ launchBounce NOTIFY settingsChanged)
+    /// A dot under each open app (General ShowIndicators).
+    Q_PROPERTY(bool showIndicators READ showIndicators NOTIFY settingsChanged)
+    /// Only open apps in the dock: kept apps show only while open (General OpenAppsOnly).
+    Q_PROPERTY(bool openAppsOnly READ openAppsOnly NOTIFY settingsChanged)
+    /// Apps whose windows are all minimised show faded (General DimHidden).
+    Q_PROPERTY(bool dimHidden READ dimHidden NOTIFY settingsChanged)
+    /// The dock's glass: "glass" (the default), "frosted", "tinted" (the accent colour) or "clear".
+    Q_PROPERTY(QString style READ style NOTIFY settingsChanged)
+    /// Launchpad at the start of the dock and the Downloads stack at its end.
+    Q_PROPERTY(bool showLaunchpad READ showLaunchpad NOTIFY settingsChanged)
+    Q_PROPERTY(bool showDownloads READ showDownloads NOTIFY settingsChanged)
     /// How tall the menu bar at the top of the screen is (Plasma's top panel), in logical
     /// pixels; 0 while unknown. The notch is exactly this tall, so it never reaches into the
     /// windows below the menu bar.
@@ -107,6 +120,13 @@ public:
     QVariantList tasks() const;
     bool notchCharacter() const;
     bool notchHello() const;
+    bool launchBounce() const;
+    bool showIndicators() const;
+    bool openAppsOnly() const;
+    bool dimHidden() const;
+    QString style() const;
+    bool showLaunchpad() const;
+    bool showDownloads() const;
     Q_INVOKABLE void addTask(const QString &text);
     Q_INVOKABLE void setTaskDone(int index, bool done);
     Q_INVOKABLE void removeTask(int index);

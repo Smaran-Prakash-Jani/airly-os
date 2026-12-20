@@ -185,7 +185,7 @@ Item {
 
     Rectangle {
         id: dot
-        visible: dockItem.running && !dockItem.lifted
+        visible: dockItem.running && !dockItem.lifted && Dock.showIndicators
         width: 5
         height: 5
         radius: 2.5
@@ -215,7 +215,7 @@ Item {
         NumberAnimation { target: stretch; property: "along"; to: 1; duration: 380; easing.type: Easing.OutElastic; easing.amplitude: 1; easing.period: 0.45 }
         onStopped: { lift.x = 0; lift.y = 0; stretch.along = 1 }
     }
-    onLaunchingChanged: launching ? bounce.restart() : bounce.loops = 1
+    onLaunchingChanged: launching && Dock.launchBounce ? bounce.restart() : bounce.loops = 1
     onAttentionChanged: if (attention && !bounce.running) bounce.restart()
 
     MouseArea {

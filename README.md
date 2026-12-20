@@ -2,7 +2,7 @@
 
 A clean, fast Linux desktop with a glass look, built on Fedora and KDE Plasma.
 
-> **Status: early preview. [Airly OS 0.1](https://github.com/Smaran-Prakash-Jani/airly-os/releases/tag/v0.1.0) is out.**
+> **Status: early preview. [Airly OS 0.2](https://github.com/Smaran-Prakash-Jani/airly-os/releases/tag/v0.2.0) is out.**
 > It isn't ready for daily use yet: try it in a virtual machine or from a USB stick first.
 > Website: [airly-os-website.vercel.app](https://airly-os-website.vercel.app)
 
@@ -50,7 +50,8 @@ every day from Fedora and [Universal Blue](https://universal-blue.org):
 - **Icons:** every app on the same rounded tile, with hand-made icons for the core apps, which
   have plain names: Files, Terminal and App Store (searching for Dolphin, Konsole or Discover
   still finds them).
-- Four 5K wallpapers (Tide, Bloom, Grove, Aurora), each in light and dark.
+- Nine 5K wallpapers (Tide, Bloom, Grove, Aurora, Hills, Dune, Ribbon, Lagoon, Peaks), each in
+  light and dark, and **Airly Live**: six of them moving, as seamless loops.
 - Inter for the interface and JetBrains Mono for code.
 - Airly Light (the default) and Airly Dark colour schemes, with one blue accent.
 - **Mac keys,** with Meta as Command: tap Meta to search, Meta+Tab to switch apps (one large icon
@@ -66,13 +67,34 @@ They update themselves and need no administrator password. `ai-tools-setup --lis
 what is installed; Node.js and npm come with the system (`npm install -g` installs into your
 home folder).
 
-### Coming in v0.1
+### New in 0.2
 
-- **Airly Glass:** one built-in glass effect (blur, edge refraction and a lit rim in a
-  single pass) for the menu bar, dock, menus and notifications, with one setting:
-  Off, Subtle or Full.
+- **Notification Centre:** click the date and time for every notification, with widgets
+  below (calendar, weather, now playing, tasks, battery, system); Edit Widgets to choose them.
+  Glass banners at the top right, grouped by app, with inline reply.
+- **Control Centre:** 19 more controls (Airplane Mode, Hotspot, VPN, Keyboard Brightness,
+  Low Power, Keep Awake, Screen Saver, Colour Picker, Zoom and more), dragged into place
+  from a gallery.
+- **The notch:** volume, brightness and other changes show in it; a handwritten hello at login,
+  your tasks, the lyrics of what's playing, and a little dot-matrix character.
+- **Dock:** Genie or Scale minimising, bounce on launch, glass styles (Liquid, Frosted, Tinted,
+  Clear), open apps only, dimmed hidden apps, and the Launchpad and Downloads items optional.
+- **Icons:** hand-made glass icons for more apps, and three looks: Default, Tinted (in your
+  accent colour) and Clear (see-through greyscale).
+- **Camera:** an own camera app with 25 effects (Polaroid, Warm, Comic, Thermal and more),
+  photo, 4-Up and video, a timer and a flash.
+- **Lock screen:** moving wallpaper, and the glass clock refined: the wallpaper shows through the
+  digits a little magnified, with lit edges, and the time rises into place.
+- **Screen saver:** ASCII scenes, shuffled, with what's playing.
+- **Apps:** Spotify (styled like Airly, with the Spicetify Marketplace), Apple Music (Cider),
+  Zen Browser, Proton VPN, OBS Studio, Etcher, Orbit and Orbit Relay, ready at first start.
+- **Software Update** in Settings and the Airly menu; full screen like a Mac, in its own Space;
+  GTK apps and Firefox in the Airly look; a see-through Terminal; plain app names.
+
+### Coming next
+
 - **Airly AI:** an assistant that runs on your device by default.
-- **Control Centre**, an **Appearance** page in Settings, and smoother motion.
+- **Airly Link** for your phone, and face unlock.
 
 ## Images
 
@@ -83,9 +105,9 @@ home folder).
 
 ### Try it
 
-Download the ISO from the [latest release](https://github.com/Smaran-Prakash-Jani/airly-os/releases/latest).
-It is about 6 GB, so it comes in three parts; the release page shows the one command that joins
-them on Windows, macOS and Linux. Write the ISO to a USB stick (for example with
+Download the ISO from the [Internet Archive](https://archive.org/details/airly-os-0.2):
+`airly-os` for AMD and Intel graphics, `airly-os-nvidia` for NVIDIA graphics. Each is one file
+of about 6 GB, with its checksum beside it. Write the ISO to a USB stick (for example with
 [Fedora Media Writer](https://flathub.org/apps/org.fedoraproject.MediaWriter) or Etcher) and
 boot from it. The live session can install Airly OS.
 

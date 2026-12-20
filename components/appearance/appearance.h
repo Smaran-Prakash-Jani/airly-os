@@ -35,7 +35,7 @@ class AirlyAppearance : public KQuickConfigModule
     Q_PROPERTY(bool reducedMotion READ reducedMotion WRITE setReducedMotion NOTIFY reducedMotionChanged)
     /// Desktop widgets: "clear" glass, or "tinted" in the desktop picture's colour (kdeglobals [Airly] WidgetStyle).
     Q_PROPERTY(QString widgetStyle READ widgetStyle WRITE setWidgetStyle NOTIFY widgetStyleChanged)
-    /// App icons: "default", or "tinted" in the accent colour (kdeglobals [Airly] IconStyle; the dock
+    /// App icons: "default", "tinted" in the accent colour, or "clear" glass in greys (kdeglobals [Airly] IconStyle; the dock
     /// switches the icon theme, so it holds across light and dark).
     Q_PROPERTY(QString iconStyle READ iconStyle WRITE setIconStyle NOTIFY iconStyleChanged)
     /// "power-saver", "balanced" or "performance"; empty when the power service isn't running.

@@ -318,7 +318,7 @@ KCM.SimpleKCM {
 
             QQC2.RadioButton {
                 text: i18nc("@option:radio icon style", "Default")
-                checked: kcm.iconStyle !== "tinted"
+                checked: kcm.iconStyle !== "tinted" && kcm.iconStyle !== "clear"
                 onToggled: kcm.iconStyle = "default"
             }
             QQC2.RadioButton {
@@ -326,9 +326,15 @@ KCM.SimpleKCM {
                 checked: kcm.iconStyle === "tinted"
                 onToggled: kcm.iconStyle = "tinted"
             }
+            QQC2.RadioButton {
+                text: i18nc("@option:radio icon style", "Clear")
+                checked: kcm.iconStyle === "clear"
+                onToggled: kcm.iconStyle = "clear"
+            }
         }
         Caption {
             text: kcm.iconStyle === "tinted" ? i18nc("@info", "The core app icons take on your accent colour. In dark mode they turn dark with the accent colour inside.")
+                : kcm.iconStyle === "clear" ? i18nc("@info", "App icons turn to see-through glass in greys, in the dock and Launchpad every app's icon. In dark mode the glass turns smoky.")
                 : i18nc("@info", "App icons in their own colours. In dark mode the core apps turn dark too.")
         }
 

@@ -225,7 +225,7 @@ python3 /ctx/mac-icons.py /usr/share/icons/Airly /usr/share/icons/Airly-Dark \
     /ctx/system_files/usr/share/airly/icons/dark
 rm -rf /usr/share/airly/icons # only the build reads them (above)
 test -z "$(find /usr/share/icons/Airly /usr/share/icons/Airly-Dark -xtype l -print -quit)"
-for theme in Airly Airly-Dark Airly-Tiles Airly-Tiles-Dark Airly-Tinted Airly-Tinted-Dark; do
+for theme in Airly Airly-Dark Airly-Tiles Airly-Tiles-Dark Airly-Tinted Airly-Tinted-Dark Airly-Clear Airly-Clear-Dark; do
     gtk-update-icon-cache -qf "/usr/share/icons/${theme}" || true
 done
 # Kvantum draws the Mac-style controls of Qt apps; the light and dark looks pick its variant.

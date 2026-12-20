@@ -77,6 +77,7 @@ Dock::Dock(QObject *parent)
     , m_config(KSharedConfig::openConfig(u"airlydockrc"_s))
     , m_watcher(KConfigWatcher::create(m_config))
 {
+    readIconStyle();
     // Plasma's on-screen messages, for the notch to show (Notch.qml). Plasma sends them out with
     // every display, from whichever service runs the shell.
     QDBusConnection::sessionBus().connect(QString(), u"/org/kde/osdService"_s, u"org.kde.osdService"_s, u"osdProgress"_s, this,
@@ -803,8 +804,16 @@ void Dock::setupShortcut()
     connect(launchpad, &QAction::triggered, this, &Dock::launchpadRequested);
 }
 
+void Dock::readIconStyle()
+{
+    const KSharedConfigPtr globals = KSharedConfig::openConfig(u"kdeglobals"_s);
+    globals->reparseConfiguration();
+    m_clearIcons = globals->group(u"Airly"_s).readEntry("IconStyle", QString()) == "clear"_L1;
+}
+
 void Dock::reloadIcons()
 {
+    readIconStyle();
     m_iconsResetting = true;
     Q_EMIT iconsResettingChanged();
     QTimer::singleShot(0, this, [this] {

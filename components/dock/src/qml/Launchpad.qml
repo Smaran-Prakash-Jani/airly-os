@@ -8,6 +8,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
 import org.airlyos.dock
@@ -159,6 +160,11 @@ Window {
                                 y: Math.round((parent.height - height - label.height - 8) / 2)
                                 opacity: tap.pressed ? 0.7 : 1
                                 roundToIconSize: false
+                                layer.enabled: Dock.clearIcons
+                                layer.effect: MultiEffect {
+                                    saturation: -1
+                                    brightness: 0.06
+                                }
                             }
                             QQC2.Label {
                                 id: label

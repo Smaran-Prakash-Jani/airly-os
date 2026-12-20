@@ -14,10 +14,15 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-// Each look's icon theme, and the tinted theme that stands in for it.
-const QList<std::pair<QString, QString>> s_tinted = {
-    {u"Airly"_s, u"Airly-Tinted"_s},
-    {u"Airly-Dark"_s, u"Airly-Tinted-Dark"_s},
+// Each look's icon theme, and the tinted and clear themes that stand in for it.
+struct Family {
+    QString plain;
+    QString tinted;
+    QString clear;
+};
+const QList<Family> s_families = {
+    {u"Airly"_s, u"Airly-Tinted"_s, u"Airly-Clear"_s},
+    {u"Airly-Dark"_s, u"Airly-Tinted-Dark"_s, u"Airly-Clear-Dark"_s},
 };
 }
 
@@ -52,13 +57,13 @@ IconStyle::IconStyle(QObject *parent)
 void IconStyle::apply()
 {
     m_globals->reparseConfiguration();
-    const bool tinted = m_globals->group(u"Airly"_s).readEntry("IconStyle", u"default"_s) == "tinted"_L1;
+    const QString style = m_globals->group(u"Airly"_s).readEntry("IconStyle", u"default"_s);
     KConfigGroup icons = m_globals->group(u"Icons"_s);
     const QString theme = icons.readEntry("Theme", u"Airly"_s);
     QString wanted = theme;
-    for (const auto &[plain, tint] : s_tinted) {
-        if (theme == plain || theme == tint) {
-            wanted = tinted ? tint : plain;
+    for (const Family &family : s_families) {
+        if (theme == family.plain || theme == family.tinted || theme == family.clear) {
+            wanted = style == "tinted"_L1 ? family.tinted : style == "clear"_L1 ? family.clear : family.plain;
         }
     }
     if (wanted == theme) {

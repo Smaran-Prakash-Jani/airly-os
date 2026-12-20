@@ -12,6 +12,8 @@ Each icon also comes in three more looks, like the Mac's:
     Airly Dark (from system_files/usr/share/airly/icons/dark), so the dark look has them.
   - Tinted: the tile in the accent colour, the art in white glass (Airly Tinted).
   - Tinted, dark: a near-black tile, the art in the accent colour (Airly Tinted Dark).
+  - Clear: a tile of see-through glass, the art in light greys (Airly Clear; Airly Clear Dark
+    has a smoky tile). The dock and Launchpad turn every other app's icon grey too.
 The tinted ones use KDE's colour-scheme classes (ColorScheme-Highlight), so they follow the
 accent colour, also when it follows the wallpaper, without being drawn again.
 
@@ -33,6 +35,8 @@ VARIANTS = {
     "dark": ROOT / "system_files/usr/share/airly/icons/dark",
     "tinted": ROOT / "system_files/usr/share/icons/Airly-Tinted/apps/scalable",
     "tinted-dark": ROOT / "system_files/usr/share/icons/Airly-Tinted-Dark/apps/scalable",
+    "clear": ROOT / "system_files/usr/share/icons/Airly-Clear/apps/scalable",
+    "clear-dark": ROOT / "system_files/usr/share/icons/Airly-Clear-Dark/apps/scalable",
 }
 HICOLOR = ROOT / "system_files/usr/share/icons/hicolor/scalable/apps"
 CX = CANVAS / 2
@@ -456,8 +460,33 @@ def kind(color: str) -> str:
     return "colour"
 
 
+def grey(color: str, lift: float) -> str:
+    """The colour as a grey of the same lightness, lifted towards white."""
+    value = luminance(color) ** 0.8
+    value = value + (1 - value) * lift
+    level = round(max(0.0, min(1.0, value)) * 255)
+    return f"#{level:02x}{level:02x}{level:02x}"
+
+
+def clear(svg: str, dark: bool) -> str:
+    """The Clear look, like the Mac's: the tile a pane of see-through glass, the art in greys,
+    lighter than its colours (dark: a smoky tile with the art lit white)."""
+    face = ('<linearGradient id="face" x1="0" y1="0" x2="0" y2="1">'
+            + ('<stop offset="0" stop-color="#6b6f78" stop-opacity="0.62"/><stop offset="1" stop-color="#202228" stop-opacity="0.66"/>'
+               if dark else
+               '<stop offset="0" stop-color="#ffffff" stop-opacity="0.62"/><stop offset="1" stop-color="#d6dae2" stop-opacity="0.42"/>'))
+    svg = FACE.sub(lambda m: face, svg, count=1)
+    head, rest = svg.split("</linearGradient>", 1)  # the tile's own gradient keeps its glass
+    lift = 0.45 if dark else 0.2
+    rest = re.sub(r'#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})\b', lambda m: grey(m.group(0), lift), rest)
+    return head + "</linearGradient>" + rest
+
+
 def variant(svg: str, look: str) -> str:
-    """The icon in another look: dark, tinted or tinted-dark (see the top of this file)."""
+    """The icon in another look: dark, tinted, tinted-dark, clear or clear-dark (see the top of
+    this file)."""
+    if look in ("clear", "clear-dark"):
+        return clear(svg, look == "clear-dark")
     top, bottom = FACE.search(svg).groups()
     dark_tile = luminance(bottom) < 0.12 and luminance(top) < 0.35  # Terminal, Clock, Install
     glyph = mix(top, "#ffffff", 0.15)
@@ -590,10 +619,12 @@ if __name__ == "__main__":
             for alias in aliases:
                 os.symlink(f"{name}.svg", folder / f"{alias}.svg")
         print("wrote the", look, "look")
-    for theme, name, inherits in (("Airly-Tinted", "Airly Tinted", "Airly"),
-                                  ("Airly-Tinted-Dark", "Airly Tinted Dark", "Airly-Dark")):
+    for theme, name, inherits, comment in (
+            ("Airly-Tinted", "Airly Tinted", "Airly", "Airly OS icons with the core apps in the accent colour"),
+            ("Airly-Tinted-Dark", "Airly Tinted Dark", "Airly-Dark", "Airly OS icons with the core apps in the accent colour"),
+            ("Airly-Clear", "Airly Clear", "Airly", "Airly OS icons with the core apps in clear glass"),
+            ("Airly-Clear-Dark", "Airly Clear Dark", "Airly-Dark", "Airly OS icons with the core apps in clear glass")):
         (ROOT / "system_files/usr/share/icons" / theme / "index.theme").write_text(TINTED_INDEX.format(
-            name=name, inherits=inherits,
-            comment="Airly OS icons with the core apps in the accent colour"))
+            name=name, inherits=inherits, comment=comment))
     if "--sheet" in sys.argv:
         sheet(Path(sys.argv[sys.argv.index("--sheet") + 1]), list(ICONS))

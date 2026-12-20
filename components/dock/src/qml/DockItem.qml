@@ -6,6 +6,7 @@
 // publishes them, and can be dragged.
 
 import QtQuick
+import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 import org.airlyos.dock
 
@@ -100,6 +101,12 @@ Item {
             anchors.fill: parent
             // Pressing, or files held over it, darken the icon a little.
             opacity: dockItem.highlighted ? 0.55 : (mouse.pressed && !mouse.dragged) ? 0.72 : 1
+            // Clear icons: every app's icon in greys, like the core apps' own Clear icons.
+            layer.enabled: Dock.clearIcons
+            layer.effect: MultiEffect {
+                saturation: -1
+                brightness: 0.06
+            }
             // A press squashes it a little towards the dock; let go, it springs back with a wobble.
             transform: Scale {
                 readonly property bool held: mouse.pressed && !mouse.dragged

@@ -61,6 +61,9 @@ class Dock : public QObject
     /// True for a moment after the icon theme changed: icons bound with
     /// `source: Dock.iconsResetting ? "" : name` load again from the new theme.
     Q_PROPERTY(bool iconsResetting READ iconsResetting NOTIFY iconsResettingChanged)
+    /// App icons in the Clear look (kdeglobals [Airly] IconStyle "clear"): the dock and Launchpad
+    /// draw every icon in greys, as the core apps' own Clear icons are.
+    Q_PROPERTY(bool clearIcons READ clearIcons NOTIFY iconsResettingChanged)
     /// Changes whenever any app's badge changes; read badges with badge().
     Q_PROPERTY(int badgeRevision READ badgeRevision NOTIFY badgesChanged)
     /// The notch at the top centre of the screen (what's playing, the date, the shelf) is shown.
@@ -177,6 +180,10 @@ public:
     {
         return m_iconsResetting;
     }
+    bool clearIcons() const
+    {
+        return m_clearIcons;
+    }
     /// The icon theme changed: draw every icon again.
     void reloadIcons();
 
@@ -214,7 +221,9 @@ private Q_SLOTS:
     void onLauncherEntryUpdate(const QString &appUri, const QVariantMap &properties, const QDBusMessage &message);
 
 private:
+    void readIconStyle();
     bool m_iconsResetting = false;
+    bool m_clearIcons = false;
     KConfigGroup group() const;
     void writeSetting(const char *key, const QVariant &value);
     void updateTrash();

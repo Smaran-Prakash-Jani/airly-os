@@ -77,7 +77,7 @@ KCM.SimpleKCM {
                 QQC2.Label {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
-                    text: root.os && root.versionText(root.os) !== "" ? i18nc("@info %1 version", "Version %1", root.versionText(root.os)) : i18nc("@info", "Version 0.1")
+                    text: root.os && root.versionText(root.os) !== "" ? i18nc("@info %1 version", "Version %1", root.versionText(root.os)) : i18nc("@info", "Version 0.2")
                 }
                 Caption {
                     text: root.nvidia ? i18nc("@info", "Edition with the NVIDIA graphics driver") : i18nc("@info", "Standard edition")

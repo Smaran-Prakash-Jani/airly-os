@@ -7,7 +7,7 @@ set -xeuo pipefail
 : "${IMAGE_NAME:=airly-os}"
 : "${IMAGE_VENDOR:=smaran-prakash-jani}"
 : "${IMAGE_TAG:=latest}"
-AIRLY_VERSION="0.1"
+AIRLY_VERSION="0.2"
 FEDORA_VERSION="$(rpm -E %fedora)"
 IMAGE_REF="ghcr.io/${IMAGE_VENDOR}/${IMAGE_NAME}"
 REPO_URL="https://github.com/Smaran-Prakash-Jani/airly-os"

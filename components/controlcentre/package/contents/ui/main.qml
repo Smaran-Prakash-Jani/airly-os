@@ -29,8 +29,11 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.networkmanagement as PlasmaNM
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
+import org.kde.plasma.private.battery as Battery
+import org.kde.plasma.private.batterymonitor as BatteryMonitor
 import org.kde.plasma.private.brightnesscontrolplugin
 import org.kde.plasma.private.mpris as Mpris
+import org.kde.plasma.private.sessions as Sessions
 import org.kde.plasma.private.volume
 
 PlasmoidItem {
@@ -59,6 +62,13 @@ PlasmoidItem {
     // Sound: the default output. 65536 is 100 % in PulseAudio's units.
     readonly property var sink: PreferredDevice.sink
     readonly property real normalVolume: 65536
+    // The microphone in use.
+    readonly property var source: PreferredDevice.source
+
+    // VPN: whether a VPN or WireGuard connection is up (read each time Control Centre opens),
+    // and the VPN app (Proton VPN) that the pane opens.
+    property bool vpnOn: false
+    property string vpnName: ""
 
     readonly property var player: mpris.currentPlayer
 
@@ -80,6 +90,7 @@ PlasmoidItem {
         if (open) {
             now = new Date()
             readNightLight()
+            readVpn()
         } else {
             editing = false
         }
@@ -109,7 +120,25 @@ PlasmoidItem {
         "screenshot": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Screenshot"), icon: "camera-photo-symbolic" },
         "recording": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Screen Recording"), icon: "media-record-symbolic" },
         "lock": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Lock Screen"), icon: "system-lock-screen-symbolic" },
-        "settings": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "System Settings"), icon: "preferences-system-symbolic" }
+        "settings": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "System Settings"), icon: "preferences-system-symbolic" },
+        "airplane": { size: "circle", section: i18nc("@title", "Connectivity"), title: i18nc("@title", "Airplane Mode"), icon: "network-flightmode-on" },
+        "hotspot": { size: "circle", section: i18nc("@title", "Connectivity"), title: i18nc("@title", "Personal Hotspot"), icon: "network-wireless-hotspot" },
+        "vpn": { size: "pill", section: i18nc("@title", "Connectivity"), title: i18nc("@title", "VPN"), icon: "network-vpn-symbolic" },
+        "showdesktop": { size: "circle", section: i18nc("@title", "Windows"), title: i18nc("@title", "Show Desktop"), icon: "user-desktop-symbolic" },
+        "keyboard": { size: "slider", section: i18nc("@title", "Display"), title: i18nc("@title", "Keyboard Brightness"), icon: "input-keyboard-brightness" },
+        "screensaver": { size: "circle", section: i18nc("@title", "Display"), title: i18nc("@title", "Screen Saver"), icon: "preferences-desktop-screensaver-symbolic" },
+        "microphone": { size: "circle", section: i18nc("@title", "Sound"), title: i18nc("@title", "Microphone"), icon: "audio-input-microphone-symbolic" },
+        "battery": { size: "pill", section: i18nc("@title", "Battery"), title: i18nc("@title", "Battery"), icon: "battery-good-symbolic" },
+        "lowpower": { size: "circle", section: i18nc("@title", "Battery"), title: i18nc("@title", "Low Power Mode"), icon: "battery-profile-powersave-symbolic" },
+        "keepawake": { size: "circle", section: i18nc("@title", "Battery"), title: i18nc("@title", "Keep Awake"), icon: "system-suspend-inhibited-symbolic" },
+        "invert": { size: "circle", section: i18nc("@title", "Accessibility"), title: i18nc("@title", "Invert Colours"), icon: "invertimage-symbolic" },
+        "zoom": { size: "circle", section: i18nc("@title", "Accessibility"), title: i18nc("@title", "Zoom"), icon: "zoom-in-symbolic" },
+        "accessibility": { size: "circle", section: i18nc("@title", "Accessibility"), title: i18nc("@title", "Accessibility"), icon: "preferences-desktop-accessibility-symbolic" },
+        "camera": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Camera"), icon: "camera-web-symbolic" },
+        "terminal": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Terminal"), icon: "utilities-terminal-symbolic" },
+        "colorpicker": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Colour Picker"), icon: "color-picker" },
+        "sleep": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Sleep"), icon: "system-suspend-symbolic" },
+        "switchuser": { size: "circle", section: i18nc("@title", "Utilities"), title: i18nc("@title", "Switch User"), icon: "system-switch-user-symbolic" }
     })
     readonly property var sizes: ({ pill: [2, 1], circle: [1, 1], square: [2, 2], wide: [4, 1], slider: [4, 1] })
     // The sizes a control can take: buttons and switches round or as a pill, Now Playing square
@@ -188,11 +217,12 @@ PlasmoidItem {
     readonly property var defaultControls: ["wifi", "nowplaying", "bluetooth", "kdeconnect", "focus", "missioncontrol",
         "mirroring", "display", "sound", "darkmode", "calculator", "timer", "screenshot"]
     readonly property var sectionOrder: [i18nc("@title", "Connectivity"), i18nc("@title", "Now Playing"), i18nc("@title", "Focus"),
-        i18nc("@title", "Windows"), i18nc("@title", "Display"), i18nc("@title", "Sound"), i18nc("@title", "Clock"), i18nc("@title", "Utilities")]
+        i18nc("@title", "Windows"), i18nc("@title", "Display"), i18nc("@title", "Sound"), i18nc("@title", "Battery"),
+        i18nc("@title", "Clock"), i18nc("@title", "Accessibility"), i18nc("@title", "Utilities")]
     readonly property var sectionIcons: {
         const icons = ["network-wireless-symbolic", "media-playback-start-symbolic", "weather-clear-night-symbolic",
-            "view-grid-symbolic", "display-brightness-symbolic", "audio-volume-high-symbolic", "chronometer-symbolic",
-            "configure-symbolic"]
+            "view-grid-symbolic", "display-brightness-symbolic", "audio-volume-high-symbolic", "battery-good-symbolic",
+            "chronometer-symbolic", "preferences-desktop-accessibility-symbolic", "configure-symbolic"]
         const result = {}
         sectionOrder.forEach((section, i) => result[section] = icons[i])
         return result
@@ -207,6 +237,21 @@ PlasmoidItem {
         }
         if (id === "sound") {
             return !!root.sink
+        }
+        if (id === "microphone") {
+            return !!root.source
+        }
+        if (id === "keyboard") {
+            return keyboardBrightness.isBrightnessAvailable
+        }
+        if (id === "battery") {
+            return power.hasInternalBatteries
+        }
+        if (id === "lowpower") {
+            return profiles.isPowerProfileDaemonInstalled && profiles.profiles.indexOf("power-saver") >= 0
+        }
+        if (id === "hotspot" || id === "airplane") {
+            return root.wifiAvailable || root.bluetoothAvailable
         }
         return true
     }
@@ -421,6 +466,13 @@ PlasmoidItem {
         root.open = false
         KCMUtils.KCMLauncher.openSystemSettings(module)
     }
+    function readVpn() {
+        vpnProbe.connectSource("nmcli -t -f NAME,TYPE connection show --active # " + Date.now())
+    }
+    // Like the Mac's Low Power Mode: the power-saver profile, or back to balanced.
+    function toggleLowPower() {
+        profiles.setProfile(profiles.activeProfile === "power-saver" ? "balanced" : "power-saver")
+    }
     function readNightLight() {
         nightLightProbe.connectSource("busctl --user get-property org.kde.KWin /org/kde/KWin/NightLight"
             + " org.kde.KWin.NightLight enabled running")
@@ -486,6 +538,21 @@ PlasmoidItem {
     PlasmaNM.NetworkStatus { id: networkStatus }
     NotificationManager.Settings { id: notificationSettings; live: true }
     ScreenBrightnessControl { id: screenBrightness; isSilent: root.open }
+    KeyboardBrightnessControl { id: keyboardBrightness; isSilent: root.open }
+    Battery.BatteryControlModel { id: power }
+    BatteryMonitor.PowerProfilesControl { id: profiles; isSilent: true }
+    BatteryMonitor.InhibitionControl { id: inhibitions; isSilent: true }
+    Sessions.SessionManagement { id: sessions }
+    P5Support.DataSource {
+        id: vpnProbe
+        engine: "executable"
+        onNewData: (sourceName, data) => {
+            const vpn = (data.stdout || "").trim().split("\n").find(line => /:(vpn|wireguard)$/.test(line))
+            root.vpnOn = !!vpn
+            root.vpnName = vpn ? vpn.substring(0, vpn.lastIndexOf(":")).replace(/\\:/g, ":") : ""
+            disconnectSource(sourceName)
+        }
+    }
     Mpris.Mpris2Model { id: mpris }
 
     P5Support.DataSource {
@@ -961,7 +1028,13 @@ PlasmoidItem {
         "darkmode": darkModeControl, "nightshift": nightShiftControl, "sound": soundControl,
         "timer": timerControl, "stopwatch": stopwatchControl, "alarm": alarmControl,
         "calculator": calculatorControl, "screenshot": screenshotControl, "recording": recordingControl,
-        "lock": lockControl, "settings": settingsControl
+        "lock": lockControl, "settings": settingsControl,
+        "airplane": airplaneControl, "hotspot": hotspotControl, "vpn": vpnControl, "showdesktop": showDesktopControl,
+        "keyboard": keyboardControl, "screensaver": screenSaverControl, "microphone": microphoneControl,
+        "battery": batteryControl, "lowpower": lowPowerControl, "keepawake": keepAwakeControl,
+        "invert": invertControl, "zoom": zoomControl, "accessibility": accessibilityControl,
+        "camera": cameraControl, "terminal": terminalControl, "colorpicker": colorPickerControl,
+        "sleep": sleepControl, "switchuser": switchUserControl
     })
 
     Component {
@@ -1181,6 +1254,214 @@ PlasmoidItem {
             title: root.catalogue.settings.title
             iconName: root.catalogue.settings.icon
             onClicked: root.act("systemsettings")
+        }
+    }
+
+    // The controls added in Airly 0.2 ////////////////////////////////////////////////////
+    Component {
+        id: airplaneControl
+        ControlButton {
+            title: root.catalogue.airplane.title
+            iconName: PlasmaNM.Configuration.airplaneModeEnabled ? "network-flightmode-on" : "network-flightmode-off"
+            checkable: true
+            checked: PlasmaNM.Configuration.airplaneModeEnabled
+            onClicked: {
+                const on = !PlasmaNM.Configuration.airplaneModeEnabled
+                networkHandler.enableAirplaneMode(on)
+                PlasmaNM.Configuration.airplaneModeEnabled = on
+            }
+        }
+    }
+    Component {
+        id: hotspotControl
+        ControlButton {
+            title: root.catalogue.hotspot.title
+            iconName: root.catalogue.hotspot.icon
+            checkable: true
+            checked: networkHandler.hotspotActive
+            available: networkHandler.hotspotSupported || networkHandler.hotspotActive
+            onClicked: {
+                if (PlasmaNM.Configuration.hotspotConnectionPath) {
+                    networkHandler.stopHotspot()
+                } else {
+                    networkHandler.createHotspot()
+                }
+            }
+        }
+    }
+    Component {
+        id: vpnControl
+        ControlButton {
+            title: root.catalogue.vpn.title
+            iconName: root.catalogue.vpn.icon
+            checkable: true
+            details: true
+            checked: root.vpnOn
+            subtitle: root.vpnOn ? (root.vpnName || i18nc("@info", "Connected")) : i18nc("@info", "Not Connected")
+            // Proton VPN, where it is installed; otherwise the network's settings, to add one.
+            onClicked: root.act("flatpak info com.protonvpn.www >/dev/null 2>&1 && flatpak run com.protonvpn.www"
+                + " || systemsettings kcm_networkmanagement")
+            onDetailsRequested: root.openSettings("kcm_networkmanagement")
+        }
+    }
+    Component {
+        id: showDesktopControl
+        ControlButton {
+            title: root.catalogue.showdesktop.title
+            iconName: root.catalogue.showdesktop.icon
+            onClicked: root.act("busctl --user call org.kde.kglobalaccel /component/kwin"
+                + " org.kde.kglobalaccel.Component invokeShortcut s 'Show Desktop'")
+        }
+    }
+    Component {
+        id: keyboardControl
+        LevelSlider {
+            title: root.catalogue.keyboard.title
+            lowIcon: "input-keyboard-brightness-low"
+            highIcon: "input-keyboard-brightness"
+            from: 0
+            to: Math.max(1, keyboardBrightness.brightnessMax)
+            stepSize: 1
+            value: keyboardBrightness.brightness
+            onMoved: value => keyboardBrightness.brightness = Math.round(value)
+        }
+    }
+    Component {
+        id: screenSaverControl
+        ControlButton {
+            title: root.catalogue.screensaver.title
+            iconName: root.catalogue.screensaver.icon
+            onClicked: root.act("airly-screensaver --preview")
+        }
+    }
+    Component {
+        id: microphoneControl
+        ControlButton {
+            title: root.catalogue.microphone.title
+            iconName: root.source && root.source.muted ? "microphone-sensitivity-muted-symbolic" : "audio-input-microphone-symbolic"
+            checkable: true
+            checked: !!root.source && !root.source.muted
+            subtitle: root.source && root.source.muted ? i18nc("@info microphone", "Muted") : ""
+            onClicked: root.source.muted = !root.source.muted
+        }
+    }
+    Component {
+        id: batteryControl
+        ControlButton {
+            readonly property int percent: Math.round(power.percent)
+            readonly property bool charging: power.pluggedIn && power.state === Battery.BatteryControlModel.Charging
+            title: root.catalogue.battery.title
+            iconName: {
+                const level = percent >= 90 ? "100" : percent >= 70 ? "080" : percent >= 50 ? "060" : percent >= 30 ? "040" : percent >= 10 ? "020" : "000"
+                return "battery-" + level + (charging ? "-charging" : "") + "-symbolic"
+            }
+            subtitle: charging ? i18nc("@info battery", "%1%, Charging", percent)
+                : power.pluggedIn ? i18nc("@info battery", "%1%, Plugged In", percent)
+                : i18nc("@info battery", "%1%", percent)
+            onClicked: root.openSettings("kcm_powerdevilprofilesconfig")
+        }
+    }
+    Component {
+        id: lowPowerControl
+        ControlButton {
+            title: root.catalogue.lowpower.title
+            iconName: root.catalogue.lowpower.icon
+            checkable: true
+            checked: profiles.activeProfile === "power-saver"
+            onClicked: root.toggleLowPower()
+        }
+    }
+    Component {
+        id: keepAwakeControl
+        // Like Amphetamine on a Mac: no sleeping and no screen lock until switched off.
+        ControlButton {
+            title: root.catalogue.keepawake.title
+            iconName: inhibitions.isManuallyInhibited ? "system-suspend-inhibited-symbolic" : "system-suspend-uninhibited-symbolic"
+            checkable: true
+            checked: inhibitions.isManuallyInhibited
+            onClicked: {
+                if (inhibitions.isManuallyInhibited) {
+                    inhibitions.uninhibit()
+                } else {
+                    inhibitions.inhibit(i18nc("@info why the computer stays awake", "Keep Awake is on in Control Centre"))
+                }
+            }
+        }
+    }
+    Component {
+        id: invertControl
+        ControlButton {
+            title: root.catalogue.invert.title
+            iconName: root.catalogue.invert.icon
+            onClicked: root.run("busctl --user call org.kde.kglobalaccel /component/kwin"
+                + " org.kde.kglobalaccel.Component invokeShortcut s Invert")
+        }
+    }
+    Component {
+        id: zoomControl
+        // A press zooms in a step; Meta and 0 (or the menu) zoom back out.
+        ControlButton {
+            title: root.catalogue.zoom.title
+            iconName: root.catalogue.zoom.icon
+            onClicked: root.act("busctl --user call org.kde.kglobalaccel /component/kwin"
+                + " org.kde.kglobalaccel.Component invokeShortcut s view_zoom_in")
+        }
+    }
+    Component {
+        id: accessibilityControl
+        ControlButton {
+            title: root.catalogue.accessibility.title
+            iconName: root.catalogue.accessibility.icon
+            onClicked: root.openSettings("kcm_access")
+        }
+    }
+    Component {
+        id: cameraControl
+        ControlButton {
+            title: root.catalogue.camera.title
+            iconName: root.catalogue.camera.icon
+            onClicked: root.act("airly-camera")
+        }
+    }
+    Component {
+        id: terminalControl
+        ControlButton {
+            title: root.catalogue.terminal.title
+            iconName: root.catalogue.terminal.icon
+            onClicked: root.act("konsole")
+        }
+    }
+    Component {
+        id: colorPickerControl
+        // KWin picks the colour under the pointer; the colour goes to the clipboard as #rrggbb.
+        ControlButton {
+            title: root.catalogue.colorpicker.title
+            iconName: root.catalogue.colorpicker.icon
+            onClicked: root.act("/usr/libexec/airly/pick-colour")
+        }
+    }
+    Component {
+        id: sleepControl
+        ControlButton {
+            title: root.catalogue.sleep.title
+            iconName: root.catalogue.sleep.icon
+            available: sessions.canSuspend
+            onClicked: {
+                root.open = false
+                sessions.suspend()
+            }
+        }
+    }
+    Component {
+        id: switchUserControl
+        ControlButton {
+            title: root.catalogue.switchuser.title
+            iconName: root.catalogue.switchuser.icon
+            available: sessions.canSwitchUser
+            onClicked: {
+                root.open = false
+                sessions.switchUser()
+            }
         }
     }
 }

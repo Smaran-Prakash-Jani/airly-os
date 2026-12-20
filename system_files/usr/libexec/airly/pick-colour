@@ -1,0 +1,14 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Airly OS
+# Control Centre's Colour Picker: KWin picks the colour under the pointer (click, or Enter;
+# Escape cancels), the colour goes to the clipboard as #rrggbb and a notification shows it.
+set -u
+reply=$(busctl --user call org.kde.KWin /ColorPicker org.kde.kwin.ColorPicker pick 2>/dev/null) || exit 0
+argb=${reply##* }
+[[ $argb =~ ^[0-9]+$ ]] || exit 0
+hex=$(printf '#%06x' $((argb & 0xFFFFFF)))
+qdbus-qt6 org.kde.klipper /klipper org.kde.klipper.klipper.setClipboardContents "$hex" >/dev/null 2>&1 \
+    || { command -v wl-copy >/dev/null && printf %s "$hex" | wl-copy; }
+notify-send --app-name="Colour Picker" --icon=color-picker --expire-time=4000 \
+    "Colour copied" "$hex is on the clipboard." 2>/dev/null || true

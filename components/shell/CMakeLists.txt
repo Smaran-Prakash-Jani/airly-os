@@ -4,6 +4,7 @@
 #  - WallpaperTone: how bright the wallpaper is under the menu bar, so its text can follow.
 #  - FocusWatch: whether one of the shell's popups or menus has the keyboard.
 #  - InputMask: only part of a window takes the pointer (the notification banners).
+#  - Lyrics: the playing song's lyrics, line by line in time (the notch, the screen saver).
 cmake_minimum_required(VERSION 3.25)
 project(airly-shell VERSION 0.1 LANGUAGES CXX)
 
@@ -17,7 +18,7 @@ include(KDECMakeSettings)
 include(KDECompilerSettings NO_POLICY_SCOPE)
 include(ECMQmlModule)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Quick)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Quick Network)
 find_package(KF6 6.0 REQUIRED COMPONENTS Config CoreAddons WindowSystem Kirigami)
 
 ecm_add_qml_module(airlyshell URI "org.airlyos.shell" GENERATE_PLUGIN_SOURCE)
@@ -27,10 +28,11 @@ target_sources(airlyshell PRIVATE
     src/wallpapertone.h src/wallpapertone.cpp
     src/focuswatch.h src/focuswatch.cpp
     src/inputmask.h src/inputmask.cpp
+    src/lyrics.h src/lyrics.cpp
 )
 # The generated type registrations include each header by its bare name.
 target_include_directories(airlyshell PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(airlyshell PRIVATE
-    Qt6::Quick KF6::ConfigCore KF6::CoreAddons KF6::WindowSystem KF6::KirigamiPlatform
+    Qt6::Quick Qt6::Network KF6::ConfigCore KF6::CoreAddons KF6::WindowSystem KF6::KirigamiPlatform
 )
 ecm_finalize_qml_module(airlyshell DESTINATION ${KDE_INSTALL_QMLDIR})

@@ -1,0 +1,11 @@
+[
+    {"id": "rooftop-radio", "name": "Rooftop Radio", "video": "rooftop-radio.webm", "still": "rooftop-radio.jpg"},
+    {"id": "moonrise-lake", "name": "Moonrise Lake", "video": "moonrise-lake.webm", "still": "moonrise-lake.jpg"},
+    {"id": "midnight-radio", "name": "Midnight Radio", "video": "midnight-radio.webm", "still": "midnight-radio.jpg"},
+    {"id": "butterfly", "name": "Iridescence", "video": "butterfly.webm", "still": "butterfly.jpg"},
+    {"id": "tide", "name": "Tidal Code", "video": "tide.webm", "still": "tide.jpg"},
+    {"id": "solar-bloom", "name": "Solar Bloom", "video": "solar-bloom.webm", "still": "solar-bloom.jpg"},
+    {"id": "altitude", "name": "Quiet Altitude", "video": "altitude.webm", "still": "altitude.jpg"},
+    {"id": "ghost-signal", "name": "Ghost Signal", "video": "ghost-signal.webm", "still": "ghost-signal.jpg"},
+    {"id": "donut", "name": "Orbit", "video": "donut.webm", "still": "donut.jpg"}
+]

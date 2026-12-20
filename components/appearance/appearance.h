@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <QVariantList>
+
 #include <KQuickConfigModule>
 #include <KSharedConfig>
 
@@ -58,6 +60,12 @@ class AirlyAppearance : public KQuickConfigModule
     // Pixel snow after some idle minutes (components/screensaver).
     Q_PROPERTY(bool screenSaver READ screenSaver WRITE setScreenSaver NOTIFY screenSaverChanged)
     Q_PROPERTY(int screenSaverMinutes READ screenSaverMinutes WRITE setScreenSaverMinutes NOTIFY screenSaverChanged)
+    // What the screen saver shows: "shuffle", "snow" or a scene's id; the scenes installed (maps with
+    // id, name and still).
+    Q_PROPERTY(QString screenSaverScene READ screenSaverScene WRITE setScreenSaverScene NOTIFY screenSaverChanged)
+    Q_PROPERTY(QVariantList screenSaverScenes READ screenSaverScenes CONSTANT)
+    // Lyrics of the song playing, looked up on lrclib.net (the notch and the screen saver).
+    Q_PROPERTY(bool songLyrics READ songLyrics WRITE setSongLyrics NOTIFY songLyricsChanged)
 
 public:
     AirlyAppearance(QObject *parent, const KPluginMetaData &data);
@@ -110,6 +118,11 @@ public:
     void setScreenSaver(bool on);
     int screenSaverMinutes() const;
     void setScreenSaverMinutes(int minutes);
+    QString screenSaverScene() const;
+    void setScreenSaverScene(const QString &scene);
+    QVariantList screenSaverScenes() const;
+    bool songLyrics() const;
+    void setSongLyrics(bool on);
 
     Q_INVOKABLE void previewScreenSaver();
 
@@ -126,6 +139,7 @@ Q_SIGNALS:
     void powerProfileChanged();
     void dockChanged();
     void screenSaverChanged();
+    void songLyricsChanged();
 
 private:
     void readPower();
@@ -164,4 +178,7 @@ private:
     QString m_minimizeEffect = QStringLiteral("genie");
     bool m_screenSaver = true;
     int m_screenSaverMinutes = 3;
+    QString m_screenSaverScene;
+    QVariantList m_screenSaverScenes;
+    bool m_songLyrics = true;
 };

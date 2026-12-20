@@ -1,5 +1,7 @@
-# Airly Screen Saver: after the computer has been left alone for a while, pixel snow falls over
-# every screen, like a Mac's screen saver; any key, click or movement of the pointer ends it.
+# Airly Screen Saver: after the computer has been left alone for a while, pixel snow or one of the
+# ASCII scenes (videos in /usr/share/airly/screensaver) covers every screen, like a Mac's screen
+# saver, with the song playing and its lyrics; any key, click or movement of the pointer ends it.
+# At run time it also needs Qt Multimedia's QML module, Plasma's MPRIS module and org.airlyos.shell.
 cmake_minimum_required(VERSION 3.25)
 project(airly-screensaver VERSION 0.1 LANGUAGES CXX)
 
@@ -23,7 +25,7 @@ qt_add_qml_module(airly-screensaver
     URI org.airlyos.screensaver
     VERSION 1.0
     SOURCES src/saver.h src/saver.cpp src/pixelsnow.h src/pixelsnow.cpp
-    QML_FILES src/qml/Main.qml src/qml/SnowWindow.qml
+    QML_FILES src/qml/Main.qml src/qml/SaverWindow.qml src/qml/Snow.qml src/qml/Scenes.qml src/qml/NowPlaying.qml
 )
 target_link_libraries(airly-screensaver PRIVATE
     Qt6::Quick Qt6::DBus

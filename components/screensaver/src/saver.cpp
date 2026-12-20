@@ -8,7 +8,13 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusReply>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QStandardPaths>
 #include <QTimer>
+#include <QUrl>
 
 #include <algorithm>
 
@@ -21,6 +27,33 @@ namespace
 constexpr int GraceMs = 900;
 // Length of the fade out (SnowWindow.qml fades for slightly less).
 constexpr int FadeOutMs = 420;
+
+// The scenes listed in screensaver/scenes.json (in /usr/share/airly), whose video is there too.
+QVariantList readScenes()
+{
+    QVariantList scenes;
+    const QString list = QStandardPaths::locate(QStandardPaths::GenericDataLocation, u"airly/screensaver/scenes.json"_s);
+    QFile file(list);
+    if (list.isEmpty() || !file.open(QIODevice::ReadOnly)) {
+        return scenes;
+    }
+    const QString folder = list.section(u'/', 0, -2) + u'/';
+    const QJsonArray entries = QJsonDocument::fromJson(file.readAll()).array();
+    for (const QJsonValue &value : entries) {
+        const QJsonObject entry = value.toObject();
+        const QString video = folder + entry.value(u"video"_s).toString();
+        if (entry.value(u"id"_s).toString().isEmpty() || !QFile::exists(video)) {
+            continue;
+        }
+        scenes.append(QVariantMap{
+            {u"id"_s, entry.value(u"id"_s).toString()},
+            {u"name"_s, entry.value(u"name"_s).toString()},
+            {u"video"_s, QUrl::fromLocalFile(video)},
+            {u"still"_s, QUrl::fromLocalFile(folder + entry.value(u"still"_s).toString())},
+        });
+    }
+    return scenes;
+}
 }
 
 Saver::Saver(QObject *parent)
@@ -28,6 +61,7 @@ Saver::Saver(QObject *parent)
     , m_config(KSharedConfig::openConfig(u"airlyscreensaverrc"_s))
     , m_watcher(KConfigWatcher::create(m_config))
 {
+    m_scenes = readScenes();
     connect(m_watcher.data(), &KConfigWatcher::configChanged, this, [this] {
         m_config->reparseConfiguration();
         readConfig();
@@ -51,6 +85,17 @@ void Saver::readConfig()
         m_timeout = -1;
     }
     const KConfigGroup general(m_config, u"General"_s);
+    QString scene = general.readEntry("Scene", u"shuffle"_s);
+    const bool known = std::any_of(m_scenes.cbegin(), m_scenes.cend(), [&scene](const QVariant &entry) {
+        return entry.toMap().value(u"id"_s).toString() == scene;
+    });
+    if (m_scenes.isEmpty() || (!known && scene != u"shuffle"_s)) {
+        scene = u"snow"_s; // no videos installed, or one that has gone
+    }
+    if (scene != m_scene) {
+        m_scene = scene;
+        Q_EMIT sceneChanged();
+    }
     if (!general.readEntry("Enabled", true)) {
         return;
     }

@@ -17,7 +17,7 @@ int main(int argc, char *argv[])
     app.setQuitOnLastWindowClosed(false);
 
     KAboutData about(u"airly-screensaver"_s, u"Airly Screen Saver"_s, u"0.1"_s,
-                     u"Pixel snow over every screen while the computer is left alone"_s, KAboutLicense::GPL_V3,
+                     u"Pixel snow or an ASCII scene over every screen while the computer is left alone"_s, KAboutLicense::GPL_V3,
                      u"© 2026 Airly OS"_s);
     about.setDesktopFileName(u"org.airlyos.screensaver"_s);
     KAboutData::setApplicationData(about);
@@ -30,7 +30,7 @@ int main(int argc, char *argv[])
     about.processCommandLine(&parser);
 
     // One per session. A second start hands its arguments to the running one and exits, so
-    // `airly-screensaver --preview` (System Settings) shows the snow straight away.
+    // `airly-screensaver --preview` (System Settings) shows the screen saver straight away.
     KDBusService service(KDBusService::Unique);
 
     QQmlApplicationEngine engine;

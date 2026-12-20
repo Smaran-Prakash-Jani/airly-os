@@ -4,6 +4,10 @@
 */
 
 #include "appearance.h"
+#include <QUrl>
+#include <QJsonObject>
+#include <QJsonDocument>
+#include <QJsonArray>
 
 #include <KConfig>
 #include <KConfigGroup>
@@ -61,6 +65,8 @@ void AirlyAppearance::load()
         m_theme = kde.readEntry("LookAndFeelPackage", s_darkLook) == s_lightLook ? 0 : 1;
     }
     m_reducedMotion = kde.readEntry("AnimationDurationFactor", 1.0) <= 0.0;
+    m_songLyrics = m_globals->group(QStringLiteral("Airly")).readEntry("SongLyrics", true);
+    Q_EMIT songLyricsChanged();
     m_widgetStyle = m_globals->group(QStringLiteral("Airly")).readEntry("WidgetStyle", QStringLiteral("clear")).toLower();
     m_iconStyle = m_globals->group(QStringLiteral("Airly")).readEntry("IconStyle", QStringLiteral("default")).toLower();
 
@@ -563,7 +569,67 @@ void AirlyAppearance::readScreenSaver()
     const KConfigGroup general = m_saver->group(QStringLiteral("General"));
     m_screenSaver = general.readEntry("Enabled", true);
     m_screenSaverMinutes = std::clamp(general.readEntry("IdleMinutes", 3), 1, 180);
+    m_screenSaverScene = general.readEntry("Scene", QStringLiteral("shuffle"));
+    if (m_screenSaverScenes.isEmpty()) {
+        // The scenes the screen saver has (components/screensaver reads the same list).
+        const QString list = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("airly/screensaver/scenes.json"));
+        QFile file(list);
+        if (!list.isEmpty() && file.open(QIODevice::ReadOnly)) {
+            const QString folder = list.section(QLatin1Char('/'), 0, -2) + QLatin1Char('/');
+            const QJsonArray entries = QJsonDocument::fromJson(file.readAll()).array();
+            for (const QJsonValue &value : entries) {
+                const QJsonObject entry = value.toObject();
+                if (!QFile::exists(folder + entry.value(QStringLiteral("video")).toString())) {
+                    continue;
+                }
+                m_screenSaverScenes.append(QVariantMap{
+                    {QStringLiteral("id"), entry.value(QStringLiteral("id")).toString()},
+                    {QStringLiteral("name"), entry.value(QStringLiteral("name")).toString()},
+                    {QStringLiteral("still"), QUrl::fromLocalFile(folder + entry.value(QStringLiteral("still")).toString())},
+                });
+            }
+        }
+    }
+    if (m_screenSaverScenes.isEmpty()) {
+        m_screenSaverScene = QStringLiteral("snow");
+    }
     Q_EMIT screenSaverChanged();
+}
+
+QString AirlyAppearance::screenSaverScene() const
+{
+    return m_screenSaverScene;
+}
+
+void AirlyAppearance::setScreenSaverScene(const QString &scene)
+{
+    if (scene == m_screenSaverScene) {
+        return;
+    }
+    m_screenSaverScene = scene;
+    writeScreenSaver("Scene", scene);
+}
+
+QVariantList AirlyAppearance::screenSaverScenes() const
+{
+    return m_screenSaverScenes;
+}
+
+bool AirlyAppearance::songLyrics() const
+{
+    return m_songLyrics;
+}
+
+void AirlyAppearance::setSongLyrics(bool on)
+{
+    if (on == m_songLyrics) {
+        return;
+    }
+    m_songLyrics = on;
+    // Notify: the notch and the screen saver follow at once (org.airlyos.shell's Lyrics).
+    m_globals->group(QStringLiteral("Airly")).writeEntry("SongLyrics", on, KConfig::Notify);
+    m_globals->sync();
+    Q_EMIT songLyricsChanged();
 }
 
 void AirlyAppearance::writeScreenSaver(const char *key, const QVariant &value)

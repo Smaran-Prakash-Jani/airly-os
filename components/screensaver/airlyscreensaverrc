@@ -1,5 +1,8 @@
 [General]
-# Pixel snow over every screen after this many minutes without input. Apps that keep the screen
-# awake (a video, a presentation) also hold off the screen saver.
+# The screen saver shows after this many minutes without input. Apps that keep the screen awake
+# (a video, a presentation) also hold it off.
 Enabled=true
 IdleMinutes=3
+# "shuffle" (every ASCII scene in turn), "snow" (pixel snow) or one scene's id from
+# /usr/share/airly/screensaver/scenes.json.
+Scene=shuffle

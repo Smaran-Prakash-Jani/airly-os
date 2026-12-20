@@ -7,7 +7,8 @@ import QtQuick.Window
 import org.kde.layershell as LayerShell
 import org.airlyos.screensaver
 
-// Pixel snow over a night sky, covering one screen above everything, the menu bar and dock too.
+// The screen saver on one screen, above everything, the menu bar and dock too: pixel snow over a
+// night sky or the ASCII scenes, and the song playing. Any input ends it.
 Window {
     id: window
 
@@ -56,37 +57,30 @@ Window {
             Saver.dismiss()
         }
 
-        // A deep night sky, a little lighter towards the horizon.
-        Rectangle {
+        // Pixel snow, or the ASCII scenes (videos).
+        Loader {
             anchors.fill: parent
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: "#03050b" }
-                GradientStop { position: 0.65; color: "#08101f" }
-                GradientStop { position: 1.0; color: "#0f1b30" }
+            sourceComponent: Saver.scene === "snow" ? snowScene : videoScenes
+        }
+        Component {
+            id: snowScene
+
+            Snow {
+                seed: window.index + 1
+            }
+        }
+        Component {
+            id: videoScenes
+
+            Scenes {
+                scene: Saver.scene
+                seed: window.index
             }
         }
 
-        // The glow around the snow: a blurred copy underneath it.
-        MultiEffect {
-            anchors.fill: snow
-            source: snow
-            blurEnabled: true
-            blur: 1.0
-            blurMax: 40
-            blurMultiplier: 0.4
-            brightness: 0.15
-            opacity: 0.75
-        }
-
-        PixelSnow {
-            id: snow
-
+        // The song playing, with its lyrics.
+        NowPlaying {
             anchors.fill: parent
-            running: window.visible
-            seed: window.index + 1
-            cellSize: 3
-            density: 0.55
-            wind: 0.2
         }
 
         MouseArea {

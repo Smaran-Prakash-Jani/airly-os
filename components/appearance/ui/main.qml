@@ -376,9 +376,104 @@ KCM.SimpleKCM {
 
         QQC2.CheckBox {
             Kirigami.FormData.label: i18nc("@label", "Screen saver:")
-            text: i18nc("@option:check", "Let pixel snow fall when the computer is left alone")
+            text: i18nc("@option:check", "Show a screen saver when the computer is left alone")
             checked: kcm.screenSaver
             onToggled: kcm.screenSaver = checked
+        }
+        // What it shows: every scene in turn, pixel snow, or one of the ASCII scenes, as stills.
+        GridLayout {
+            id: scenes
+
+            readonly property real tileWidth: Kirigami.Units.gridUnit * 8
+            readonly property var choices: (kcm.screenSaverScenes.length > 0
+                    ? [{ id: "shuffle", name: i18nc("@item screen saver", "Shuffle All") }] : [])
+                .concat([{ id: "snow", name: i18nc("@item screen saver", "Pixel Snow") }])
+                .concat(kcm.screenSaverScenes)
+
+            Kirigami.FormData.label: i18nc("@label", "Show:")
+            enabled: kcm.screenSaver
+            columns: 3
+            columnSpacing: Kirigami.Units.largeSpacing
+            rowSpacing: Kirigami.Units.largeSpacing
+
+            Repeater {
+                model: scenes.choices
+                delegate: ColumnLayout {
+                    id: tile
+
+                    required property var modelData
+                    readonly property bool chosen: kcm.screenSaverScene === modelData.id
+
+                    spacing: Kirigami.Units.smallSpacing
+
+                    QQC2.AbstractButton {
+                        Layout.preferredWidth: scenes.tileWidth
+                        Layout.preferredHeight: scenes.tileWidth * 9 / 16
+                        hoverEnabled: true
+                        Accessible.name: tile.modelData.name
+                        onClicked: kcm.screenSaverScene = tile.modelData.id
+
+                        contentItem: Item {
+                            // One scene: its still. Shuffle: four scenes side by side. Snow: a
+                            // night sky with a flake.
+                            Kirigami.ShadowedImage {
+                                anchors.fill: parent
+                                visible: !!tile.modelData.still
+                                source: tile.modelData.still || ""
+                                fillMode: Image.PreserveAspectCrop
+                                radius: Kirigami.Units.cornerRadius * 1.5
+                            }
+                            Grid {
+                                anchors.fill: parent
+                                visible: tile.modelData.id === "shuffle"
+                                columns: 2
+                                spacing: 2
+                                Repeater {
+                                    model: kcm.screenSaverScenes.slice(0, 4)
+                                    delegate: Kirigami.ShadowedImage {
+                                        required property var modelData
+                                        width: (parent.width - 2) / 2
+                                        height: (parent.height - 2) / 2
+                                        source: modelData.still
+                                        fillMode: Image.PreserveAspectCrop
+                                        radius: Kirigami.Units.cornerRadius
+                                    }
+                                }
+                            }
+                            Kirigami.ShadowedRectangle {
+                                anchors.fill: parent
+                                visible: tile.modelData.id === "snow"
+                                radius: Kirigami.Units.cornerRadius * 1.5
+                                color: "#08101f"
+                                Kirigami.Icon {
+                                    anchors.centerIn: parent
+                                    width: Kirigami.Units.iconSizes.medium
+                                    height: width
+                                    source: "weather-snow-symbolic"
+                                    color: "white"
+                                    isMask: true
+                                }
+                            }
+                        }
+                        background: Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -3
+                            radius: Kirigami.Units.cornerRadius * 1.5 + 3
+                            color: "transparent"
+                            border.width: tile.chosen ? 3 : (parent.hovered ? 2 : 0)
+                            border.color: tile.chosen ? Kirigami.Theme.highlightColor
+                                : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.25)
+                        }
+                    }
+                    QQC2.Label {
+                        Layout.preferredWidth: scenes.tileWidth
+                        horizontalAlignment: Text.AlignHCenter
+                        text: tile.modelData.name
+                        font.weight: tile.chosen ? Font.DemiBold : Font.Normal
+                        elide: Text.ElideRight
+                    }
+                }
+            }
         }
         RowLayout {
             Kirigami.FormData.label: i18nc("@label", "Start after:")
@@ -410,7 +505,17 @@ KCM.SimpleKCM {
             }
         }
         Caption {
-            text: i18nc("@info", "Any key, click or movement of the pointer ends it. Videos and presentations keep it away.")
+            text: i18nc("@info", "Any key, click or movement of the pointer ends it. Videos and presentations keep it away. While a song plays, it shows the song and its lyrics.")
+        }
+
+        QQC2.CheckBox {
+            Kirigami.FormData.label: i18nc("@label", "Song lyrics:")
+            text: i18nc("@option:check", "Show the lyrics of the song playing, in the notch and the screen saver")
+            checked: kcm.songLyrics
+            onToggled: kcm.songLyrics = checked
+        }
+        Caption {
+            text: i18nc("@info", "Each song is looked up once on lrclib.net, a free lyrics database, which is sent only its title, artist, album and length.")
         }
 
         // Dock /////////////////////////////////////////////////////////////////

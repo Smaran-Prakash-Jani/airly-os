@@ -50,6 +50,7 @@ dnf5 -y install \
     kde-connect \
     kcalc \
     kclock \
+    qt6-qtmultimedia \
     plymouth-plugin-two-step \
     plymouth-theme-spinner
 
@@ -92,6 +93,25 @@ orbit_app orbit-desktop v0.1.0 Orbit-0.1.0-linux-x86_64.AppImage \
 orbit_app orbit-relay v0.1.1 Orbit-Relay-0.1.1-linux-x86_64.AppImage \
     561a9ece975ebf4537b30edb6dd9b45298bfadb159da5adf83dd623d7f432022 orbit-relay \
     usr/share/icons/hicolor/256x256/apps/orbit-relay.png io.github.Smaran_Prakash_Jani.orbit-relay
+
+# The screen saver's ASCII scenes (components/screensaver; listed in
+# /usr/share/airly/screensaver/scenes.json, stills alongside). Too big for the source tree, so they
+# are files of the repository's "scenes-1" release.
+while read -r video sum; do
+    fetch "https://github.com/Smaran-Prakash-Jani/airly-os/releases/download/scenes-1/${video}" "${sum}" \
+        "/usr/share/airly/screensaver/${video}"
+done <<'SCENES'
+    altitude.webm f8e64d7337f7cd94dcd73d273907260314257e570d4f848a064592897a6203d0
+    butterfly.webm 33c90a525d89ec63e6155621ffda2856dc2eb100c740da44c6ad9fb8f380e7a9
+    donut.webm 674c23a10d176c5e983aebdaa46f47e50e785e16ab436d87124ead7d3301556c
+    ghost-signal.webm 3e02636bd5be99271d7cb99ea043879f0bec3fce351522d5a2ca4d88f1d977e4
+    midnight-radio.webm 323256f75edc65a1403b76f0d6b804445f45bfd2f4daf2ce3d767dfec231fa83
+    moonrise-lake.webm 87befd5f030d003588abcc57de264bdd718000ddcbbb6deabd33c9b01545ac96
+    rooftop-radio.webm ee4f704b82dd41385ff20ca4a4308b809accfe8026406041265213f6533ff80d
+    solar-bloom.webm 50af16d3ba1154184fe1e1d6ac301e4b5226748f5c8a8c23c3e370dbb37badc2
+    tide.webm 0feebb3eccbf206da162fb58550f3a99698b9762b1b09561beb9b7927bc898cd
+SCENES
+chmod 0644 /usr/share/airly/screensaver/*.webm
 
 ### Branding ###################################################################
 # os-release: keep VERSION_ID (dnf and friends rely on it), change the names.

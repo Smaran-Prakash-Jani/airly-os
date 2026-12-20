@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Camera
+GenericName=Camera
+Comment=Take photos and videos, with effects like Polaroid, Warm and Comic
+Exec=airly-camera
+Icon=org.airlyos.camera
+Categories=AudioVideo;Video;Recorder;Photography;Graphics;Qt;
+Keywords=camera;webcam;photo;selfie;photo booth;effects;polaroid;video;record;
+StartupNotify=true
+X-KDE-StartupNotify=true

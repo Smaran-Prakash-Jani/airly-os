@@ -398,6 +398,21 @@ def welcome() -> str:
     return icon("#8FD6FF", "#2C6EEA", art, defs + "".join(g.defs))
 
 
+def camera() -> str:
+    """Airly Camera: a frosted camera with a big lens of blue glass and a warm flash, on red, like a
+    photo booth's curtain."""
+    g = Glass()
+    x, y, w, h = CX - 18, CY - 10, 36, 25
+    body = rounded(x, y, w, h, 6) + " " + rounded(CX - 7, y - 4.5, 14, 7, 2.5)
+    art = (g.piece(body, alpha=0.95, shadow=0.8)
+           + g.piece(circle(CX, CY + 2.5, 9.6), alpha=0.9, shadow=0.7, sheen=0.4)
+           + g.piece(circle(CX, CY + 2.5, 6.8), color="#2E7BFF", alpha=0.96, shadow=0, sheen=0.6)
+           + g.piece(circle(CX, CY + 2.5, 3.2), color="#0B1E4A", alpha=0.9, shadow=0, sheen=0.3, rim=0, glow=0)
+           + g.piece(circle(CX - 2.4, CY + 0.2, 1.4), alpha=0.95, shadow=0, sheen=0, rim=0, glow=0)
+           + g.piece(circle(x + w - 5.5, y + 5, 2.1), color="#FFC93C", alpha=0.97, shadow=0.3, sheen=0.5, rim=0.4, glow=0.3))
+    return icon("#FF7A6E", "#D0213F", art, "".join(g.defs))
+
+
 # Other looks ///////////////////////////////////////////////////////////////////////////////
 
 import re  # noqa: E402
@@ -537,6 +552,7 @@ ICONS = {
     "org.kde.okular": (document_viewer, ["okular"]),
     "spectacle": (screenshot, ["org.kde.spectacle", "applets-screenshooter"]),
     "utilities-system-monitor": (system_monitor, ["org.kde.plasma-systemmonitor", "plasma-systemmonitor"]),
+    "org.airlyos.camera": (camera, ["camera-app", "accessories-camera"]),
 }
 
 QT_SHEET = Path("/tmp/claude-1000/s/998299167754/scratchpad/qtrender/sheet.py")

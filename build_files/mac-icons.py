@@ -241,13 +241,18 @@ def main(light: Path, dark: Path, tiles: Path, papirus: Path, handmade: Path, hi
     # Apps MacTahoe draws only as a small symbol (KFind's magnifier) or not at all: the tile goes
     # into Airly itself, or the symbol would stand in for the app at every size.
     apps = apps_folder(light)
+    on_tiles = []  # apps shown with a Papirus drawing on a tile: candidates for a hand-made icon
     for name in sorted(visible_app_icons()):
         if any((apps / f"{name}{ext}").exists() for ext in EXTENSIONS):
+            if name in removed and name not in own:
+                on_tiles.append(name)
             continue
         source = replacement(name, tiles, papirus)
         if source is not None and source.is_relative_to(Path(os.path.realpath(tiles))):
             shutil.copyfile(source, apps / f"{name}{''.join(source.suffixes[-1:])}")
             replaced += 1
+            on_tiles.append(name)
+    print("Airly icons: apps on a Papirus tile (no MacTahoe or hand-made icon):", " ".join(on_tiles) or "none")
     write_index(light, "Airly", "Airly OS icons, based on MacTahoe by Vince Liuice",
                 "Airly-Tiles,breeze,hicolor")
     write_index(dark, "Airly Dark", "Airly OS icons for the dark look, based on MacTahoe by Vince Liuice",

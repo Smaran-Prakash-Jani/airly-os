@@ -417,6 +417,68 @@ def camera() -> str:
     return icon("#FF7A6E", "#D0213F", art, "".join(g.defs))
 
 
+def arc(cx: float, cy: float, r: float, start: float, end: float, steps: int = 24):
+    """Points along a circle from `start` to `end` degrees (0 is to the right, clockwise)."""
+    return [(cx + r * math.cos(math.radians(start + (end - start) * i / steps)),
+             cy + r * math.sin(math.radians(start + (end - start) * i / steps))) for i in range(steps + 1)]
+
+
+def phone_link() -> str:
+    """KDE Connect: a frosted phone with blue glass waves going out from it, on teal."""
+    g = Glass()
+    x, y, w, h = CX - 15, CY - 15, 17, 30
+    phone = rounded(x, y, w, h, 4) + " " + rounded(x + 2, y + 3.5, w - 4, h - 8.5, 1.6)
+    art = (g.piece(phone, alpha=0.96, evenodd=True)
+           + g.piece(rounded(x + 2, y + 3.5, w - 4, h - 8.5, 1.6), color="#7FD8FF", alpha=0.5, shadow=0, sheen=0.35, rim=0, glow=0)
+           + g.piece(rounded(x + w / 2 - 2.5, y + h - 3.6, 5, 1.6, 0.8), alpha=0.9, shadow=0, sheen=0, rim=0, glow=0))
+    for r, alpha in ((7, 0.95), (12, 0.8)):
+        art += g.piece(stroke_outline(arc(x + w + 1, CY, r, -48, 48), 2.6), color="#3D8BFF" if r == 7 else "#ffffff",
+                       alpha=alpha, shadow=0.6, sheen=0.4)
+    return icon("#4FE0C8", "#0E8C9C", art, "".join(g.defs))
+
+
+def help_centre() -> str:
+    """Help: a lifebuoy of frosted glass with four red glass bands, on blue."""
+    g = Glass()
+    outer, inner = 16, 8
+    ring = circle(CX, CY, outer) + " " + circle(CX, CY, inner)
+    bands = ""
+    for angle in (45, 135, 225, 315):
+        pts = arc(CX, CY, outer, angle - 17, angle + 17, 10) + arc(CX, CY, inner, angle + 26, angle - 26, 10)
+        bands += g.piece(polygon(pts), color="#FF4F5E", alpha=0.95, shadow=0, sheen=0.45, rim=0.5, glow=0.3)
+    art = g.piece(ring, alpha=0.96, evenodd=True) + bands
+    return icon("#7CC3FF", "#2F5FD8", art, "".join(g.defs))
+
+
+def emoji() -> str:
+    """Emoji: a smiling face of warm yellow glass, on orange."""
+    g = Glass()
+    face = circle(CX, CY, 16)
+    eyes = rounded(CX - 7, CY - 7, 3.6, 6, 1.8) + " " + rounded(CX + 3.4, CY - 7, 3.6, 6, 1.8)
+    smile = stroke_outline(arc(CX, CY - 1, 9, 20, 160), 3)
+    art = (g.piece(face, color="#FFD54A", alpha=0.97, shadow=0.9, sheen=0.55)
+           + g.piece(eyes, color="#5A3A10", alpha=0.9, shadow=0, sheen=0.25, rim=0, glow=0)
+           + g.piece(smile, color="#5A3A10", alpha=0.9, shadow=0, sheen=0.2, rim=0, glow=0))
+    return icon("#FFB36B", "#F0603A", art, "".join(g.defs))
+
+
+def music() -> str:
+    """Apple Music (Cider): a record of dark glass with a coral label and a frosted note in front,
+    on violet. An Airly drawing, not Apple's."""
+    g = Glass()
+    dx, dy = CX - 3, CY + 1
+    grooves = " ".join(circle(dx, dy, r) for r in (12.5, 10.5, 8.5))
+    record = (g.piece(circle(dx, dy, 15), color="#15121F", alpha=0.92, shadow=0.9, sheen=0.35)
+              + g.piece(grooves, color="#ffffff", alpha=0.07, shadow=0, sheen=0, rim=0.35, glow=0, evenodd=True)
+              + g.piece(circle(dx, dy, 5.2), color="#FF7A6B", alpha=0.97, shadow=0, sheen=0.5, rim=0.4, glow=0)
+              + g.piece(circle(dx, dy, 1.3), color="#15121F", alpha=0.95, shadow=0, sheen=0, rim=0, glow=0))
+    nx, ny = CX + 10, CY - 11
+    note = (circle(nx - 3.2, ny + 17.5, 4.2) + " " + rounded(nx - 0.2, ny, 2.6, 18, 1.1) + " "
+            + polygon([(nx + 1.2, ny), (nx + 8.5, ny + 3.2), (nx + 8.5, ny + 7.4), (nx + 1.2, ny + 4.4)]))
+    art = record + g.piece(note, alpha=0.97, shadow=1, sheen=0.5)
+    return icon("#B58CFF", "#5B2BD0", art, "".join(g.defs))
+
+
 # Other looks ///////////////////////////////////////////////////////////////////////////////
 
 import re  # noqa: E402
@@ -582,6 +644,10 @@ ICONS = {
     "spectacle": (screenshot, ["org.kde.spectacle", "applets-screenshooter"]),
     "utilities-system-monitor": (system_monitor, ["org.kde.plasma-systemmonitor", "plasma-systemmonitor"]),
     "org.airlyos.camera": (camera, ["camera-app", "accessories-camera"]),
+    "org.kde.kdeconnect.app": (phone_link, ["kdeconnect-app"]),
+    "org.kde.khelpcenter": (help_centre, ["khelpcenter"]),
+    "org.kde.plasma.emojier": (emoji, ["emojier"]),
+    "sh.cider.Cider": (music, ["cider"]),
 }
 
 QT_SHEET = Path("/tmp/claude-1000/s/998299167754/scratchpad/qtrender/sheet.py")

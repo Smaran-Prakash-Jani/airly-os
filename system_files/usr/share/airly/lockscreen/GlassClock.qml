@@ -5,8 +5,10 @@
 */
 
 // The lock screen's clock, like macOS Tahoe's: the date, then the time in large Liquid Glass
-// digits. The wallpaper shows through them frosted and brightened, with a bright rim, light
-// from above and a soft shadow. With software rendering (no effects) the digits are plain white.
+// digits. The wallpaper shows through them frosted, brightened and a little magnified, as
+// through a lens, with light caught along their upper edges, shade inside their lower edges, a
+// bright rim, light from above and a soft shadow. They rise into place as the lock screen opens,
+// and each new minute slides in. With software rendering (no effects) the digits are plain white.
 //
 // This item fills the screen, like the wallpaper, so the two line up; the glass layers only
 // cover the digits.
@@ -44,6 +46,18 @@ Item {
     readonly property real pad: Math.round(digitsSize * 0.08)
     // Where the digits end, for laying out what goes under them.
     readonly property real digitsBottom: region.y + region.height - pad
+    // The glass's bevel: how far its lit and shaded edges reach in.
+    readonly property real bevel: Math.max(1.5, digitsSize * 0.018)
+
+    // Opening: the date and digits rise a little and come into focus.
+    property real arrival: 0
+    NumberAnimation on arrival {
+        from: 0
+        to: 1
+        duration: 900
+        easing.type: Easing.OutCubic
+        running: true
+    }
 
     PlasmaClock.Clock {
         id: timeSource
@@ -63,10 +77,72 @@ Item {
         renderType: Text.NativeRendering
     }
 
+    // The bevel: the digits' shape moved down and to the right, cut out of a white fill and
+    // kept only inside the digits, leaves light along their upper-left edges; moved the other
+    // way, a shade along their lower-right edges.
+    component Shifted: Item {
+        property real dx: 0
+        property real dy: 0
+        anchors.fill: parent
+        visible: false
+        layer.enabled: clock.glass
+        Digits {
+            x: clock.pad + parent.dx
+            y: clock.pad + parent.dy
+            color: "white"
+        }
+    }
+
+    component Edge: Item {
+        id: edge
+        property Item cut
+        property color tone
+        property real strength
+        property Item mask
+        anchors.fill: parent
+        visible: clock.glass
+        Item {
+            id: crescent
+            anchors.fill: parent
+            visible: false
+            layer.enabled: clock.glass
+            Rectangle {
+                anchors.fill: parent
+                visible: false
+                id: fill
+                color: edge.tone
+                layer.enabled: clock.glass
+            }
+            MultiEffect {
+                anchors.fill: parent
+                source: fill
+                maskEnabled: true
+                maskSource: edge.cut
+                maskInverted: true
+                maskThresholdMin: 0.3
+                maskSpreadAtMin: 0.3
+            }
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: crescent
+            opacity: edge.strength
+            autoPaddingEnabled: false
+            blurEnabled: true
+            blur: 0.15
+            blurMax: 8
+            maskEnabled: true
+            maskSource: edge.mask
+            maskThresholdMin: 0.2
+            maskSpreadAtMin: 0.2
+        }
+    }
+
     Text {
         id: date
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Math.round(clock.height * 0.065)
+        y: Math.round(clock.height * 0.065 + (1 - clock.arrival) * clock.digitsSize * 0.12)
+        opacity: clock.arrival
         text: clock.dateText
         textFormat: Text.PlainText
         color: Qt.rgba(1, 1, 1, 0.92)
@@ -98,6 +174,19 @@ Item {
         y: Math.round(date.y + date.height - clock.digitsSize * 0.12) - clock.pad
         width: Math.ceil(measure.implicitWidth) + clock.pad * 2
         height: Math.ceil(measure.implicitHeight) + clock.pad * 2
+        opacity: clock.arrival
+        scale: 0.94 + 0.06 * clock.arrival
+
+        // A new minute: the digits dip and come back, as if the glass were poured again.
+        property string shown: clock.timeText
+        onShownChanged: tick.restart()
+        SequentialAnimation {
+            id: tick
+            NumberAnimation { target: region; property: "tickOffset"; to: clock.digitsSize * 0.05; duration: 160; easing.type: Easing.InQuad }
+            NumberAnimation { target: region; property: "tickOffset"; to: 0; duration: 420; easing.type: Easing.OutBack }
+        }
+        property real tickOffset: 0
+        transform: Translate { y: region.tickOffset }
 
         // The digits' shape, for masking.
         Item {
@@ -140,7 +229,9 @@ Item {
             anchors.fill: parent
             visible: false
             sourceItem: clock.glass ? clock.backdrop : null
-            sourceRect: Qt.rect(region.x, region.y, region.width, region.height)
+            // A little magnified, as through thick glass.
+            sourceRect: Qt.rect(region.x + region.width * 0.03, region.y + region.height * 0.03,
+                                region.width * 0.94, region.height * 0.94)
             live: true
             hideSource: false
         }
@@ -166,6 +257,11 @@ Item {
             style: clock.softwareRendering ? Text.Outline : Text.Normal
             styleColor: Qt.rgba(0, 0, 0, 0.3)
         }
+
+        Shifted { id: downRight; dx: clock.bevel; dy: clock.bevel }
+        Shifted { id: upLeft; dx: -clock.bevel; dy: -clock.bevel }
+        Edge { cut: downRight; mask: shape; tone: "white"; strength: 0.75 }
+        Edge { cut: upLeft; mask: shape; tone: Qt.rgba(0.05, 0.08, 0.2, 1); strength: 0.22 }
 
         // Light from above: bright along the top of each digit, fading down.
         Rectangle {

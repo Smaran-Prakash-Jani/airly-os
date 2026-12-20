@@ -87,7 +87,7 @@ void Files::showInFolder(const QUrl &url)
     QDBusMessage call = QDBusMessage::createMethodCall(u"org.freedesktop.FileManager1"_s, u"/org/freedesktop/FileManager1"_s,
                                                        u"org.freedesktop.FileManager1"_s, u"ShowItems"_s);
     call << QStringList{url.toString()} << QString();
-    QDBusConnection::sessionBus().asyncCall(call);
+    QDBusConnection::sessionBus().call(call, QDBus::NoBlock);
 }
 
 QUrl Files::shutterSound() const

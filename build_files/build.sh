@@ -183,10 +183,12 @@ for f in /usr/share/kde-settings/kde-profile/default/xdg/kdeglobals; do
 done
 
 # Only Airly's own looks in the theme pickers (Quick Settings, Global Theme): Breeze, Breeze Dark,
-# Breeze Twilight and Fedora's are taken off the list. Plasma lists every package with a
-# metadata.json under look-and-feel and has no "hidden" flag, so theirs is set aside; their files
-# stay, for anything that reaches into them by path. (Plasma 6.8's packages only hold a desktop
-# layout, previews and the start-up screen, which Airly's packages have themselves.)
+# Breeze Twilight and Fedora's are taken off the list. Plasma lists the packages whose metadata
+# says KPackageStructure "Plasma/LookAndFeel" and has no "hidden" flag, so theirs say another
+# structure. They must keep a metadata.json: Plasma loads org.kde.breeze.desktop by name as the
+# fallback for every look, and without one it retries forever and the session crashes at start.
+# (Plasma 6.8's packages only hold a desktop layout, previews and the start-up screen, which
+# Airly's packages have themselves.)
 # Airly's packages have no previews yet and showed Breeze's through Plasma's fallback to it:
 # copied in first, so they keep a picture once Breeze is off the list.
 lnfs=/usr/share/plasma/look-and-feel
@@ -199,11 +201,22 @@ done
 for lnf in /usr/share/plasma/look-and-feel/*/; do
     case "$(basename "$lnf")" in
         org.airlyos.*) ;;
-        *) [[ -f "${lnf}metadata.json" ]] && mv "${lnf}metadata.json" "${lnf}metadata.json.not-listed" ;;
+        *) [[ -f "${lnf}metadata.json" ]] && python3 - "${lnf}metadata.json" <<'PY'
+import json, sys
+path = sys.argv[1]
+with open(path) as f:
+    data = json.load(f)
+data["KPackageStructure"] = "Airly/UnlistedLookAndFeel"
+with open(path, "w") as f:
+    json.dump(data, f, indent=4)
+PY
+            ;;
     esac
 done
-test -f /usr/share/plasma/look-and-feel/org.airlyos.desktop/metadata.json
-test -f /usr/share/plasma/look-and-feel/org.airlyos.desktop.light/metadata.json
+test -f /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/metadata.json
+# Plasma loads the looks as the session will, and lists only Airly's.
+looks=$(QT_QPA_PLATFORM=offscreen plasma-apply-lookandfeel --list | sort | tr '\n' ' ')
+[[ "${looks}" == "org.airlyos.desktop org.airlyos.desktop.light " ]] || { echo "looks: ${looks}" >&2; exit 1; }
 
 # Boot splash: Fedora's spinner, with the Airly mark.
 theme=/usr/share/plymouth/themes/airly

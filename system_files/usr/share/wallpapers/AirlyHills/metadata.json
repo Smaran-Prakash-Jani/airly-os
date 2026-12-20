@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Description": "Rolling hills fading into haze under a low sun.",
+        "Id": "AirlyHills",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Airly Hills"
+    }
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Renders the Airly wallpapers at every shipped size, light and dark.
 
-    python3 branding/wallpapers.py [out_dir] [--preview]
+    python3 branding/wallpapers.py [out_dir] [--preview] [--only Name,Name]
 
 Each wallpaper is a pure function of screen position (in units of screen height, centred), so every
 size is drawn directly at full resolution instead of being scaled from one master. Rendering runs in
@@ -184,15 +184,208 @@ def aurora(X, Y, dark):
     return img
 
 
+def ridge(X, seed, scale, amp):
+    """A ridgeline's height along X: rolling, with smaller bumps on the larger ones."""
+    rng = np.random.default_rng(seed)
+    h = np.zeros_like(X)
+    f, a = scale, amp
+    for _ in range(4):
+        h += a * np.sin(f * X + rng.uniform(0, 2 * np.pi))
+        f *= 2.1
+        a *= 0.42
+    return h
+
+
+def hills(X, Y, dark):
+    """Rolling hills fading into haze under a low sun, layer behind layer."""
+    if dark:
+        sky_top, sky_low, sun = hexrgb("#0b1230"), hexrgb("#3a3d78"), hexrgb("#c9b8ff")
+        near, far, haze = hexrgb("#0a1628"), hexrgb("#33406e"), hexrgb("#5a5b96")
+    else:
+        sky_top, sky_low, sun = hexrgb("#9fc3e8"), hexrgb("#ffd9b8"), hexrgb("#fff4dc")
+        near, far, haze = hexrgb("#2f5d50"), hexrgb("#9db8b0"), hexrgb("#f3dcc6")
+    sx, sy = 0.32, -0.08
+    sky = mix(sky_top, sky_low, smooth(-0.55, 0.15, Y))
+    glow = gauss(np.hypot(X - sx, (Y - sy) * 1.3), 0.22)
+    img = mix(sky, sun, glow * 0.75)
+    img = mix(img, sun * 1.02, gauss(np.hypot(X - sx, Y - sy), 0.035) * (0.85 if not dark else 0.95))
+    layers = 6
+    for k in range(layers):
+        t = k / (layers - 1)  # 0 far, 1 near
+        base = -0.02 + 0.5 * t ** 1.3
+        line = base + ridge(X, 100 + k, 2.2 + 1.8 * t, 0.035 + 0.03 * t)
+        colour = mix(far, near, np.full_like(X, t ** 0.9))
+        colour = mix(colour, haze, np.full_like(X, (1 - t) * 0.35))
+        # Light catching the tops, a little mist pooling in each valley.
+        below = Y - line
+        body = mix(colour * (1.08 if not dark else 1.15), colour * 0.9, smooth(0.0, 0.18, below))
+        body = mix(body, haze, gauss(below - 0.12 - 0.05 * t, 0.06) * 0.18 * (1 - t))
+        inside = smooth(-0.0015, 0.0015, below)
+        img = mix(img, body, inside)
+        img = mix(img, sun, gauss(below, 0.002) * glow * (0.5 + 0.3 * t) * 0.6)
+    return img
+
+
+def dune(X, Y, dark):
+    """Sand dunes towards the horizon: long gentle faces in the light, steep faces in shade, and a
+    sharp crest between them."""
+    if dark:
+        sky_a, sky_b = hexrgb("#121734"), hexrgb("#4b3f72")
+        lit, shade, haze = hexrgb("#9a8ac4"), hexrgb("#2a2350"), hexrgb("#5d5288")
+    else:
+        sky_a, sky_b = hexrgb("#a9cdeb"), hexrgb("#fbe2c6")
+        lit, shade, haze = hexrgb("#f6c48e"), hexrgb("#b9613b"), hexrgb("#f7dcc0")
+    horizon = -0.12
+    img = mix(sky_a, sky_b, smooth(-0.5, horizon, Y))
+    below = np.maximum(Y - horizon, 1e-3)
+    depth = 1 / below  # far away near the horizon
+    w = flow(X, Y, 61, 0.9, 3)
+    u = 0.3 * depth + 0.3 * X + 0.55 * w + 0.3 * np.sin(3.1 * X + 0.8) + 0.12 * np.sin(7.3 * X + 2.0)
+    t = u - np.floor(u)  # 0..1 across one dune: a long rise to the crest at 0.72, a steep drop
+    crest = 0.72
+    rise = smooth(0.0, 0.1, t) * (t < crest)
+    face = mix(shade * 1.08, mix(lit * 0.9, lit * 1.08, t / crest), rise)
+    # Just behind the crest the slip face is darkest; it brightens towards the next trough.
+    slip = t >= crest
+    face = np.where(slip[..., None], mix(shade * 0.82, shade * 1.05, (t - crest) / (1 - crest)), face)
+    # Wind ripples on the sunny faces, finer with distance.
+    ripple = np.sin(95 * u + 5 * w + 9 * X)
+    face = face * (1 + 0.018 * ripple * (~slip))[..., None]
+    # A bright edge along each crest.
+    edge = gauss(t - crest, 0.006 * np.clip(depth / 6, 0.4, 3))
+    face = mix(face, np.minimum(lit * 1.18, 1), edge * 0.5)
+    # Haze towards the horizon.
+    face = mix(face, haze, smooth(0.25, 0.0, below) * 0.75)
+    return np.where((Y > horizon)[..., None], face, img)
+
+
+def ribbon(X, Y, dark):
+    """Ribbons of liquid glass folding through soft light."""
+    if dark:
+        bg_a, bg_b = hexrgb("#0b0a1e"), hexrgb("#1e1240")
+        bands = ["#5b3bd6", "#1fa7c9", "#c2408f"]
+        shine = hexrgb("#d9e6ff")
+    else:
+        bg_a, bg_b = hexrgb("#f4f1fb"), hexrgb("#dfe6fb")
+        bands = ["#7a6cff", "#47c6e8", "#ff86b8"]
+        shine = hexrgb("#ffffff")
+    w = flow(X, Y, 81, 0.5, 2)
+    img = mix(bg_a, bg_b, smooth(-0.6, 0.6, X * 0.4 - Y * 0.8 + 0.2 * w))
+    specs = [(0.18, 1.7, 0.2, 0.0, 0.11), (-0.02, 1.3, 0.26, 1.7, 0.09), (-0.2, 2.1, 0.15, 3.1, 0.07)]
+    for (base, f, amp, phase, width), col in zip(specs, bands):
+        c = hexrgb(col)
+        centre = base + amp * np.sin(f * X + phase) + 0.03 * w
+        twist = np.cos(1.3 * f * X + phase * 0.7)  # the ribbon turning: wider and narrower
+        half = width * (0.55 + 0.45 * np.abs(twist))
+        v = (Y - centre) / np.maximum(half, 1e-4)  # -1..1 across the ribbon
+        inside = 1 - smooth(0.96, 1.0, np.abs(v))
+        # Glass: clear in the middle, deeper colour at the edges, a sheen along one side.
+        body = mix(c * 1.12, c * 0.7, np.abs(v) ** 1.6)
+        body = mix(body, shine, gauss(v + 0.45 * twist, 0.16) * 0.55)
+        body = mix(body, shine, gauss(np.abs(v) - 0.97, 0.025) * 0.8)  # lit rims
+        img = mix(img, body, inside * 0.82)
+        # A soft shadow below each ribbon.
+        img = img * (1 - 0.12 * gauss(v - 1.35, 0.35) * (1 - inside))[..., None]
+    return img
+
+
+def lagoon(X, Y, dark):
+    """A lagoon from above: turquoise shallows, a curve of sand and foam, deep water beyond."""
+    if dark:
+        deep, shallow, sand, foam = hexrgb("#03142b"), hexrgb("#0b5c74"), hexrgb("#2b2a3a"), hexrgb("#7ff0ff")
+    else:
+        deep, shallow, sand, foam = hexrgb("#0c4f8f"), hexrgb("#43d2d0"), hexrgb("#f3e3c4"), hexrgb("#ffffff")
+    w = flow(X, Y, 91, 1.0, 4)
+    shore = 0.12 - 0.45 * X + 0.22 * np.sin(2.2 * X + 0.4) + 0.05 * w  # sand to the lower right
+    d = Y - shore  # negative: water
+    water_depth = smooth(0.0, -0.75, d + 0.05 * w)
+    water = mix(shallow, deep, water_depth ** 0.8)
+    # Light dancing on the sand under the shallows.
+    caustic = np.abs(flow(X * 3, Y * 3, 92, 1.2, 2)) ** 0.35
+    water = mix(water, foam, (1 - caustic) * (1 - water_depth) * (0.16 if not dark else 0.12))
+    beach = mix(sand, sand * 0.88, smooth(0.0, 0.5, d))
+    img = np.where((d < 0)[..., None], water, beach)
+    # Wet sand and lines of foam following the shore.
+    img = mix(img, sand * 0.8 + shallow * 0.2, gauss(d - 0.006, 0.008) * 0.6)
+    for k, (off, width, a) in enumerate(((0.0, 0.004, 0.95), (-0.035, 0.003, 0.55), (-0.075, 0.0025, 0.35))):
+        wobble = 0.006 * np.sin(18 * X + 3 * k + 4 * w)
+        img = mix(img, foam, gauss(d - off - wobble, width) * a * (1.0 if not dark else 0.9))
+    if dark:
+        img = mix(img, foam, gauss(d, 0.03) * 0.12)  # the foam's glow at night
+    return img
+
+
+def peaks(X, Y, dark):
+    """Snowy peaks against the sky: morning light, or a night full of stars."""
+    if dark:
+        sky_top, sky_low = hexrgb("#050816"), hexrgb("#1b2450")
+        rock_far, rock_near, snow = hexrgb("#222b52"), hexrgb("#0b1022"), hexrgb("#a9bcef")
+    else:
+        sky_top, sky_low = hexrgb("#5f9fe0"), hexrgb("#f6dcc7")
+        rock_far, rock_near, snow = hexrgb("#8193b8"), hexrgb("#3a4766"), hexrgb("#ffffff")
+    img = mix(sky_top, sky_low, smooth(-0.5, 0.2, Y))
+    if dark:
+        # Stars: one in some cells of a fine grid, each at its own place and brightness.
+        cell = 0.012
+        gx, gy = np.floor(X / cell), np.floor(Y / cell)
+        h = np.sin(gx * 127.1 + gy * 311.7) * 43758.5453
+        h = h - np.floor(h)
+        h2 = np.sin(gx * 269.5 + gy * 183.3) * 43758.5453
+        h2 = h2 - np.floor(h2)
+        sx = (gx + 0.2 + 0.6 * h) * cell
+        sy = (gy + 0.2 + 0.6 * h2) * cell
+        star = gauss(np.hypot(X - sx, Y - sy), 0.0007) * (h > 0.7) * (0.4 + 0.6 * h2)
+        img = mix(img, hexrgb("#ffffff"), star * smooth(0.25, -0.3, Y))
+        img = mix(img, hexrgb("#6f7fd8"), gauss(np.hypot(X + 0.4, Y + 0.25), 0.4) * 0.12)
+    for k, (base, scale, amp, seed) in enumerate(((0.06, 2.6, 0.2, 201), (0.24, 3.6, 0.13, 202))):
+        rng = np.random.default_rng(seed)
+        phases = rng.uniform(0, 6.28, 10)
+        # The skyline: ridged, so the tops are sharp.
+        line = np.full_like(X, base)
+        f, a = scale, amp
+        for i in range(5):
+            line -= a * (1 - np.abs(np.sin(f * X + phases[i])))
+            f *= 2.2
+            a *= 0.45
+        below = Y - line
+        # Spurs running down from the tops, left and right; the light comes from the left, so the
+        # faces turned that way are lit and the edge between is sharp.
+        slope = np.zeros_like(X)
+        f, a = scale * 2.0, 1.0
+        for i in range(4):
+            lean = 0.7 if i % 2 == 0 else -0.7
+            u = f * (X + lean * below) + phases[5 + i]
+            slope += a * -np.sign(np.sin(u)) * np.cos(u)
+            f *= 2.1
+            a *= 0.5
+        lit = smooth(0.15, -0.15, slope)
+        rock = mix(rock_far, rock_near, np.full_like(X, float(k)))
+        face = mix(rock * 0.78, rock * 1.25, lit)
+        # Snow on the high slopes: more on the lit faces, thinning lower down.
+        high = smooth(0.0, -0.14, line)
+        cap = smooth(0.05 + 0.08 * lit, 0.0, below) * high
+        face = mix(face, mix(snow * 0.7, snow, lit), np.clip(cap * 1.4, 0, 1))
+        face = mix(face, sky_low, np.full_like(X, 0.28 * (1 - k)))
+        img = mix(img, face, smooth(-0.0012, 0.0012, below))
+    # Mist at the foot of the mountains.
+    img = mix(img, sky_low, smooth(0.12, 0.5, Y) * 0.45)
+    return img
+
+
 WALLPAPERS = {
     "Tide": (tide, "A deep blue sheet of glass sweeping across a misty field."),
     "Bloom": (bloom, "Warm orbs of light in plum and peach."),
     "Grove": (grove, "Soft green light through leaves."),
     "Aurora": (aurora, "A grainy spectrum of colour drifting through fog."),
+    "Hills": (hills, "Rolling hills fading into haze under a low sun."),
+    "Dune": (dune, "Sand dunes with sharp crests, one face lit and one in shade."),
+    "Ribbon": (ribbon, "Ribbons of liquid glass folding through soft light."),
+    "Lagoon": (lagoon, "A lagoon from above: turquoise shallows, sand and foam."),
+    "Peaks": (peaks, "Snowy peaks in morning light, or under a night full of stars."),
 }
 
 
-GRAIN = {"Bloom": 3.5, "Aurora": 5.0}
+GRAIN = {"Bloom": 3.5, "Aurora": 5.0, "Dune": 2.4}
 
 
 def render(fn, w, h, dark, grain=1.4):
@@ -212,7 +405,10 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "system_files"
     preview = "--preview" in sys.argv
     sizes = [(1600, 1000)] if preview else SIZES
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else list(WALLPAPERS)
     for name, (fn, description) in WALLPAPERS.items():
+        if name not in only:
+            continue
         root = os.path.join(out, "usr/share/wallpapers", f"Airly{name}")
         for dark, sub in ((False, "images"), (True, "images_dark")):
             os.makedirs(os.path.join(root, "contents", sub), exist_ok=True)

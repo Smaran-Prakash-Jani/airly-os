@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Description": "Ribbons of liquid glass folding through soft light.",
+        "Id": "AirlyRibbon",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Airly Ribbon"
+    }
+}

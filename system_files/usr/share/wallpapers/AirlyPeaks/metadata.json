@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Description": "Snowy peaks in morning light, or under a night full of stars.",
+        "Id": "AirlyPeaks",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Airly Peaks"
+    }
+}

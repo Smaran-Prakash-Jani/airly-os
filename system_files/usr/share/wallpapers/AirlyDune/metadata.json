@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Description": "Sand dunes with sharp crests, one face lit and one in shade.",
+        "Id": "AirlyDune",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Airly Dune"
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Description": "A lagoon from above: turquoise shallows, sand and foam.",
+        "Id": "AirlyLagoon",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Airly Lagoon"
+    }
+}

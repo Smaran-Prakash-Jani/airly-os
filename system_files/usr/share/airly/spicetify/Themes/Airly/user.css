@@ -1,0 +1,62 @@
+/* Airly OS's theme for Spotify (Spicetify): rounded panes like Airly's windows, Inter, pill
+   buttons, and a soft glass sheen on the sidebar and player. Colours: color.ini. */
+:root {
+    --airly-radius: 14px;
+    --airly-radius-small: 9px;
+    --airly-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 45%);
+}
+
+body, .encore-text, input, button {
+    font-family: "Inter", "Inter Variable", system-ui, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* The panes: rounded, with a little room between them. */
+.Root__nav-bar, .Root__main-view, .Root__right-sidebar, .main-nowPlayingBar-nowPlayingBar,
+.Root__now-playing-bar {
+    border-radius: var(--airly-radius) !important;
+    overflow: hidden;
+}
+.Root__nav-bar, .Root__right-sidebar, .Root__now-playing-bar {
+    background-image: var(--airly-gloss);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 6px 24px rgba(0, 0, 0, 0.12);
+}
+
+/* Cards and covers: rounder, lifting a little under the pointer. */
+.main-card-card, .Card {
+    border-radius: var(--airly-radius) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.main-card-card:hover, .Card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+.main-cardImage-image, .main-image-image, .cover-art, .main-entityHeader-image {
+    border-radius: var(--airly-radius-small) !important;
+}
+
+/* Buttons and fields as pills; the play button in the accent colour. */
+button, .main-topBar-searchBar, input[type="search"], .x-searchInput-searchInputInput {
+    border-radius: 999px !important;
+}
+.main-playButton-PlayButton button, .main-playPauseButton-button, .encore-bright-accent-set {
+    background-color: var(--spice-button) !important;
+    color: #fff !important;
+}
+
+/* The playback bar and volume: thin, rounded, the accent colour. */
+.progress-bar {
+    --progress-bar-height: 4px;
+    --fg-color: var(--spice-button);
+    border-radius: 999px;
+}
+
+/* Lists: rounded rows. */
+.main-trackList-trackListRow {
+    border-radius: var(--airly-radius-small) !important;
+}
+
+/* Scrollbars: thin, like Airly's. */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(127, 127, 127, 0.35); border-radius: 999px; }
+::-webkit-scrollbar-track { background: transparent; }

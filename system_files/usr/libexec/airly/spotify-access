@@ -1,0 +1,12 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Airly OS
+# Lets the people who administer this computer (group wheel) change Spotify's app files, so
+# Spicetify can style Spotify for them (spotify-style). Spotify is a system-wide Flatpak whose
+# files only root may change; each update brings new ones, so this runs again on every update.
+set -eu
+deployment=$(readlink -f /var/lib/flatpak/app/com.spotify.Client/x86_64/stable/active 2>/dev/null) || exit 0
+app="${deployment}/files/extra/share/spotify"
+[[ -d "${app}" ]] || exit 0
+chgrp -R wheel "${app}"
+chmod -R g+w "${app}"

@@ -1,0 +1,13 @@
+[Unit]
+Description=Style Spotify like Airly (Spicetify)
+Documentation=https://github.com/Smaran-Prakash-Jani/airly-os
+After=plasma-kded6.service
+
+[Service]
+Type=oneshot
+# Stays "active" until logout, so the path unit doesn't start it over and over.
+RemainAfterExit=yes
+ExecStart=/usr/libexec/airly/spotify-style
+
+[Install]
+WantedBy=plasma-workspace.target

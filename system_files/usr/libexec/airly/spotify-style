@@ -1,0 +1,58 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Airly OS
+# Styles Spotify (the Flatpak) with Spicetify: Airly's theme, light or dark like the desktop, the
+# Marketplace (more themes and extensions, such as Spicy Lyrics) and Listening Stats. Runs at
+# login and when Spotify first makes its settings (airly-spotify-style.path); does nothing until
+# Spotify has been opened once, and nothing more while Spotify, the theme and the look are the
+# same as last time. [Airly] SpotifyStyle=false in kdeglobals puts Spotify back as it was.
+set -u
+prefs="${HOME}/.var/app/com.spotify.Client/config/spotify/prefs"
+deployment=$(readlink -f "${AIRLY_SPOTIFY_DEPLOYMENT:-/var/lib/flatpak/app/com.spotify.Client/x86_64/stable/active}" 2>/dev/null) || exit 0
+app="${deployment}/files/extra/share/spotify"
+[[ -f "${prefs}" && -d "${app}/Apps" ]] || exit 0
+config="${XDG_CONFIG_HOME:-${HOME}/.config}/spicetify"
+state="${XDG_STATE_HOME:-${HOME}/.local/state}/airly"
+mark="${state}/spotify-style"
+mkdir -p "${state}"
+spicetify=("${AIRLY_SPICETIFY:-/usr/bin/spicetify}" --no-restart --quiet)
+
+if [[ "$(kreadconfig6 --file kdeglobals --group Airly --key SpotifyStyle --default true)" != "true" ]]; then
+    if [[ -f "${mark}" ]]; then
+        "${spicetify[@]}" restore && rm -f "${mark}"
+    fi
+    exit 0
+fi
+if [[ ! -w "${app}/Apps" ]]; then
+    echo "Spotify's files can't be changed yet (airly-spotify-access makes them writable)." >&2
+    exit 0
+fi
+
+scheme=Light
+[[ "$(kreadconfig6 --file kdeglobals --group General --key ColorScheme)" == *Dark* ]] && scheme=Dark
+theme_sum=$(cat /usr/share/airly/spicetify/Themes/Airly/* | sha256sum | cut -c1-16)
+wanted="${deployment} ${theme_sum} ${scheme}"
+[[ -f "${mark}" && "$(cat "${mark}")" == "${wanted}" ]] && exit 0
+
+# Airly's theme and add-ons, fresh from the system each time.
+mkdir -p "${config}/Themes" "${config}/CustomApps"
+cp -rT /usr/share/airly/spicetify/Themes/Airly "${config}/Themes/Airly"
+for custom in marketplace listening-stats; do
+    rm -rf "${config}/CustomApps/${custom}"
+    cp -r "/usr/share/airly/spicetify/CustomApps/${custom}" "${config}/CustomApps/${custom}"
+done
+
+"${spicetify[@]}" config spotify_path "${app}" prefs_path "${prefs}" >/dev/null
+"${spicetify[@]}" config current_theme Airly color_scheme "${scheme}" inject_css 1 replace_colors 1 \
+    inject_theme_js 1 >/dev/null
+for custom in marketplace listening-stats; do
+    grep -Eq "^custom_apps *=.*\b${custom}\b" "${config}/config-xpui.ini" \
+        || "${spicetify[@]}" config custom_apps "${custom}" >/dev/null
+done
+# A new Spotify needs a new backup first; otherwise the theme goes in over the old one.
+if "${spicetify[@]}" backup apply >/dev/null 2>&1 || "${spicetify[@]}" apply >/dev/null 2>&1 \
+    || "${spicetify[@]}" restore backup apply >/dev/null 2>&1; then
+    printf '%s\n' "${wanted}" >"${mark}"
+else
+    echo "Spicetify could not style Spotify." >&2
+fi

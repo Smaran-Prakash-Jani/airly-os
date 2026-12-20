@@ -94,6 +94,25 @@ orbit_app orbit-relay v0.1.1 Orbit-Relay-0.1.1-linux-x86_64.AppImage \
     561a9ece975ebf4537b30edb6dd9b45298bfadb159da5adf83dd623d7f432022 orbit-relay \
     usr/share/icons/hicolor/256x256/apps/orbit-relay.png io.github.Smaran_Prakash_Jani.orbit-relay
 
+# Spicetify (LGPL-2.1), to style Spotify like Airly (libexec/airly/spotify-style), with the
+# Marketplace (MIT) for more themes and extensions, and Listening Stats (MIT).
+fetch https://github.com/spicetify/cli/releases/download/v2.46.7/spicetify-2.46.7-linux-amd64.tar.gz \
+    be73b8c82c445f0d5425ef6044d5d46330fb7a3413d81031225c71bba55bb3e2 /tmp/spicetify.tar.gz
+mkdir -p /usr/lib/spicetify
+tar xzf /tmp/spicetify.tar.gz -C /usr/lib/spicetify
+ln -sf /usr/lib/spicetify/spicetify /usr/bin/spicetify
+fetch https://github.com/spicetify/marketplace/releases/download/v1.0.12/marketplace.zip \
+    43c8ccff189636cf2a8e8b5ca77e87487d22599ff8dc53b692170f92cbbb4e16 /tmp/marketplace.zip
+fetch https://github.com/Xndr2/listening-stats/releases/download/v3.2/listening-stats.zip \
+    52c5579999b676e9e9b0910bed120d325102d1494431766bca0ba0fab390c2be /tmp/listening-stats.zip
+mkdir -p /usr/share/airly/spicetify/CustomApps
+python3 -m zipfile -e /tmp/marketplace.zip /tmp/marketplace
+mv /tmp/marketplace/marketplace-dist /usr/share/airly/spicetify/CustomApps/marketplace
+python3 -m zipfile -e /tmp/listening-stats.zip /usr/share/airly/spicetify/CustomApps
+test -f /usr/share/airly/spicetify/CustomApps/marketplace/index.js
+test -f /usr/share/airly/spicetify/CustomApps/listening-stats/manifest.json
+rm -rf /tmp/spicetify.tar.gz /tmp/marketplace.zip /tmp/marketplace /tmp/listening-stats.zip
+
 # The screen saver's ASCII scenes (components/screensaver; listed in
 # /usr/share/airly/screensaver/scenes.json, stills alongside). Too big for the source tree, so they
 # are files of the repository's "scenes-1" release.
@@ -309,6 +328,9 @@ systemctl --global enable airly-migrate-shell.service
 systemctl --global enable airly-update-check.timer
 # Flatpak apps get plain names at boot and whenever they change (see app-names).
 systemctl enable airly-app-names.service airly-app-names.path
+# Spotify styled like Airly with Spicetify (see spotify-access and spotify-style).
+systemctl enable airly-spotify-access.service airly-spotify-access.path
+systemctl --global enable airly-spotify-style.service airly-spotify-style.path
 
 ### NVIDIA #####################################################################
 if [[ "${VARIANT}" == "nvidia" ]]; then

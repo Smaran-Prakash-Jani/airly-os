@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Category": "",
+        "Description": "The Airly wallpapers, moving: flowing glass, drifting colour, washing water, twinkling stars",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "org.airlyos.live",
+        "License": "GPL-3.0-or-later",
+        "Name": "Airly Live",
+        "Website": "https://github.com/Smaran-Prakash-Jani/airly-os"
+    },
+    "Keywords": "live;animated;video;moving;airly",
+    "X-KDE-ParentApp": "org.kde.plasmashell"
+}

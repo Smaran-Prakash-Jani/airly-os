@@ -1,2 +1,10 @@
+[Greeter]
+WallpaperPlugin=org.airlyos.live
+
+[Greeter][Wallpaper][org.airlyos.live][General]
+# Windows behind the lock screen don't cover it: always moving.
+PauseWhenCovered=false
+Scene=Tide
+
 [Greeter][Wallpaper][org.kde.image][General]
 Image=/usr/share/wallpapers/AirlyTide/

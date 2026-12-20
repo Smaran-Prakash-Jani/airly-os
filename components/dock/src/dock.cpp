@@ -19,6 +19,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QIcon>
+#include <QJsonDocument>
+#include <QJsonArray>
 #include <QMimeDatabase>
 #include <QPainterPath>
 #include <QProcess>
@@ -357,6 +359,16 @@ void Dock::clearDoneTasks()
                }),
                list.end());
     writeTasks(list);
+}
+
+QString Dock::tasksJson() const
+{
+    return QString::fromUtf8(QJsonDocument(QJsonArray::fromVariantList(tasks())).toJson(QJsonDocument::Compact));
+}
+
+void Dock::markTask(int index, bool done)
+{
+    setTaskDone(index, done);
 }
 
 bool Dock::notchCharacter() const

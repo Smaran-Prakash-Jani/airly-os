@@ -6,7 +6,7 @@
             }
         ],
         "Category": "Date and Time",
-        "Description": "The date and time in the menu bar. Click it for Notification Centre: notifications stacked by app, and a calendar. New notifications come in as banners of glass.",
+        "Description": "The date and time in the menu bar. Click it for Notification Centre: notifications stacked by app, and widgets (calendar, weather, now playing, tasks, battery, system). New notifications come in as banners of glass.",
         "Icon": "preferences-system-time",
         "Id": "org.airlyos.clock",
         "License": "GPL-3.0-or-later",

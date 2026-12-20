@@ -1,0 +1,35 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Airly OS
+"""Prints the place chosen in the desktop's first Weather widget, as JSON ({} if none):
+{"city": ..., "latitude": ..., "longitude": ..., "unit": ...}. Notification Centre's weather card
+shows that place, so it is chosen once, in the widget."""
+import configparser
+import json
+import os
+import re
+from pathlib import Path
+
+config = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "plasma-org.kde.plasma.desktop-appletsrc"
+parser = configparser.RawConfigParser(strict=False, interpolation=None)
+parser.optionxform = str
+try:
+    parser.read(config, encoding="utf-8")
+except (OSError, configparser.Error):
+    print("{}")
+    raise SystemExit
+place = {}
+for section in parser.sections():
+    match = re.fullmatch(r"Containments\]\[(\d+)\]\[Applets\]\[(\d+)", section)
+    if not match or parser.get(section, "plugin", fallback="") != "org.airlyos.widget.weather":
+        continue
+    general = f"{section}][Configuration][General"
+    if parser.has_section(general) and parser.get(general, "city", fallback=""):
+        place = {
+            "city": parser.get(general, "city"),
+            "latitude": parser.getfloat(general, "latitude", fallback=0.0),
+            "longitude": parser.getfloat(general, "longitude", fallback=0.0),
+            "unit": parser.get(general, "unit", fallback="auto"),
+        }
+        break
+print(json.dumps(place))

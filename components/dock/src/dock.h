@@ -165,6 +165,10 @@ public Q_SLOTS:
     Q_SCRIPTABLE void showTitleBar(int top);
     Q_SCRIPTABLE void hideTitleBar();
     Q_SCRIPTABLE void toggleLaunchpad();
+    /// The notch's tasks as JSON ([{"text": ..., "done": ...}]), and ticking one off, for
+    /// Notification Centre's Tasks widget.
+    Q_SCRIPTABLE QString tasksJson() const;
+    Q_SCRIPTABLE void markTask(int index, bool done);
 
 Q_SIGNALS:
     void iconsResettingChanged();

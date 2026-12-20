@@ -8,7 +8,8 @@
 //    (Plasma's setting), to wait in Notification Centre. A swipe to the right sends it there at
 //    once; the close button on its corner clears it.
 //  - Notification Centre: a click on the clock slides in a column of glass on the right:
-//    notifications stacked by app (a click on a stack opens it), then a calendar.
+//    notifications stacked by app (a click on a stack opens it), then widgets: the calendar,
+//    weather, what's playing, tasks, battery and the system (CentreWidgets.qml), with Edit Widgets.
 // It is Plasma's notification service underneath (org.kde.notificationmanager): Do Not Disturb
 // (Focus in Control Centre), the apps' settings in System Settings and their sounds all apply.
 // Plasma's own notifications item is not in the menu bar, so this is the only one showing them.
@@ -514,9 +515,12 @@ PlasmoidItem {
                         }
                     }
 
-                    CalendarCard {
+                    // The calendar and the other widgets, with Edit Widgets under them.
+                    CentreWidgets {
                         width: parent.width
                         now: root.now
+                        open: root.open
+                        gap: root.gap
                     }
                 }
             }

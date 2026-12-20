@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <QVariantList>
+
 #include <KConfigWatcher>
 
 class QTimer;
@@ -65,6 +67,12 @@ class Dock : public QObject
     Q_PROPERTY(bool notch READ notch NOTIFY settingsChanged)
     /// Files kept on the notch's shelf, to drag somewhere else later.
     Q_PROPERTY(QList<QUrl> shelf READ shelf WRITE setShelf NOTIFY shelfChanged)
+    /// The notch's tasks, in order: maps with text and done.
+    Q_PROPERTY(QVariantList tasks READ tasks NOTIFY tasksChanged)
+    /// The notch's little dot-matrix face lives in the tab while nothing else shows there.
+    Q_PROPERTY(bool notchCharacter READ notchCharacter NOTIFY settingsChanged)
+    /// The notch writes "hello" when a session starts.
+    Q_PROPERTY(bool notchHello READ notchHello NOTIFY settingsChanged)
     /// How tall the menu bar at the top of the screen is (Plasma's top panel), in logical
     /// pixels; 0 while unknown. The notch is exactly this tall, so it never reaches into the
     /// windows below the menu bar.
@@ -96,6 +104,16 @@ public:
     int menuBarHeight() const;
     QList<QUrl> shelf() const;
     void setShelf(const QList<QUrl> &files);
+    QVariantList tasks() const;
+    bool notchCharacter() const;
+    bool notchHello() const;
+    Q_INVOKABLE void addTask(const QString &text);
+    Q_INVOKABLE void setTaskDone(int index, bool done);
+    Q_INVOKABLE void removeTask(int index);
+    Q_INVOKABLE void clearDoneTasks();
+    /// True the first time it is asked in a login (the notch's "hello"); false after, also when the
+    /// dock restarts.
+    Q_INVOKABLE bool claimHello();
 
     /// Airly Glass is drawn behind this rounded rectangle of the window (empty rect: none).
     Q_INVOKABLE void setGlassRegion(QWindow *window, const QRectF &rect, qreal radius);
@@ -157,6 +175,7 @@ Q_SIGNALS:
     void trashFullChanged();
     void badgesChanged();
     void shelfChanged();
+    void tasksChanged();
     void menuBarHeightChanged();
     /// Launchpad should open, or close if it is open.
     void launchpadRequested();
@@ -184,6 +203,7 @@ private:
     QString m_trashFiles;
     bool m_trashFull = false;
     int m_menuBarHeight = 0;
+    void writeTasks(const QVariantList &tasks);
     mutable QList<QPair<QString, QString>> m_widgets; // name, icon of each installed widget, longest name first
     QTimer *m_menuBarRead = nullptr;
 

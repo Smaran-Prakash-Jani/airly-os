@@ -591,7 +591,19 @@ KCM.SimpleKCM {
             onToggled: kcm.notch = checked
         }
         Caption {
-            text: i18nc("@info", "Point at it for what's playing and this week's dates. Drop files on it to keep them on its shelf for later or send them to your phone.")
+            text: i18nc("@info", "Point at it for what's playing, this week's dates and your tasks. Drop files on it to keep them on its shelf for later or send them to your phone. While a song plays, it shows the line being sung.")
+        }
+        QQC2.CheckBox {
+            enabled: kcm.notch
+            text: i18nc("@option:check", "Let a little face live in the notch")
+            checked: kcm.notchCharacter
+            onToggled: kcm.notchCharacter = checked
+        }
+        QQC2.CheckBox {
+            enabled: kcm.notch
+            text: i18nc("@option:check", "Say hello in the notch at login")
+            checked: kcm.notchHello
+            onToggled: kcm.notchHello = checked
         }
         QQC2.CheckBox {
             text: i18nc("@option:check", "Show recent apps in the dock")

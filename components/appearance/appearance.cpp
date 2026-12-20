@@ -465,6 +465,8 @@ void AirlyAppearance::readDock()
     m_dockRecents = general.readEntry("ShowRecents", true);
     m_dockHideForMaximized = general.readEntry("HideForMaximized", true);
     m_notch = general.readEntry("Notch", true);
+    m_notchCharacter = general.readEntry("NotchCharacter", true);
+    m_notchHello = general.readEntry("NotchHello", true);
     m_dockMinimizeToApp = general.readEntry("MinimizeToApp", false);
     // KWin's Magic Lamp is the genie, its Squash the scale effect (Airly's kwinrc turns on Magic Lamp).
     const KConfigGroup plugins = m_kwin->group(QStringLiteral("Plugins"));
@@ -538,6 +540,34 @@ void AirlyAppearance::setDockHideForMaximized(bool on)
     }
     m_dockHideForMaximized = on;
     writeDock("HideForMaximized", on);
+}
+
+bool AirlyAppearance::notchCharacter() const
+{
+    return m_notchCharacter;
+}
+
+void AirlyAppearance::setNotchCharacter(bool on)
+{
+    if (on == m_notchCharacter) {
+        return;
+    }
+    m_notchCharacter = on;
+    writeDock("NotchCharacter", on);
+}
+
+bool AirlyAppearance::notchHello() const
+{
+    return m_notchHello;
+}
+
+void AirlyAppearance::setNotchHello(bool on)
+{
+    if (on == m_notchHello) {
+        return;
+    }
+    m_notchHello = on;
+    writeDock("NotchHello", on);
 }
 
 bool AirlyAppearance::notch() const

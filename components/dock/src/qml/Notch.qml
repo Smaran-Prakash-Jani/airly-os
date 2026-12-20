@@ -8,6 +8,10 @@
 // which keeps them for later (drag them out again anywhere), or Send to Phone (KDE Connect).
 // Plasma's on-screen messages (volume, brightness, "Performance Mode"...) drop down from it for a
 // moment as an island under the tab, instead of a popup in the corner.
+// It has more to say: while a song plays, the line being sung shows in the tab (kept within the
+// menu bar's height, so it covers no window); a little dot-matrix face lives in the tab while
+// nothing else does (NotchFace.qml); when a session starts it drops down and writes "hello"
+// (NotchHello.qml); and the panel has a page of tasks (NotchTasks.qml).
 // Hidden while a full-screen window is in front, and when turned off in Appearance.
 
 pragma ComponentBehavior: Bound
@@ -20,6 +24,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
 import org.kde.plasma.private.mpris as Mpris
 import org.airlyos.dock
+import org.airlyos.shell as Shell
 
 Window {
     id: notch
@@ -28,7 +33,7 @@ Window {
 
     // "idle" (the tab), "open" (pointed at) or "drop" (files dragged over it).
     property string mode: "idle"
-    property int page: 0 // 0 what's playing and the dates, 1 the shelf
+    property int page: 0 // 0 what's playing and the dates, 1 the shelf, 2 tasks
 
     readonly property var player: mpris.currentPlayer
     readonly property bool playing: !!player && player.playbackStatus === Mpris.PlaybackStatus.Playing
@@ -83,9 +88,58 @@ Window {
         }
     }
 
+    // The song's lyrics, line by line (org.airlyos.shell; off in Appearance). While they show, the
+    // tab widens to hold the line being sung between the cover and the level.
+    Shell.Lyrics {
+        id: lyrics
+        title: notch.player ? notch.player.track : ""
+        artist: notch.player ? notch.player.artist : ""
+        album: notch.player ? notch.player.album : ""
+        length: notch.player ? notch.player.length : 0
+        position: notch.player ? notch.player.position : 0
+        playing: notch.playing
+    }
+    Timer {
+        // MPRIS only reports the position when asked.
+        interval: 1000
+        repeat: true
+        triggeredOnStart: true
+        running: notch.playing && notch.visible && lyrics.available
+        onTriggered: notch.player.updatePosition()
+    }
+    readonly property int openTasks: Dock.tasks.filter(task => !task.done).length
+    readonly property bool showingLyrics: playing && lyrics.available
+    readonly property real lyricsWidth: Math.round(unit * 24)
+
+    // "hello", written in the notch once when a session starts (Dock.claimHello; off in Appearance).
+    property bool showingHello: false
+    readonly property real helloWidth: Math.round(unit * 17)
+    readonly property real helloHeight: barHeight + Math.round(unit * 5.4)
+    Timer {
+        id: helloStart
+        interval: 1400 // the desktop settles first
+        onTriggered: {
+            if (notch.visible && notch.mode === "idle") {
+                notch.showingHello = true
+                helloPen.start()
+            }
+        }
+    }
+    Timer {
+        id: helloPen
+        interval: 320 // the island opens, then the pen starts
+        onTriggered: helloWord.write()
+    }
+    Timer {
+        id: helloEnd
+        interval: 1500
+        onTriggered: notch.showingHello = false
+    }
+
     readonly property bool expanded: mode !== "idle"
-    readonly property real targetWidth: expanded ? panelWidth : showingOsd ? osdWidth : playing ? liveWidth : tabWidth
-    readonly property real targetHeight: expanded ? panelHeight : showingOsd ? osdHeight : barHeight
+    readonly property real targetWidth: expanded ? panelWidth : showingHello ? helloWidth : showingOsd ? osdWidth
+        : playing ? (showingLyrics ? lyricsWidth : liveWidth) : tabWidth
+    readonly property real targetHeight: expanded ? panelHeight : showingHello ? helloHeight : showingOsd ? osdHeight : barHeight
     // How open it is, 0 the tab .. 1 the panel: the panel's contents follow it.
     readonly property real openness: Math.max(0, Math.min(1, (shape.h - barHeight) / (panelHeight - barHeight)))
 
@@ -96,7 +150,9 @@ Window {
 
     LayerShell.Window.scope: "notch"
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
-    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+    // The keyboard only while the tasks page is open, for typing a task.
+    LayerShell.Window.keyboardInteractivity: expanded && page === 2 ? LayerShell.Window.KeyboardInteractivityOnDemand
+                                                                    : LayerShell.Window.KeyboardInteractivityNone
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop
     LayerShell.Window.exclusionZone: -1
 
@@ -114,7 +170,7 @@ Window {
         id: closeTimer
         interval: 320 // longer after files land on the shelf, to see them there
         onTriggered: {
-            if (!hover.hovered && !notch.dragInside) {
+            if (!hover.hovered && !notch.dragInside && !(notch.page === 2 && tasksPage.typing)) {
                 notch.mode = "idle"
             }
         }
@@ -133,7 +189,12 @@ Window {
         Dock.setInputRegion(notch, Qt.rect(shape.leftEdge - notch.ear - grow, 0, shape.w + 2 * (notch.ear + grow), Math.min(shape.h, notch.expanded ? shape.h : notch.barHeight)))
     }
     onVisibleChanged: if (visible) Qt.callLater(syncRegion)
-    Component.onCompleted: Qt.callLater(syncRegion)
+    Component.onCompleted: {
+        Qt.callLater(syncRegion)
+        if (Dock.claimHello()) {
+            helloStart.start()
+        }
+    }
 
     Item {
         id: shape
@@ -279,6 +340,7 @@ Window {
                 layer.enabled: true
             }
             Row {
+                id: bars
                 anchors.right: parent.right
                 anchors.rightMargin: Math.round(notch.barHeight * 0.6)
                 anchors.verticalCenter: parent.verticalCenter
@@ -303,6 +365,70 @@ Window {
                         }
                     }
                 }
+            }
+            // The line being sung, between the cover and the level; each new line rises in.
+            Text {
+                id: liveLyric
+                anchors.left: liveCover.right
+                anchors.leftMargin: Math.round(notch.barHeight * 0.45)
+                anchors.right: bars.left
+                anchors.rightMargin: Math.round(notch.barHeight * 0.45)
+                anchors.verticalCenter: parent.verticalCenter
+                visible: notch.showingLyrics
+                text: lyrics.line
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                color: "white"
+                font.pixelSize: Math.round(notch.barHeight * 0.42)
+                font.weight: Font.DemiBold
+                Connections {
+                    target: lyrics
+                    function onCurrentChanged() {
+                        lyricRise.restart()
+                    }
+                }
+                ParallelAnimation {
+                    id: lyricRise
+                    NumberAnimation { target: liveLyric; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: liveLyric; property: "anchors.verticalCenterOffset"; from: notch.barHeight * 0.3; to: 0; duration: 320; easing.type: Easing.OutCubic }
+                }
+            }
+        }
+
+        // The little face, while the tab has nothing else to show.
+        NotchFace {
+            x: shape.leftEdge + Math.round((shape.w - width) / 2)
+            y: Math.round((notch.barHeight - height) / 2)
+            width: implicitWidth
+            height: implicitHeight
+            dot: Math.max(2, Math.round(notch.barHeight * 0.1))
+            pointed: hover.hovered
+            alerted: notch.showingOsd
+            opacity: Dock.notchCharacter && !notch.playing && !notch.expanded && !notch.showingHello ? 1 : 0
+            visible: opacity > 0
+            running: visible
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+        }
+
+        // "hello", under the tab, when a session starts.
+        Item {
+            x: shape.leftEdge
+            y: notch.barHeight
+            width: shape.w
+            height: Math.max(0, shape.h - notch.barHeight)
+            clip: true
+            opacity: notch.showingHello ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: notch.showingHello ? 200 : 260 } }
+
+            NotchHello {
+                id: helloWord
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: Math.round(notch.unit * 0.1)
+                width: notch.helloWidth - Math.round(notch.unit * 2.4)
+                height: notch.helloHeight - notch.barHeight - Math.round(notch.unit * 0.7)
+                onWritten: helloEnd.start()
             }
         }
 
@@ -408,7 +534,8 @@ Window {
                     Repeater {
                         model: [
                             { icon: "media-playback-start-symbolic", text: qsTr("Now", "the notch's first page") },
-                            { icon: "folder-download-symbolic", text: qsTr("Shelf", "files kept for later") }
+                            { icon: "folder-download-symbolic", text: qsTr("Shelf", "files kept for later") },
+                            { icon: "checkbox-symbolic", text: qsTr("Tasks", "the notch's to-do list") }
                         ]
                         delegate: Rectangle {
                             id: tab
@@ -434,7 +561,9 @@ Window {
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: tab.index === 1 && Dock.shelf.length > 0 ? tab.modelData.text + " " + Dock.shelf.length : tab.modelData.text
+                                    text: tab.index === 1 && Dock.shelf.length > 0 ? tab.modelData.text + " " + Dock.shelf.length
+                                        : tab.index === 2 && notch.openTasks > 0 ? tab.modelData.text + " " + notch.openTasks
+                                        : tab.modelData.text
                                     color: "white"
                                     font.weight: Font.DemiBold
                                 }
@@ -515,6 +644,17 @@ Window {
                             text: notch.player ? (notch.player.artist || "") : ""
                             visible: text !== ""
                             color: Qt.rgba(1, 1, 1, 0.6)
+                            elide: Text.ElideRight
+                        }
+                        // The line being sung.
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.topMargin: Math.round(notch.unit * 0.25)
+                            text: lyrics.line
+                            visible: notch.showingLyrics && text !== ""
+                            textFormat: Text.PlainText
+                            color: Kirigami.Theme.highlightColor
+                            font.weight: Font.DemiBold
                             elide: Text.ElideRight
                         }
                         Item { Layout.fillHeight: true }
@@ -752,6 +892,17 @@ Window {
                             TapHandler { onTapped: Qt.openUrlExternally(file.modelData) }
                         }
                     }
+                }
+
+                // Tasks: type one, tick them off.
+                NotchTasks {
+                    id: tasksPage
+                    anchors.top: tabs.bottom
+                    anchors.topMargin: Math.round(notch.unit * 0.7)
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    unit: notch.unit
+                    visible: notch.mode !== "drop" && notch.page === 2
                 }
 
                 // Files dragged over the notch: drop them on the shelf, or send them to a phone.

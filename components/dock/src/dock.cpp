@@ -87,6 +87,10 @@ Dock::Dock(QObject *parent)
             Q_EMIT shelfChanged();
             return;
         }
+        if (changed.name() == "Tasks"_L1) {
+            Q_EMIT tasksChanged();
+            return;
+        }
         if (changed.name() != "General"_L1) {
             return;
         }
@@ -280,6 +284,103 @@ void Dock::setShelf(const QList<QUrl> &files)
     shelfGroup.writeEntry("Files", entries, KConfig::Notify);
     m_config->sync();
     Q_EMIT shelfChanged();
+}
+
+// The notch's tasks: [Tasks] Items in airlydockrc, one entry each, "1\t" or "0\t" (done or not)
+// and the text.
+QVariantList Dock::tasks() const
+{
+    QVariantList tasks;
+    const QStringList entries = m_config->group(u"Tasks"_s).readEntry("Items", QStringList());
+    for (const QString &entry : entries) {
+        const bool done = entry.startsWith(u"1\t"_s);
+        const QString text = entry.section(u'\t', 1);
+        if (!text.isEmpty()) {
+            tasks.append(QVariantMap{{u"text"_s, text}, {u"done"_s, done}});
+        }
+    }
+    return tasks;
+}
+
+void Dock::writeTasks(const QVariantList &tasks)
+{
+    QStringList entries;
+    for (const QVariant &task : tasks) {
+        const QVariantMap map = task.toMap();
+        const QString text = map.value(u"text"_s).toString().simplified();
+        if (!text.isEmpty()) {
+            entries.append((map.value(u"done"_s).toBool() ? u"1\t"_s : u"0\t"_s) + text);
+        }
+    }
+    KConfigGroup group = m_config->group(u"Tasks"_s);
+    group.writeEntry("Items", entries, KConfig::Notify);
+    m_config->sync();
+    Q_EMIT tasksChanged();
+}
+
+void Dock::addTask(const QString &text)
+{
+    if (text.simplified().isEmpty()) {
+        return;
+    }
+    QVariantList list = tasks();
+    list.append(QVariantMap{{u"text"_s, text}, {u"done"_s, false}});
+    writeTasks(list);
+}
+
+void Dock::setTaskDone(int index, bool done)
+{
+    QVariantList list = tasks();
+    if (index < 0 || index >= list.size()) {
+        return;
+    }
+    QVariantMap task = list.at(index).toMap();
+    task[u"done"_s] = done;
+    list[index] = task;
+    writeTasks(list);
+}
+
+void Dock::removeTask(int index)
+{
+    QVariantList list = tasks();
+    if (index >= 0 && index < list.size()) {
+        list.removeAt(index);
+        writeTasks(list);
+    }
+}
+
+void Dock::clearDoneTasks()
+{
+    QVariantList list = tasks();
+    list.erase(std::remove_if(list.begin(), list.end(), [](const QVariant &task) {
+                   return task.toMap().value(u"done"_s).toBool();
+               }),
+               list.end());
+    writeTasks(list);
+}
+
+bool Dock::notchCharacter() const
+{
+    return group().readEntry("NotchCharacter", true);
+}
+
+bool Dock::notchHello() const
+{
+    return group().readEntry("NotchHello", true);
+}
+
+bool Dock::claimHello()
+{
+    // A mark in the session's runtime folder, which goes when the user logs out.
+    const QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    if (runtime.isEmpty()) {
+        return false;
+    }
+    QFile mark(runtime + u"/airly-notch-hello"_s);
+    if (mark.exists()) {
+        return false;
+    }
+    return mark.open(QIODevice::WriteOnly) && notchHello();
 }
 
 void Dock::shareToPhone(const QList<QUrl> &urls)

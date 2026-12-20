@@ -53,6 +53,9 @@ class AirlyAppearance : public KQuickConfigModule
     Q_PROPERTY(bool dockRecents READ dockRecents WRITE setDockRecents NOTIFY dockChanged)
     Q_PROPERTY(bool dockHideForMaximized READ dockHideForMaximized WRITE setDockHideForMaximized NOTIFY dockChanged)
     Q_PROPERTY(bool notch READ notch WRITE setNotch NOTIFY dockChanged)
+    // The notch's dot-matrix face, and its "hello" when a session starts.
+    Q_PROPERTY(bool notchCharacter READ notchCharacter WRITE setNotchCharacter NOTIFY dockChanged)
+    Q_PROPERTY(bool notchHello READ notchHello WRITE setNotchHello NOTIFY dockChanged)
     /// Windows minimise into their app's icon instead of beside the Trash.
     Q_PROPERTY(bool dockMinimizeToApp READ dockMinimizeToApp WRITE setDockMinimizeToApp NOTIFY dockChanged)
     /// How windows minimise into the dock: "genie" (bends in, the default) or "scale" (shrinks in).
@@ -110,6 +113,10 @@ public:
     void setDockHideForMaximized(bool on);
     bool notch() const;
     void setNotch(bool on);
+    bool notchCharacter() const;
+    void setNotchCharacter(bool on);
+    bool notchHello() const;
+    void setNotchHello(bool on);
     bool dockMinimizeToApp() const;
     QString minimizeEffect() const;
     void setMinimizeEffect(const QString &effect);
@@ -174,6 +181,8 @@ private:
     bool m_dockRecents = true;
     bool m_dockHideForMaximized = true;
     bool m_notch = true;
+    bool m_notchCharacter = true;
+    bool m_notchHello = true;
     bool m_dockMinimizeToApp = false;
     QString m_minimizeEffect = QStringLiteral("genie");
     bool m_screenSaver = true;

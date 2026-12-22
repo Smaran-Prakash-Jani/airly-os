@@ -62,6 +62,7 @@ void Apps::applyQuery()
         }
     }
     endResetModel();
+    ++m_revision;
     Q_EMIT countChanged();
 }
 
@@ -108,7 +109,12 @@ void Apps::setQuery(const QString &query)
     Q_EMIT queryChanged();
 }
 
-QVariantMap Apps::at(int row) const
+int Apps::revision() const
+{
+    return m_revision;
+}
+
+QVariantMap Apps::at(int row, int) const
 {
     if (row < 0 || row >= m_shown.size()) {
         return {};

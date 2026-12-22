@@ -18,6 +18,8 @@ class Apps : public QAbstractListModel
 
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY queryChanged)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    /// Goes up with every change of the list, also when the count stays the same.
+    Q_PROPERTY(int revision READ revision NOTIFY countChanged)
 
 public:
     enum Role {
@@ -39,7 +41,9 @@ public:
     /// Reads the installed apps again. Launchpad does so as it opens: word of an install can be missed.
     Q_INVOKABLE void reload();
     /// Name, icon and storage id of the app at `row` of the current (filtered) list, for paged views.
-    Q_INVOKABLE QVariantMap at(int row) const;
+    /// `revision` is there for bindings: naming it makes them read again when the list changes.
+    Q_INVOKABLE QVariantMap at(int row, int revision) const;
+    int revision() const;
     /// Starts the app with this storage id: the one shown under the pointer, whatever its place in
     /// the list is by now.
     Q_INVOKABLE void launch(const QString &storageId);
@@ -54,4 +58,5 @@ private:
     KService::List m_all;
     KService::List m_shown;
     QString m_query;
+    int m_revision = 0;
 };

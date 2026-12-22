@@ -10,6 +10,8 @@ plasmashell > $O/plasmashell.log 2>&1 &
 sleep 9
 airly-dock > $O/dock.log 2>&1 & sleep 3
 qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.loadedEffects > $O/effects.txt
+if [ -n "$S" ]; then kscreen-doctor -o | head -20; kscreen-doctor output.1.scale.$S; sleep 3; fi
+echo "SCALE ($NAME): $(rec scale)" | tee $O/scale.txt; [ -z "$S" ] || rec scale | grep -q "^$S" || { echo "wrong scale"; pkill -x kwin_wayland; exit 1; }
 mkdir -p $HOME/d/{Music,Photos,Work,Letters}; touch $HOME/d/{a,b,c,d,e}.txt
 dolphin --new-window $HOME/d > $O/dolphin.log 2>&1 & sleep 4
 rec place dolphin 260 120 760 480; sleep 1
@@ -20,15 +22,18 @@ scene full-in 5.5 rec fullScreen dolphin true
 scene full-out 5.5 rec fullScreen dolphin false
 scene fill-in 2 rec fill dolphin true;  sleep .5
 scene fill-out 2 rec fill dolphin false; sleep .5
+rec shot $O/rest-after-fill.png; sleep .5
 scene minimise 2.5 rec minimise dolphin true; sleep .5
 scene restore 2.5 rec minimise dolphin false; sleep .5
 rec place dolphin 260 120 760 480; sleep .7; rec move 640 135; sleep .3
 scene drag 2.5 rec drag 160 60 400 3; sleep .5
 rec place dolphin 260 120 760 480; sleep .7; rec move 1022 602; sleep .3
+rec shot $O/rest-after-drag.png; sleep .5
 scene resize 2.5 rec drag 120 60 500 3; sleep .5
 konsole > $O/konsole.log 2>&1 & sleep 4
 rec place konsole 300 150 700 420; sleep 1
 scene term-in 5.5 rec fullScreen konsole true
+rec shot $O/full-screen.png; sleep .5
 scene term-out 5.5 rec fullScreen konsole false
 rec windows >> $O/windows.txt
 # Launchpad: 40 apps that only note that they ran, then a new one is installed while it is running

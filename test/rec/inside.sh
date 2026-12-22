@@ -12,7 +12,7 @@ cmake --install /b/rec
 wait; grep -E "error|FAILED" -A4 /out/build.log | head -60
 set +e
 if [ $1 != old ]; then [ -e /out/broken ] && exit 1; for p in $(cat test/build.txt); do cmake --install /b/$(basename $p); done; cp -a test/system_files/. /; grep -A2 Effect-slide /etc/xdg/kwinrc; fi
-[ $1 = new150 ] && export S=1.5 W=1280 H=800 LX=640 LY=142
+[ $1 = new150 ] && export S=1.5 W=1920 H=1200
 sed -i "s/^const slideTime = 650;/const slideTime = 2600;/; s/^const slideTime = 1100;/const slideTime = 4400;/" /usr/share/kwin/scripts/airly-fullscreen/contents/code/main.js; grep "^const slideTime" /usr/share/kwin/scripts/airly-fullscreen/contents/code/main.js
 /test/rec/run.sh $1
 chmod -R a+rwX /out

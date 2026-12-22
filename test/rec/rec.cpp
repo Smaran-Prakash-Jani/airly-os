@@ -58,6 +58,22 @@ public:
     bool paintScreen(const RenderTarget &target, const RenderViewport &viewport, int mask, const Region &region, LogicalOutput *screen) override
     {
         const bool ok = effects->paintScreen(target, viewport, mask, region, screen);
+        m_scale = viewport.scale();
+        if (ok && !m_shot.isEmpty()) {
+            // every device pixel, to judge how sharp it is
+            const Rect all = viewport.renderRect().rounded();
+            const QSize size = (viewport.renderRect().size() * viewport.scale()).toSize();
+            auto texture = GLTexture::allocate(GL_RGBA8, size);
+            GLFramebuffer framebuffer(texture.get());
+            framebuffer.blitFromRenderTarget(target, viewport, all, Rect(QPoint(0, 0), size));
+            QImage image(size, QImage::Format_RGBA8888);
+            GLFramebuffer::pushFramebuffer(&framebuffer);
+            glPixelStorei(GL_PACK_ALIGNMENT, 4);
+            glReadPixels(0, 0, size.width(), size.height(), GL_RGBA, GL_UNSIGNED_BYTE, image.bits());
+            GLFramebuffer::popFramebuffer();
+            image.flipped(Qt::Vertical).convertToFormat(QImage::Format_RGB888).save(m_shot, "PNG", 80);
+            m_shot.clear();
+        }
         if (!m_on || !ok || m_frames.size() >= 200) {
             return ok;
         }
@@ -90,6 +106,8 @@ public:
 
 public Q_SLOTS:
     void start() { m_frames.clear(); m_log.clear(); m_clock.restart(); m_on = true; }
+    void shot(const QString &file) { m_shot = file; effects->addRepaintFull(); }
+    double scale() const { return m_scale; }
     int stop(const QString &folder)
     {
         m_on = false;
@@ -160,6 +178,8 @@ private:
 
     Pointer m_pointer;
     QPointF m_at;
+    QString m_shot;
+    double m_scale = 0;
     bool m_on = false;
     QElapsedTimer m_clock;
     QList<QImage> m_frames;

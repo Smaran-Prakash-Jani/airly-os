@@ -4,6 +4,7 @@ mkdir -p /var/roothome /var/log /var/cache /var/tmp /var/lib; export HOME=/var/r
 cd /src
 components/install-build-deps.sh glass wobble dock > /out/deps.log 2>&1 || { tail -20 /out/deps.log; exit 1; }
 make() { cmake -S $1 -B /b/$(basename $1) -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr >/out/cmake.log && cmake --build /b/$(basename $1); }
+dnf5 -y install dbus-daemon qt6-qttools >> /out/deps.log 2>&1
 make test/rec
 ( [ $1 = old ] || for p in $(cat test/build.txt); do make $p || touch /out/broken; done ) > /out/build.log 2>&1 &
 cp -a system_files/. /; for p in parts/*; do cp -a $p/. /; done

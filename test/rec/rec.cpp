@@ -20,6 +20,7 @@
 #include <linux/input-event-codes.h>
 
 using namespace KWin;
+using namespace Qt::StringLiterals;
 
 class Pointer : public InputDevice
 {
@@ -74,12 +75,12 @@ public:
         glPixelStorei(GL_PACK_ALIGNMENT, 4);
         glReadPixels(0, 0, half.width(), half.height(), GL_RGBA, GL_UNSIGNED_BYTE, image.bits());
         GLFramebuffer::popFramebuffer();
-        QString line = QString::number(m_clock.elapsed()) + (effects->activeFullScreenEffect() ? u" slide"_qs : u" -"_qs);
+        QString line = QString::number(m_clock.elapsed()) + (effects->activeFullScreenEffect() ? u" slide"_s : u" -"_s);
         for (EffectWindow *w : effects->stackingOrder()) {
             if (w->isNormalWindow() && !w->isSpecialWindow()) {
                 const RectF g = w->frameGeometry();
                 line += QStringLiteral(" | %1 %2,%3 %4x%5%6%7").arg(w->windowClass().section(u' ', 0, 0)).arg(g.x()).arg(g.y()).arg(g.width()).arg(g.height())
-                            .arg(w->isFullScreen() ? u" FULL"_qs : QString(), w->isOnAllDesktops() ? u" ALL"_qs : QString());
+                            .arg(w->isFullScreen() ? u" FULL"_s : QString(), w->isOnAllDesktops() ? u" ALL"_s : QString());
             }
         }
         m_frames.append(image);
@@ -110,7 +111,7 @@ public Q_SLOTS:
         for (EffectWindow *w : effects->stackingOrder()) {
             const RectF g = w->frameGeometry();
             out << QStringLiteral("%1 [%2] %3,%4 %5x%6%7%8").arg(w->windowClass(), w->caption()).arg(g.x()).arg(g.y()).arg(g.width()).arg(g.height())
-                       .arg(w->isDock() ? u" dock"_qs : QString(), w->isNormalWindow() ? u" normal"_qs : QString());
+                       .arg(w->isDock() ? u" dock"_s : QString(), w->isNormalWindow() ? u" normal"_s : QString());
         }
         return out.join(u'\n');
     }

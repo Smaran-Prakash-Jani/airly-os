@@ -1,0 +1,25 @@
+name: Flicker test
+on: { push: { branches: [flicker-test] } }
+jobs:
+  record:
+    runs-on: ubuntu-26.04
+    permissions: { contents: read, packages: read, actions: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Parts as they are on round-a
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          for p in appearance screensaver runner clock decoration shell search widgets status display glass controlcentre menubar dock corners osd wobble gestures; do
+            gh run download 51104836221 -R ${{ github.repository }} -n airly-$p -D parts/$p & done; wait; ls parts
+          sudo modprobe vkms || sudo modprobe vgem || true; ls -l /dev/dri /dev/udmabuf || true
+          echo "${{ github.token }}" | docker login ghcr.io -u x --password-stdin; docker pull -q ghcr.io/smaran-prakash-jani/airly-os:latest
+      - name: Record
+        run: |
+          mkdir out; docker run --rm --privileged -v $PWD:/src -v $PWD/test:/test -v $PWD/out:/out -v /dev:/dev ghcr.io/smaran-prakash-jani/airly-os:latest bash /test/rec/inside.sh
+      - name: Look
+        if: always()
+        run: |
+          pip install -q --break-system-packages numpy pillow; python3 test/rec/look.py out; tail -30 out/*-kwin.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: out, path: out, retention-days: 3 }

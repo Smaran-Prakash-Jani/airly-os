@@ -35,6 +35,7 @@ import org.kde.plasma.private.brightnesscontrolplugin
 import org.kde.plasma.private.mpris as Mpris
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.plasma.private.volume
+import org.airlyos.shell as Shell
 
 PlasmoidItem {
     id: root
@@ -530,6 +531,12 @@ PlasmoidItem {
             Qt.callLater(() => root.expanded = false)
             root.open = !root.open
         }
+    }
+
+    // Only one panel at a time: another one opening closes this one.
+    Shell.OnePanel {
+        open: root.open
+        onDismissed: root.open = false
     }
 
     PlasmaNM.AvailableDevices { id: availableDevices }

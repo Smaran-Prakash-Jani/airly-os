@@ -17,6 +17,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 import org.kde.plasma.private.battery
 import org.kde.plasma.private.batterymonitor as BatteryMonitor
+import org.airlyos.shell as Shell
 
 PlasmoidItem {
     id: root
@@ -53,6 +54,12 @@ PlasmoidItem {
     Plasmoid.icon: "battery-good-symbolic"
     toolTipMainText: i18nc("@info:tooltip", "Battery %1%", percent)
     toolTipSubText: remaining()
+
+    // Only one panel at a time: another one opening closes this one.
+    Shell.OnePanel {
+        open: root.expanded
+        onDismissed: root.expanded = false
+    }
 
     BatteryControlModel { id: battery }
     BatteryMonitor.PowerProfilesControl {

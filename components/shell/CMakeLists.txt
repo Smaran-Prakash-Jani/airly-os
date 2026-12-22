@@ -4,6 +4,7 @@
 #  - WallpaperTone: how bright the wallpaper is under the menu bar, so its text can follow.
 #  - FocusWatch: whether one of the shell's popups or menus has the keyboard.
 #  - InputMask: only part of a window takes the pointer (the notification banners).
+#  - OnePanel: only one panel or menu of the menu bar open at a time.
 #  - Lyrics: the playing song's lyrics, line by line in time (the notch, the screen saver).
 cmake_minimum_required(VERSION 3.25)
 project(airly-shell VERSION 0.1 LANGUAGES CXX)
@@ -28,6 +29,7 @@ target_sources(airlyshell PRIVATE
     src/wallpapertone.h src/wallpapertone.cpp
     src/focuswatch.h src/focuswatch.cpp
     src/inputmask.h src/inputmask.cpp
+    src/onepanel.h src/onepanel.cpp
     src/lyrics.h src/lyrics.cpp
 )
 # The generated type registrations include each header by its bare name.

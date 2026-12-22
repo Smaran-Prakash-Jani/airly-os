@@ -134,6 +134,12 @@ PlasmoidItem {
         }
     }
 
+    // Only one panel at a time: another one opening closes this one.
+    Shell.OnePanel {
+        open: root.open
+        onDismissed: root.open = false
+    }
+
     // The clock turns over on the minute, also straight after the computer wakes up.
     Timer {
         interval: 1000

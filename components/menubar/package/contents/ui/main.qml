@@ -248,6 +248,12 @@ PlasmoidItem {
             disconnectSource(sourceName)
         }
     }
+    // Only one panel at a time: a menu opening closes Control Centre and the others, and another
+    // panel opening closes the Airly menu (the app menus close by themselves).
+    Shell.OnePanel {
+        open: root.expanded || root.openFor !== null
+        onDismissed: root.expanded = false
+    }
     onExpandedChanged: {
         if (expanded) {
             updateCache.connectSource("cat \"${XDG_CACHE_HOME:-$HOME/.cache}/airly/software-update.json\" 2>/dev/null || true")

@@ -459,12 +459,19 @@ Window {
             }
             readonly property bool hasLevel: notch.shownOsd.level >= 0
 
+            // A level fills the island's width; a message sits in the middle with its symbol, under
+            // the face. It drops in as the island opens.
             RowLayout {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Math.round(notch.unit * 1.1)
-                anchors.rightMargin: Math.round(notch.unit * 1.1)
+                readonly property real room: notch.osdWidth - 2 * Math.round(notch.unit * 1.1)
+                width: osdView.hasLevel ? room : Math.min(room, implicitWidth)
+                x: Math.round((osdView.width - width) / 2)
                 y: Math.round((notch.osdHeight - notch.barHeight - height) / 2) - Math.round(notch.unit * 0.1)
+                transform: Translate {
+                    y: notch.showingOsd ? 0 : -Math.round(notch.unit * 0.6)
+                    Behavior on y { SpringAnimation { spring: 4.2; damping: 0.36; epsilon: 0.25 } }
+                }
+                scale: notch.showingOsd ? 1 : 0.86
+                Behavior on scale { SpringAnimation { spring: 4.2; damping: 0.36; epsilon: 0.005 } }
                 spacing: Math.round(notch.unit * 0.7)
 
                 Kirigami.Icon {
@@ -495,6 +502,8 @@ Window {
                     Layout.fillWidth: !osdView.hasLevel
                     Layout.minimumWidth: osdView.hasLevel ? Math.round(notch.unit * 1.6) : 0
                     horizontalAlignment: osdView.hasLevel ? Text.AlignRight : Text.AlignLeft
+                    verticalAlignment: Text.AlignVCenter
+                    Layout.alignment: Qt.AlignVCenter
                     text: osdView.hasLevel ? Math.round(notch.shownOsd.level * 100) : notch.shownOsd.text
                     textFormat: Text.PlainText
                     elide: Text.ElideRight

@@ -408,6 +408,15 @@ Window {
                 anchors.rightMargin: Math.round(notch.barHeight * 0.6)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Math.max(2, Math.round(notch.barHeight * 0.08))
+                // 30 steps a second: bars this small look the same at the screen's full rate, which
+                // would have the notch drawn all the time while music plays.
+                property int time: 0 // milliseconds
+                Timer {
+                    interval: 33
+                    repeat: true
+                    running: live.visible && notch.visible
+                    onTriggered: bars.time += interval
+                }
                 Repeater {
                     model: [0.55, 0.9, 0.7, 1.0]
                     delegate: Rectangle {
@@ -419,12 +428,13 @@ Window {
                         height: Math.round(notch.barHeight * 0.5 * reach)
                         radius: width / 2
                         color: Kirigami.Theme.highlightColor
-                        property real reach: 0.3
-                        SequentialAnimation on reach {
-                            running: live.visible
-                            loops: Animation.Infinite
-                            NumberAnimation { to: level.modelData; duration: 260 + level.index * 70; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 0.25; duration: 300 + level.index * 50; easing.type: Easing.InOutSine }
+                        // Up and down again, each bar at its own pace.
+                        readonly property real reach: {
+                            const up = 260 + index * 70
+                            const down = 300 + index * 50
+                            const time = bars.time % (up + down)
+                            const way = time < up ? time / up : 1 - (time - up) / down
+                            return 0.25 + (modelData - 0.25) * (1 - Math.cos(way * Math.PI)) / 2
                         }
                     }
                 }
@@ -525,7 +535,7 @@ Window {
             watching: notch.capturing
             opacity: Dock.notchCharacter && (!notch.playing || notch.capturing) && !notch.expanded && !notch.showingHello ? 1 : 0
             visible: opacity > 0
-            running: visible
+            running: visible && notch.visible
             Behavior on opacity { NumberAnimation { duration: 180 } }
         }
 

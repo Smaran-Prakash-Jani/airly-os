@@ -178,7 +178,7 @@ PlasmoidItem {
     // The menu bar is see-through, so like a Mac's its words and symbols are black over a light
     // picture and white over a dark one, whatever light or dark mode says. Set here for the whole
     // bar (every widget in it follows its panel's text colour).
-    Shell.WallpaperTone { id: wallpaperTone }
+    readonly property Shell.WallpaperTone wallpaperTone: Shell.Desk.tone
     Shell.ThemeOverride {
         id: barTheme
         // Over a full-screen app the bar is solid (below), so its words take the mode's colour.

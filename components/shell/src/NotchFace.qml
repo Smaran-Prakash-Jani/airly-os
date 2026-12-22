@@ -154,28 +154,27 @@ Item {
         delegate: Text {
             id: zed
             required property int index
-            x: face.implicitWidth + face.dot
-            y: face.implicitHeight * 0.4
+            // Each rises for 2.7 s, 0.9 s after the one before.
+            readonly property real time: face.dozed - index * 900
+            readonly property real way: Math.max(0, Math.min(1, time / 2700))
+            x: face.implicitWidth + face.dot * (1 + 3 * way)
+            y: face.implicitHeight * (0.4 - 1.3 * Math.sin(way * Math.PI / 2))
             text: "z"
             color: face.inks[face.ink] || "white"
-            opacity: 0
+            opacity: time <= 0 || time >= 2700 ? 0 : 0.85 * (time < 600 ? time / 600 : (2700 - time) / 2100)
             font.pixelSize: Math.round(face.dot * (2.4 + index * 0.5))
             font.weight: Font.Bold
-            SequentialAnimation {
-                running: face.asleep && face.running
-                loops: Animation.Infinite
-                PauseAnimation { duration: zed.index * 900 }
-                ParallelAnimation {
-                    NumberAnimation { target: zed; property: "y"; from: face.implicitHeight * 0.4; to: -face.implicitHeight * 0.9; duration: 2700; easing.type: Easing.OutSine }
-                    NumberAnimation { target: zed; property: "x"; from: face.implicitWidth + face.dot; to: face.implicitWidth + face.dot * 4; duration: 2700 }
-                    SequentialAnimation {
-                        NumberAnimation { target: zed; property: "opacity"; from: 0; to: 0.85; duration: 600 }
-                        NumberAnimation { target: zed; property: "opacity"; to: 0; duration: 2100 }
-                    }
-                }
-                PauseAnimation { duration: (2 - zed.index) * 900 }
-            }
         }
+    }
+    // They drift in small steps, about 15 a second, like the dots: a smooth animation would have
+    // the whole notch drawn at the screen's full rate for as long as it sleeps.
+    property int dozed: 0 // milliseconds
+    Timer {
+        interval: 66
+        repeat: true
+        running: face.asleep && face.running
+        onRunningChanged: face.dozed = 0
+        onTriggered: face.dozed = (face.dozed + interval) % 4500
     }
 
     Timer {

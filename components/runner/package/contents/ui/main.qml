@@ -13,6 +13,7 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.plasma.plasmoid
+import org.airlyos.shell as Shell
 
 PlasmoidItem {
     id: root
@@ -57,7 +58,8 @@ PlasmoidItem {
     Timer {
         interval: root.frameInterval
         repeat: true
-        running: root.animate && root.compactRepresentationItem !== null && root.compactRepresentationItem.visible
+        // Not behind a full-screen app, where nobody sees it.
+        running: root.animate && !Shell.Desk.menuBarCovered && root.compactRepresentationItem !== null && root.compactRepresentationItem.visible
         onTriggered: root.frame = (root.frame + 1) % root.frameCount
     }
 

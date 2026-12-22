@@ -46,17 +46,49 @@ Item {
             origin = point
         }
     }
-    Component.onCompleted: place()
-    onWidthChanged: place()
-    onHeightChanged: place()
+    // The card moves when anything it sits in does, so all of those are followed. Once more when
+    // things have settled: the desktop scales a widget for a moment while it is dragged.
+    property var followed: []
+    function moved() {
+        place()
+        settle.restart()
+    }
+    function unfollow() {
+        for (const item of followed) {
+            if (item) {
+                item.xChanged.disconnect(card.moved)
+                item.yChanged.disconnect(card.moved)
+                item.scaleChanged.disconnect(card.moved)
+                item.parentChanged.disconnect(card.follow)
+            }
+        }
+        followed = []
+    }
+    function follow() {
+        unfollow()
+        const items = []
+        for (let item = card; item; item = item.parent) {
+            item.xChanged.connect(card.moved)
+            item.yChanged.connect(card.moved)
+            item.scaleChanged.connect(card.moved)
+            item.parentChanged.connect(card.follow)
+            items.push(item)
+        }
+        followed = items
+        moved()
+    }
+    Component.onCompleted: follow()
+    Component.onDestruction: unfollow()
+    onWidthChanged: moved()
+    onHeightChanged: moved()
+    onVisibleChanged: moved()
     Timer {
+        id: settle
         interval: 400
-        running: card.visible
-        repeat: true
         onTriggered: card.place()
     }
 
-    Shell.WallpaperTone { id: tone }
+    readonly property Shell.WallpaperTone tone: Shell.Desk.tone // one for all widgets
 
     // A soft shadow under the glass.
     Rectangle {

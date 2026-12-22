@@ -1268,6 +1268,51 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
 
     vbo->bindArrays();
 
+    // Only what is about to be drawn has to be blurred, and what the blur reaches around it: a
+    // blinking cursor doesn't blur its whole window again. Worked out from the screen backwards,
+    // each pass covering all that the next one reads. In pixels of the first framebuffer.
+    std::vector<QRectF> upsampled(render.framebuffers.size());
+    std::vector<QRectF> downsampled(render.framebuffers.size());
+    {
+        QRectF drawn;
+        for (const QList<RectF> &group : std::as_const(groups)) {
+            for (const RectF &rect : group) {
+                drawn |= QRectF(rect.x(), rect.y(), rect.width(), rect.height());
+            }
+        }
+        drawn = QRectF(drawn.x() / scale, drawn.y() / scale, drawn.width() / scale, drawn.height() / scale);
+        const auto grown = [&render](const QRectF &area, size_t level, float pixels) {
+            // `pixels` of framebuffer `level`, and one and a half for the filtering in between.
+            const QSizeF ratio(double(render.textures[0]->width()) / render.textures[level]->width(),
+                               double(render.textures[0]->height()) / render.textures[level]->height());
+            const double dx = (pixels + 1.5) * ratio.width();
+            const double dy = (pixels + 1.5) * ratio.height();
+            return area.adjusted(-dx, -dy, dx, dy);
+        };
+        // The curved edge looks up to this far inwards (22 px wide at most, see below).
+        constexpr double Bend = 26;
+        const size_t last = render.framebuffers.size() - 1;
+        upsampled[1] = grown(drawn.adjusted(-Bend, -Bend, Bend, Bend), 1, blur.offset);
+        for (size_t i = 2; i <= last; ++i) {
+            upsampled[i] = grown(upsampled[i - 1], i, blur.offset);
+        }
+        downsampled[last] = upsampled[last];
+        for (size_t i = last; i > 1; --i) {
+            downsampled[i - 1] = grown(downsampled[i], i - 1, blur.offset * 0.5f);
+        }
+    }
+    const auto limitTo = [&render](const QRectF &area, size_t level) {
+        const QSize size = render.textures[level]->size();
+        const double sx = double(size.width()) / render.textures[0]->width();
+        const double sy = double(size.height()) / render.textures[0]->height();
+        const int left = std::clamp(int(std::floor(area.left() * sx)), 0, size.width());
+        const int right = std::clamp(int(std::ceil(area.right() * sx)), left, size.width());
+        const int top = std::clamp(int(std::floor(area.top() * sy)), 0, size.height());
+        const int bottom = std::clamp(int(std::ceil(area.bottom() * sy)), top, size.height());
+        glScissor(left, size.height() - bottom, right - left, bottom - top); // rows run bottom-up
+    };
+    glEnable(GL_SCISSOR_TEST);
+
     // Dual Kawase: down-sample 50% per iteration...
     {
         ShaderManager::instance()->pushShader(m_downsamplePass.shader.get());
@@ -1284,6 +1329,7 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
             m_downsamplePass.shader->setUniform(m_downsamplePass.halfpixelLocation, halfpixel);
             read->colorAttachment()->bind();
             GLFramebuffer::pushFramebuffer(draw.get());
+            limitTo(downsampled[i], i);
             vbo->draw(GL_TRIANGLES, 0, 6);
         }
 
@@ -1305,11 +1351,13 @@ void GlassEffect::drawGlass(const RenderTarget &renderTarget, const RenderViewpo
             const QVector2D halfpixel(0.5 / read->colorAttachment()->width(), 0.5 / read->colorAttachment()->height());
             m_upsamplePass.shader->setUniform(m_upsamplePass.halfpixelLocation, halfpixel);
             read->colorAttachment()->bind();
+            limitTo(upsampled[i - 1], i - 1);
             vbo->draw(GL_TRIANGLES, 0, 6);
         }
 
         ShaderManager::instance()->popShader();
     }
+    glDisable(GL_SCISSOR_TEST);
 
     // The glass pass: final up-sample, shape, saturation, refraction, colour split and grain.
     const bool full = effectiveLevel() == Level::Full;

@@ -35,7 +35,7 @@ PlasmoidItem {
 
     Timer {
         interval: 1000
-        running: true
+        running: recede.shown > 0 // not behind a full-screen app
         repeat: true
         triggeredOnStart: true
         onTriggered: root.now = new Date()

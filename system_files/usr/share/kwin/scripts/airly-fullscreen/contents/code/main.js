@@ -192,6 +192,7 @@ minimizeTimer.timeout.connect(() => {
 
 function watch(window) {
     window.minimizedChanged.connect(() => {
+        followPointer();
         if (window.minimized && window.fullScreen) {
             window.minimized = false;
             hideMenuBar(true);
@@ -213,6 +214,7 @@ function watch(window) {
                 minimizeTimer.start();
             }
         }
+        followPointer();
     });
     if (window.fullScreen) {
         enter(window);
@@ -337,7 +339,7 @@ checkTimer.timeout.connect(() => {
     }
 });
 
-workspace.cursorPosChanged.connect(() => {
+function pointerMoved() {
     if (lowered) {
         return;
     }
@@ -349,9 +351,28 @@ workspace.cursorPosChanged.connect(() => {
     } else if (revealTimer.active) {
         revealTimer.stop();
     }
-});
+}
+
+// The pointer is followed only while a full-screen window is in front: it can move a thousand
+// times a second.
+let following = false;
+function followPointer() {
+    const wanted = !!fullScreenFront();
+    if (wanted === following) {
+        return;
+    }
+    following = wanted;
+    if (wanted) {
+        workspace.cursorPosChanged.connect(pointerMoved);
+    } else {
+        workspace.cursorPosChanged.disconnect(pointerMoved);
+        revealTimer.stop();
+    }
+}
+followPointer();
 
 workspace.windowActivated.connect(window => {
+    followPointer();
     // Another app in front (from the dock, Command-Tab, a click on the menu bar's search): the
     // full-screen window goes back to its normal place once the menu bar is no longer needed.
     if (lowered && window && window !== lowered && !window.popupWindow && !window.appletPopup && !window.dock) {

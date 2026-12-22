@@ -8,6 +8,7 @@
 #  - CameraWatch: whether an app has a camera open (the notch's red light).
 #  - MicrophoneWatch: whether an app is listening to a microphone (the same light).
 #  - NotchFace: the notch's dot-matrix face, also shown in Settings to choose its eyes.
+#  - Desk: one for all: whether an app is in front or full screen, and the picture's tone.
 #  - Lyrics: the playing song's lyrics, line by line in time (the notch, the screen saver).
 cmake_minimum_required(VERSION 3.25)
 project(airly-shell VERSION 0.1 LANGUAGES CXX)
@@ -38,7 +39,8 @@ target_sources(airlyshell PRIVATE
     src/microphonewatch.h src/microphonewatch.cpp
     src/lyrics.h src/lyrics.cpp
 )
-ecm_target_qml_sources(airlyshell SOURCES src/NotchFace.qml)
+set_source_files_properties(src/Desk.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+ecm_target_qml_sources(airlyshell SOURCES src/NotchFace.qml src/Desk.qml)
 # The generated type registrations include each header by its bare name.
 target_include_directories(airlyshell PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(airlyshell PRIVATE

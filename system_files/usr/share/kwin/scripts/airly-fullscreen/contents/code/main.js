@@ -22,10 +22,12 @@ const titleBarHeight = 30;
 // Full-screen Spaces end their name with this invisible mark, so ones left behind (after a crash)
 // are known and removed when the script starts.
 const spaceMark = "​";
-// How long the screen takes to slide between Spaces (KWin's Slide), with a little to spare. For
-// that long a window going into or out of full screen is on every Space, so the slide leaves it
-// where it is and only the desktop behind it moves; then it is put on its own Space.
-const slideTime = 650;
+// How long the screen takes to slide between Spaces (KWin's Slide, a spring that comes to rest
+// after about 0.95 s), with a little to spare. For that long a window going into or out of full
+// screen is on every Space, so the slide leaves it where it is and only the desktop behind it
+// moves; then it is put on its own Space. Any sooner and the window jumped by the few pixels the
+// slide still had to go, or the slide was cut off (removing a Space ends it).
+const slideTime = 1100;
 
 const spaces = new Map(); // window id -> { window, home: desktop id, space: desktop id }
 const settling = new Map(); // window id -> { timer, then }: what to do once the slide is over
@@ -370,6 +372,16 @@ function followPointer() {
     }
 }
 followPointer();
+
+// The user goes on to another Space while a window is still settling into its own: it is put there
+// now, or it would come along.
+workspace.currentDesktopChanged.connect(() => {
+    for (const [key, entry] of spaces) {
+        if (settling.has(key) && entry.window.fullScreen && workspace.currentDesktop.id !== entry.space) {
+            finishSlide(entry.window);
+        }
+    }
+});
 
 workspace.windowActivated.connect(window => {
     followPointer();

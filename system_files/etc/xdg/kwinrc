@@ -62,6 +62,11 @@ ApplicationsMode=1
 [Desktops]
 Rows=1
 
+# Side by side, without the black strip between them: it swept through a window turning full screen.
+[Effect-slide]
+HorizontalGap=0
+VerticalGap=0
+
 # Double-clicking a title bar fills the screen between the menu bar and the dock, like a Mac.
 [Windows]
 TitlebarDoubleClickCommand=Maximize

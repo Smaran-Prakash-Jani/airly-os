@@ -61,9 +61,12 @@ private:
     void grabbed(EffectWindow *w);
     void moved(EffectWindow *w);
     void letGo(EffectWindow *w);
+    void settle(EffectWindow *w); ///< its size changed by itself: straight again
+    void release(std::unordered_map<EffectWindow *, Wobble>::iterator it);
+    static QRectF reachOf(const EffectWindow *w, const WobbleModel &model);
     void freeEdges(EffectWindow *w, Wobble &wobble) const;
 
-    std::unordered_map<const EffectWindow *, Wobble> m_windows;
+    std::unordered_map<EffectWindow *, Wobble> m_windows;
     Region m_repaint;
     WobbleSprings m_springs;
     bool m_moveWobble = true;

@@ -12,7 +12,7 @@
 #pragma once
 
 #include "effect/effect.h"
-#include "effect/offscreeneffect.h"
+#include "effect/effectwindow.h"
 #include "opengl/glutils.h"
 #include "scene/item.h"
 
@@ -44,8 +44,8 @@ struct GlassRenderData
     /// Dual Kawase render targets; the first holds the unblurred background behind the window.
     std::vector<std::unique_ptr<GLTexture>> textures;
     std::vector<std::unique_ptr<GLFramebuffer>> framebuffers;
-    /// The window as the genie bends it into or out of the dock, drawn first so the glass can go
-    /// behind every pixel of it (see drawGenie).
+    /// The window as the genie or the wobble bends it, drawn first so the glass can go
+    /// behind every pixel of it (see drawBent).
     std::unique_ptr<GLTexture> genieTexture;
     std::unique_ptr<GLFramebuffer> genieFramebuffer;
 };
@@ -60,7 +60,7 @@ struct GlassWindowData
     std::unique_ptr<BackgroundEffectItem> item;
 };
 
-class GlassEffect : public OffscreenEffect
+class GlassEffect : public Effect
 {
     Q_OBJECT
 
@@ -113,7 +113,7 @@ private:
     RegionF decorationGlassRegion(const EffectWindow *w) const;
     bool decorationSupportsBlurBehind(const EffectWindow *w) const;
     float clearness(EffectWindow *w) const; ///< 0 solid .. 1 as clear as set, while turning clear
-    /// `bent`: drawn through drawGenie, which follows any shape, so a window bent out of shape is fine.
+    /// `bent`: drawn through drawBent, which follows any shape, so a window bent out of shape is fine.
     bool shouldDraw(const EffectWindow *w, int mask, const WindowPaintData &data, bool bent = false) const;
     static bool isMenuBar(const EffectWindow *w);
     static bool isNavigationLayer(const EffectWindow *w);
@@ -125,10 +125,37 @@ private:
     static bool isLiquid(const EffectWindow *w);
     void updateGlassRegion(EffectWindow *w);
     /// With `coverage`, the glass fills `coverageArea` (logical) wherever that texture holds the
-    /// window: the genie's bent shape, which no rounded rectangle describes.
+    /// window: a bent shape (the genie, the wobble), which no rounded rectangle describes.
     void drawGlass(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data,
                    GLTexture *coverage = nullptr, const Rect &coverageArea = Rect());
-    bool drawGenie(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data);
+    /// Where Airly's wobble has bent the window to (set by components/wobble), or nothing.
+    static QRectF wobbleReach(const EffectWindow *w);
+    static void releaseBent(GlassWindowData &glass);
+    bool drawBent(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data);
+    /// A window's picture, drawn once and kept until the window changes.
+    struct Picture
+    {
+        std::unique_ptr<GLTexture> texture;
+        std::unique_ptr<GLFramebuffer> framebuffer;
+        RectF area; ///< what it shows, from the window's top-left corner, logical
+        QSizeF frame; ///< the size of the window in it
+        bool dirty = true;
+    };
+    struct ClearWindow
+    {
+        ItemEffect effect; ///< keeps the window composited
+        Picture now;
+        /// The window as it was before it went in or out of full screen (or filled the screen):
+        /// fades into the new one while the window grows, so its layout never jumps.
+        Picture before;
+        std::optional<std::chrono::steady_clock::time_point> changing;
+        QMetaObject::Connection damaged;
+    };
+    bool refresh(EffectWindow *w, ClearWindow &clear);
+    void drawClear(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, const Region &deviceRegion, const WindowPaintData &data, ClearWindow &clear);
+    float changed(const EffectWindow *w) const; ///< 0 just gone in or out of full screen .. 1 settled
+    void sizeChanged(EffectWindow *w, const RectF &before);
+    void stateChanged(EffectWindow *w);
     void drawRim(const RenderViewport &viewport, EffectWindow *w, const WindowPaintData &data);
     void collectTimings();
 
@@ -191,6 +218,8 @@ private:
         int clarityLocation;
         int coverageLocation;
         int coveredLocation;
+        int coverageMapLocation;
+        int coverageEdgeLocation;
     } m_glassPass;
 
     struct
@@ -215,6 +244,9 @@ private:
         int clarityLocation;
         int terminalBaseLocation;
         int terminalTargetLocation;
+        int beforeLocation;
+        int beforeMapLocation;
+        int beforeShareLocation;
         int keyLocations[MaxClearKeys];
         int inkLocations[MaxClearKeys];
         int weightLocations[MaxClearKeys];
@@ -245,19 +277,22 @@ private:
         float radius = 0; ///< the card's corner radius
     };
     QList<CardGlass> m_cardGlass;
-    std::unordered_set<EffectWindow *> m_clearWindows;
+    std::unordered_map<const EffectWindow *, ClearWindow> m_clearWindows;
+    std::chrono::milliseconds m_changeDuration{250}; ///< as long as KWin's full-screen animation
     KConfigWatcher::Ptr m_colorWatcher;
 
     /// Windows the genie is pouring into or out of the dock, until when: they have no rectangle
-    /// for the glass to follow, so drawGenie draws them (glass behind the bent shape itself).
+    /// for the glass to follow, so drawBent draws them (glass behind the bent shape itself).
     std::unordered_map<EffectWindow *, std::chrono::steady_clock::time_point> m_genie;
     std::chrono::milliseconds m_genieDuration{400};
-    /// Of those, the ones drawGenie drew with their glass (and Liquid Clear) all the way.
+    /// Of those, the ones drawBent drew with their glass (and Liquid Clear) all the way.
     std::unordered_set<EffectWindow *> m_genieGlass;
     /// Liquid Clear windows back from the dock, since when: one drawn solid during the genie
     /// (no glass then) turns clear over a moment afterwards instead of all at once.
     std::unordered_map<EffectWindow *, std::chrono::steady_clock::time_point> m_clearFade;
-    bool m_wobbly = false; ///< Wobbly Windows is on: a window bent out of shape gets no glass
+    bool m_wobbly = false; ///< KWin's own Wobbly Windows is on: a window it bends gets no glass
+    bool m_sliding = false; ///< the screen slides to another Space (KWin's Slide)
+    bool m_painting = false; ///< between prePaintScreen and postPaintScreen
 
     bool m_valid = false;
 #if KWIN_BUILD_X11

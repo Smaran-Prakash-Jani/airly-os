@@ -950,7 +950,10 @@ Window {
     QQC2.Menu {
         id: taskMenu
         popupType: QQC2.Popup.Window
-        property int row: -1
+        // The icon it was opened on: its row can change while the menu is open (an app starts or
+        // quits), and the menu must keep acting on the app it was opened for.
+        property var item: null
+        readonly property int row: item ? item.index : -1
         property var task: ({})
         property var windowList: []
         property bool autostart: false
@@ -959,7 +962,7 @@ Window {
         readonly property bool open: task.IsWindow === true
 
         function openFor(item, row, task) {
-            taskMenu.row = row
+            taskMenu.item = item
             taskMenu.task = task
             const list = []
             if (task.IsGroupParent) {

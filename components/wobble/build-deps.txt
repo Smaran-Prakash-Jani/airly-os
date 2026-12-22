@@ -1,0 +1,14 @@
+cmake
+ninja-build
+gcc-c++
+extra-cmake-modules
+kwin-devel
+kf6-kconfig-devel
+kf6-kcoreaddons-devel
+qt6-qtbase-devel
+qt6-qtbase-private-devel
+libepoxy-devel
+libdrm-devel
+wayland-devel
+vulkan-headers
+vulkan-loader-devel

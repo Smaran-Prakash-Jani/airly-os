@@ -1,0 +1,16 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Airly OS"
+            }
+        ],
+        "Category": "Appearance",
+        "Description": "Windows wobble while they are dragged, smoothly at any refresh rate. How much is WobblynessLevel (0 to 4) in the Effect-airly_wobble group of kwinrc.",
+        "EnabledByDefault": true,
+        "License": "GPL-3.0-or-later",
+        "Name": "Wobbling Windows",
+        "Version": "0.1",
+        "Website": "https://github.com/Smaran-Prakash-Jani/airly-os"
+    }
+}

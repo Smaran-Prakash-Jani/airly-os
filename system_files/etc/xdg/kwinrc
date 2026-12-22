@@ -31,7 +31,9 @@ sheetEnabled=true
 windowapertureEnabled=true
 eyeonscreenEnabled=false
 # Windows wobble a little while they're dragged, and turn see-through while moving.
-wobblywindowsEnabled=true
+# Airly's own wobble: KWin's moves in steps of 10 ms, which stutters on a fast screen.
+airly_wobbleEnabled=true
+wobblywindowsEnabled=false
 translucencyEnabled=true
 # No bouncing cursor while an app starts; its dock icon bounces instead.
 startupfeedbackEnabled=false

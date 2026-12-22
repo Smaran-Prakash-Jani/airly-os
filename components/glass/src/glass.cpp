@@ -882,7 +882,7 @@ void GlassEffect::prePaintScreen(ScreenPrePaintData &data)
             return now - entry.second > ClearFadeDuration;
         });
     }
-    m_wobbly = effects->isEffectLoaded(QStringLiteral("wobblywindows"));
+    m_wobbly = effects->isEffectLoaded(QStringLiteral("airly_wobble")) || effects->isEffectLoaded(QStringLiteral("wobblywindows"));
     if (m_timing) {
         ++m_frame;
         collectTimings();

@@ -17,6 +17,7 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.networkmanagement as PlasmaNM
 import org.kde.plasma.plasmoid
+import org.airlyos.shell as Shell
 
 PlasmoidItem {
     id: root
@@ -41,6 +42,12 @@ PlasmoidItem {
     function signalLevel(signal) {
         return signal >= 70 ? 3 : signal >= 40 ? 2 : signal > 0 ? 1 : 0
     }
+    // A Wi-Fi network in range that isn't the one in use.
+    function inReach(network) {
+        return wifiAvailable && network.Type === PlasmaNM.Enums.Wireless
+            && network.ConnectionState !== PlasmaNM.Enums.Activated && network.ConnectionState !== PlasmaNM.Enums.Activating
+            && (network.Signal || 0) > 0
+    }
     function openSettings() {
         root.expanded = false
         KCMUtils.KCMLauncher.openSystemSettings("kcm_networkmanagement")
@@ -56,6 +63,12 @@ PlasmoidItem {
         if (expanded && wifiOn) {
             handler.requestScan()
         }
+    }
+
+    // Only one panel at a time: another one opening closes this one.
+    Shell.OnePanel {
+        open: root.expanded
+        onDismissed: root.expanded = false
     }
 
     PlasmaNM.ConnectionIcon { id: connectionIcon }
@@ -309,6 +322,55 @@ PlasmoidItem {
         }
     }
 
+    component SectionTitle: PlasmaComponents.Label {
+        Layout.leftMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+        Layout.topMargin: Kirigami.Units.smallSpacing
+        font.weight: Font.DemiBold
+        opacity: 0.6
+    }
+
+    // The networks that `accepts` lets through, how many there are, and whether one is connected.
+    component NetworkSection: ColumnLayout {
+        id: section
+        required property var accepts
+        property int shown: 0
+        property bool connected: false
+        function count() {
+            let shown = 0
+            let connected = false
+            for (let i = 0; i < rows.count; ++i) {
+                const row = rows.itemAt(i)
+                if (row && row.active) {
+                    ++shown
+                    connected = connected || row.on
+                }
+            }
+            section.shown = shown
+            section.connected = connected
+        }
+        Layout.fillWidth: true
+        visible: shown > 0
+        spacing: 0
+        Repeater {
+            id: rows
+            model: connections
+            onItemAdded: Qt.callLater(section.count)
+            onItemRemoved: Qt.callLater(section.count)
+            delegate: Loader {
+                id: entry
+                required property var model
+                required property int index
+                readonly property bool on: entry.model.ConnectionState === PlasmaNM.Enums.Activated
+                Layout.fillWidth: true
+                active: section.accepts(entry.model)
+                visible: active
+                onActiveChanged: Qt.callLater(section.count)
+                onOnChanged: Qt.callLater(section.count)
+                sourceComponent: NetworkRow { model: entry.model }
+            }
+        }
+    }
+
     fullRepresentation: ColumnLayout {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 17
         Layout.minimumWidth: Kirigami.Units.gridUnit * 15
@@ -352,52 +414,35 @@ PlasmoidItem {
                 width: parent.width
                 spacing: 0
 
-                // The network in use, then the others in reach. Without Wi-Fi: the wired ones.
-                PlasmaComponents.Label {
-                    Layout.leftMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
-                    Layout.topMargin: Kirigami.Units.smallSpacing
-                    visible: root.wifiAvailable && root.kind === "wifi"
-                    text: i18nc("@title", "Known Network")
-                    font.weight: Font.DemiBold
-                    opacity: 0.6
-                }
-                Repeater {
-                    model: connections
-                    delegate: Loader {
-                        id: known
-                        required property var model
-                        required property int index
-                        Layout.fillWidth: true
-                        active: (known.model.Type === PlasmaNM.Enums.Wireless) === root.wifiAvailable
-                                && (known.model.Type === PlasmaNM.Enums.Wireless || known.model.Type === PlasmaNM.Enums.Wired)
-                                && (known.model.ConnectionState === PlasmaNM.Enums.Activated || known.model.ConnectionState === PlasmaNM.Enums.Activating
-                                    || !root.wifiAvailable)
-                        visible: active
-                        sourceComponent: NetworkRow { model: known.model }
-                    }
-                }
-                PlasmaComponents.Label {
-                    Layout.leftMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
-                    Layout.topMargin: Kirigami.Units.smallSpacing
+                // The network in use, then the saved ones in reach, then the rest. Without Wi-Fi:
+                // the wired ones. A heading shows only while its list has something in it.
+                SectionTitle {
                     visible: root.wifiAvailable
-                    text: i18nc("@title", "Other Networks")
-                    font.weight: Font.DemiBold
-                    opacity: 0.6
+                    text: inUse.connected ? i18nc("@title", "Connected Network")
+                        : inUse.shown > 0 ? i18nc("@title", "Connecting…") : i18nc("@info", "Not Connected")
                 }
-                Repeater {
-                    model: connections
-                    delegate: Loader {
-                        id: other
-                        required property var model
-                        required property int index
-                        Layout.fillWidth: true
-                        active: root.wifiAvailable && other.model.Type === PlasmaNM.Enums.Wireless
-                                && other.model.ConnectionState !== PlasmaNM.Enums.Activated
-                                && other.model.ConnectionState !== PlasmaNM.Enums.Activating
-                                && (other.model.Signal || 0) > 0
-                        visible: active
-                        sourceComponent: NetworkRow { model: other.model }
-                    }
+                NetworkSection {
+                    id: inUse
+                    accepts: network => (network.Type === PlasmaNM.Enums.Wireless) === root.wifiAvailable
+                        && (network.Type === PlasmaNM.Enums.Wireless || network.Type === PlasmaNM.Enums.Wired)
+                        && (network.ConnectionState === PlasmaNM.Enums.Activated || network.ConnectionState === PlasmaNM.Enums.Activating
+                            || !root.wifiAvailable)
+                }
+                SectionTitle {
+                    visible: root.wifiAvailable && savedNetworks.shown > 0
+                    text: i18nc("@title", "Known Networks")
+                }
+                NetworkSection {
+                    id: savedNetworks
+                    accepts: network => root.inReach(network) && (network.Uuid || "") !== ""
+                }
+                SectionTitle {
+                    visible: root.wifiAvailable && otherNetworks.shown > 0
+                    text: i18nc("@title", "Other Networks")
+                }
+                NetworkSection {
+                    id: otherNetworks
+                    accepts: network => root.inReach(network) && (network.Uuid || "") === ""
                 }
             }
         }

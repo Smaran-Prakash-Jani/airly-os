@@ -115,6 +115,8 @@ Window {
     // comes as a notification.
     property int batteryLeft: 0
     property bool batteryAlert: false
+    // Low Power was just pressed: the pointer still rests on the notch, but not to open it.
+    property bool answered: false
     readonly property bool showingBattery: batteryAlert && mode === "idle"
     readonly property real batteryWidth: Math.round(unit * 21)
     LowBattery {
@@ -223,7 +225,7 @@ Window {
     Timer {
         id: openTimer
         interval: 380
-        onTriggered: if (notch.mode === "idle" && !notch.showingBattery) notch.mode = "open"
+        onTriggered: if (notch.mode === "idle" && !notch.showingBattery && !notch.answered) notch.mode = "open"
     }
     Timer {
         id: closeTimer
@@ -281,6 +283,7 @@ Window {
                     closeTimer.stop()
                     openTimer.restart()
                 } else {
+                    notch.answered = false
                     openTimer.stop()
                     closeTimer.interval = 320
                     closeTimer.restart()
@@ -334,7 +337,7 @@ Window {
             height: shape.h
 
             TapHandler {
-                enabled: notch.mode === "idle" && !notch.showingBattery
+                enabled: notch.mode === "idle" && !notch.showingBattery && !notch.answered
                 onTapped: notch.mode = "open"
             }
             DropArea {
@@ -628,6 +631,7 @@ Window {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
+                            notch.answered = true
                             lowBattery.savePower()
                             notch.batteryAlert = false
                             notch.showOsd({ icon: "battery-profile-powersave", text: qsTr("Low Power Mode On"), level: -1 })

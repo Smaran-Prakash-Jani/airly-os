@@ -2,7 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Airly OS
 
 // Says when the battery runs low: once at 20 % and once at 10 %, and again only after it has been
-// charged. At 5 % Plasma's own warning comes (it also says the computer is about to sleep).
+// charged or plugged in. Nearly empty, Plasma's own warning comes as well: it says the computer is
+// about to sleep.
 
 import QtQuick
 import org.kde.plasma.private.battery
@@ -31,9 +32,7 @@ Item {
         const level = percent <= 10 ? 10 : percent <= 20 ? 20 : 101
         if (draining && level < warnedAt) {
             warnedAt = level
-            if (percent > 5) {
-                low.warn(percent)
-            }
+            low.warn(percent)
         }
     }
     onPercentChanged: settle.restart()

@@ -134,6 +134,10 @@ private:
 
     // Liquid Clear: app windows show the glass through their own background colour.
     bool wantsClear(const EffectWindow *w) const;
+    /// Apps that draw their own frameless, rounded window inside a see-through margin (Orbit's
+    /// card, for one) get glass behind that card only, as a rounded rectangle, instead of behind
+    /// the whole window (CardGlass in the settings).
+    std::optional<RegionF> cardGlassRegion(const EffectWindow *w) const;
     static bool isTerminal(const EffectWindow *w);
     void setClearUniforms(GLShader *shader, EffectWindow *w); ///< the clarity and Terminal level for this window
     void updateClear(EffectWindow *w);
@@ -232,6 +236,15 @@ private:
     bool m_menuBarBackground = false;
     QStringList m_clearExclude;
     QStringList m_clearExcludeFullScreen;
+    struct CardGlass
+    {
+        QString windowClass; ///< lower case; matches a window whose class contains it
+        float maxWidth = 0; ///< only while the window is at most this wide; 0: any width
+        float side = 0; ///< from the left and right edges, logical pixels
+        float topBottom = 0; ///< from the top and bottom edges
+        float radius = 0; ///< the card's corner radius
+    };
+    QList<CardGlass> m_cardGlass;
     std::unordered_set<EffectWindow *> m_clearWindows;
     KConfigWatcher::Ptr m_colorWatcher;
 

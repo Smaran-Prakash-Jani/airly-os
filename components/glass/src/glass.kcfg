@@ -61,7 +61,17 @@
              photo is full of greys that happen to fall on them: those turn see-through, frame by
              frame, so a video in a browser flickers with the wallpaper behind it. -->
         <entry name="ClearExclude" type="StringList">
-            <default>mpv,vlc,haruna,celluloid,totem,showtime,steam,gamescope,wine,lutris,heroic,virtualbox,virt-manager,remmina,krdc,obs,kdenlive,blender,gimp,krita,inkscape,darktable,gwenview,kitty,alacritty,wezterm,foot,ghostty,firefox,librewolf,floorp,zen,chrom,brave,vivaldi,opera,microsoft-edge,epiphany</default>
+            <default>mpv,vlc,haruna,celluloid,totem,showtime,steam,gamescope,wine,lutris,heroic,virtualbox,virt-manager,remmina,krdc,obs,kdenlive,blender,gimp,krita,inkscape,darktable,gwenview,kitty,alacritty,wezterm,foot,ghostty,firefox,librewolf,floorp,zen,chrom,brave,vivaldi,opera,microsoft-edge,epiphany,orbit-desktop,orbit-relay</default>
+        </entry>
+        <!-- Apps that draw their own rounded window, a card inside a see-through margin, get glass
+             behind the card only: "class:side,top,radius" gives how far the card sits from the left
+             and right edges, from the top and bottom, and its corner radius, in logical pixels;
+             "class<=width:..." applies only while the window is at most that wide (an app's narrow
+             layout). The first entry that matches is used. Without one the glass would fill the
+             whole window, margin and all: a frosted slab with square corners around the card.
+             Orbit: inset 53 by 41 (20 at 900 wide or less), Orbit Relay: 52 by 42; radius 25. -->
+        <entry name="CardGlass" type="StringList">
+            <default>orbit-desktop&lt;=900:20,20,25,orbit-desktop:53,41,25,orbit-relay:52,42,25</default>
         </entry>
         <!-- The Terminal (Konsole) is never keyed on its colours: its coloured text would get halos.
              It draws its own background half see-through (Airly's colour schemes, Opacity 0.5) and

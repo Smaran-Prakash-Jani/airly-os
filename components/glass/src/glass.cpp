@@ -304,6 +304,31 @@ void GlassEffect::reconfigure(ReconfigureFlags flags)
     m_terminalOpacity = terminal >= 0 ? std::clamp(float(terminal), 0.1f, 1.0f) : 1.0f - m_clarity * 0.4f;
     m_clearExclude = GlassConfig::clearExclude();
     m_clearExcludeFullScreen = GlassConfig::clearExcludeFullScreen();
+    m_cardGlass.clear();
+    const QStringList cards = GlassConfig::cardGlass();
+    for (const QString &entry : cards) {
+        // "class:side,top,radius" or "class<=width:side,top,radius"
+        const qsizetype colon = entry.lastIndexOf(QLatin1Char(':'));
+        const QStringList numbers = entry.mid(colon + 1).split(QLatin1Char(','));
+        if (colon <= 0 || numbers.size() != 3) {
+            continue;
+        }
+        bool ok[4] = {true, true, true, true};
+        CardGlass card;
+        QString key = entry.left(colon);
+        if (const qsizetype at = key.indexOf(QLatin1String("<=")); at >= 0) {
+            card.maxWidth = key.mid(at + 2).toFloat(&ok[3]);
+            key.truncate(at);
+        }
+        card.windowClass = key.trimmed().toLower();
+        card.side = numbers[0].toFloat(&ok[0]);
+        card.topBottom = numbers[1].toFloat(&ok[1]);
+        card.radius = numbers[2].toFloat(&ok[2]);
+        if (ok[0] && ok[1] && ok[2] && ok[3] && !card.windowClass.isEmpty() && card.side >= 0 && card.topBottom >= 0
+            && card.radius >= 0 && card.maxWidth >= 0) {
+            m_cardGlass.append(card);
+        }
+    }
     m_menuBarBackground = GlassConfig::menuBarBackground();
     readClearColors();
     uploadClearUniforms();
@@ -446,6 +471,10 @@ void GlassEffect::updateGlassRegion(EffectWindow *w)
         }
     }
 
+    if (const std::optional<RegionF> card = cardGlassRegion(w)) {
+        content = card;
+    }
+
     if (w->decorationHasAlpha() && decorationSupportsBlurBehind(w)) {
         frame = decorationGlassRegion(w);
     }
@@ -474,8 +503,52 @@ void GlassEffect::updateGlassRegion(EffectWindow *w)
     }
 }
 
+std::optional<RegionF> GlassEffect::cardGlassRegion(const EffectWindow *w) const
+{
+    if (m_cardGlass.isEmpty() || w->decoration() || !(w->isNormalWindow() || w->isDialog())) {
+        return std::nullopt;
+    }
+    const QString windowClass = w->windowClass().toLower();
+    const RectF contents = w->contentsRect();
+    for (const CardGlass &card : m_cardGlass) {
+        if (!windowClass.contains(card.windowClass) || (card.maxWidth > 0 && contents.width() > card.maxWidth)) {
+            continue;
+        }
+        // Relative to the surface, as glassRegion() reads a region given by the client.
+        const auto origin = contents.topLeft() + (w->frameGeometry().topLeft() - w->bufferGeometry().topLeft());
+        const float width = contents.width() - 2 * card.side;
+        const float height = contents.height() - 2 * card.topBottom;
+        if (width < 1 || height < 1) {
+            return std::nullopt;
+        }
+        const float left = origin.x() + card.side;
+        const float top = origin.y() + card.topBottom;
+        const float radius = std::min({card.radius, width / 2, height / 2});
+        // A rounded rectangle as horizontal strips, one a pixel high along each corner, the way
+        // panels describe theirs: shapeOfRects() finds the box and the radius again from them.
+        RegionF region;
+        const int steps = int(std::ceil(radius));
+        for (int i = 0; i < steps; ++i) {
+            const float k = radius - (i + 0.5f);
+            const float inset = radius - std::sqrt(std::max(0.0f, radius * radius - k * k));
+            region += RectF(left + inset, top + i, width - 2 * inset, 1);
+            region += RectF(left + inset, top + height - i - 1, width - 2 * inset, 1);
+        }
+        region += RectF(left, top + steps, width, height - 2 * steps);
+        return region;
+    }
+    return std::nullopt;
+}
+
 void GlassEffect::slotWindowAdded(EffectWindow *w)
 {
+    // Card glass follows the window's size.
+    connect(w, &EffectWindow::windowFrameGeometryChanged, this, [this](EffectWindow *window) {
+        if (cardGlassRegion(window)) {
+            updateGlassRegion(window);
+        }
+    });
+
     if (SurfaceInterface *surface = w->surface()) {
         m_regionConnections[w] = connect(surface, &SurfaceInterface::blurChanged, this, [this, w]() {
             if (w) {

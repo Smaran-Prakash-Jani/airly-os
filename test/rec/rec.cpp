@@ -53,12 +53,11 @@ public:
     ~Recorder() override { input()->removeInputDevice(&m_pointer); }
     int requestedEffectChainPosition() const override { return 0; }
     bool blocksDirectScanout() const override { return true; }
-    bool isActive() const override { return m_on; }
+    bool isActive() const override { return m_on || !m_shot.isEmpty(); }
 
     bool paintScreen(const RenderTarget &target, const RenderViewport &viewport, int mask, const Region &region, LogicalOutput *screen) override
     {
         const bool ok = effects->paintScreen(target, viewport, mask, region, screen);
-        m_scale = viewport.scale();
         if (ok && !m_shot.isEmpty()) {
             // every device pixel, to judge how sharp it is
             const Rect all = viewport.renderRect().rounded();
@@ -107,7 +106,7 @@ public:
 public Q_SLOTS:
     void start() { m_frames.clear(); m_log.clear(); m_clock.restart(); m_on = true; }
     void shot(const QString &file) { m_shot = file; effects->addRepaintFull(); }
-    double scale() const { return m_scale; }
+    double scale() const { return effects->screens().first()->scale(); }
     int stop(const QString &folder)
     {
         m_on = false;
@@ -179,7 +178,6 @@ private:
     Pointer m_pointer;
     QPointF m_at;
     QString m_shot;
-    double m_scale = 0;
     bool m_on = false;
     QElapsedTimer m_clock;
     QList<QImage> m_frames;

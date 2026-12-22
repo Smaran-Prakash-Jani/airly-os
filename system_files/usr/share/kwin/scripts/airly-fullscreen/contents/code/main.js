@@ -180,7 +180,8 @@ function leave(window, closing) {
 let pendingMinimize = null;
 const minimizeTimer = new QTimer();
 minimizeTimer.singleShot = true;
-minimizeTimer.interval = 450; // the slide back to the window's Space
+const minimizeFallback = 450; // if the app is slow to say it left full screen
+const minimizeSoon = 40;      // it has left: the genie starts on one of the next frames
 minimizeTimer.timeout.connect(() => {
     const window = pendingMinimize;
     pendingMinimize = null;
@@ -194,9 +195,11 @@ function watch(window) {
         if (window.minimized && window.fullScreen) {
             window.minimized = false;
             hideMenuBar(true);
-            window.fullScreen = false;
+            // Before leaving, so the change to fullScreen below finds it.
             pendingMinimize = window;
+            minimizeTimer.interval = minimizeFallback;
             minimizeTimer.start();
+            window.fullScreen = false;
         }
     });
     window.fullScreenChanged.connect(() => {
@@ -205,6 +208,10 @@ function watch(window) {
         } else {
             hideMenuBar(true);
             leave(window, false);
+            if (pendingMinimize === window) {
+                minimizeTimer.interval = minimizeSoon;
+                minimizeTimer.start();
+            }
         }
     });
     if (window.fullScreen) {

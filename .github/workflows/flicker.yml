@@ -2,7 +2,7 @@ name: Flicker test
 on: { push: { branches: [flicker-test] } }
 jobs:
   record:
-    strategy: { fail-fast: false, matrix: { which: [old, new, new150] } }
+    strategy: { fail-fast: false, matrix: { which: [new150] } }
     runs-on: ubuntu-26.04
     permissions: { contents: read, packages: read, actions: read }
     steps:

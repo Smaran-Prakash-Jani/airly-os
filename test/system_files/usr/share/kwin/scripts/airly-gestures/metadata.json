@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Id": "airly-gestures",
+        "Name": "Airly Trackpad Gestures",
+        "Description": "Trackpad gestures like a Mac's, with three, four or five fingers: Mission Control, App Exposé, Spaces, Launchpad, Show Desktop and more. Chosen in System Settings > Trackpad Gestures",
+        "Authors": [{ "Name": "Airly OS" }],
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml",
+    "KPackageStructure": "KWin/Script"
+}

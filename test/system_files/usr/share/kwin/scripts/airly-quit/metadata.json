@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Id": "airly-quit",
+        "Name": "Airly Quit App",
+        "Description": "Alt+Q closes every window of the app in front, like Command-Q on a Mac",
+        "Authors": [{ "Name": "Airly OS" }],
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": true
+    },
+    "X-Plasma-API": "javascript",
+    "KPackageStructure": "KWin/Script"
+}

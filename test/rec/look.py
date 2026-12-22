@@ -21,3 +21,5 @@ for d in sorted(p for p in Path(sys.argv[1]).glob('*/*') if p.is_dir()):
     for k, i in enumerate(pick): sheet.paste(Image.open(files[i]).resize((w, h)), (k % 4*w, k//4*h))
     sheet.save(f"{sys.argv[1]}/sheet-{d.parent.name}-{d.name}.jpg", quality=82)
     print('   sheet:', [ms[i] for i in pick])
+
+for t in Path(sys.argv[1]).glob('*/launchpad.txt'): print(t.read_text())

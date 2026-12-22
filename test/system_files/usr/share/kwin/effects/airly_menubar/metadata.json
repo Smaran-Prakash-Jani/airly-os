@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Id": "airly_menubar",
+        "Name": "Airly Menu Bar in Full Screen",
+        "Description": "Over a full-screen app, the menu bar slides down from the top edge and back up again, like a Mac's",
+        "Category": "Appearance",
+        "Authors": [{ "Name": "Airly OS" }],
+        "License": "GPL-3.0-or-later",
+        "EnabledByDefault": true
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript",
+    "X-Plasma-MainScript": "code/main.js"
+}

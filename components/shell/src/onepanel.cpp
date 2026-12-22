@@ -35,9 +35,13 @@ void OnePanel::setOpen(bool open)
     }
     m_open = open;
     Q_EMIT openChanged();
-    if (!open) {
-        return;
+    if (open && closeOthers()) {
+        Q_EMIT tookOver();
     }
+}
+
+bool OnePanel::closeOthers()
+{
     // Closing one can remove another (a widget taken off the menu bar), so each is looked at anew.
     QList<QPointer<OnePanel>> others;
     for (OnePanel *panel : std::as_const(s_panels)) {
@@ -50,4 +54,5 @@ void OnePanel::setOpen(bool open)
             Q_EMIT panel->dismissed();
         }
     }
+    return !others.isEmpty();
 }

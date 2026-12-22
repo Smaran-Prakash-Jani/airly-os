@@ -533,10 +533,16 @@ PlasmoidItem {
         }
     }
 
-    // Only one panel at a time: another one opening closes this one.
+    // Only one panel at a time: another one opening closes this one, at once instead of fading
+    // away: a window that goes later would take the keyboard with it, and the new menu would close.
+    property bool replaced: false
     Shell.OnePanel {
         open: root.open
-        onDismissed: root.open = false
+        onOpenChanged: if (open) root.replaced = false
+        onDismissed: {
+            root.replaced = true
+            root.open = false
+        }
     }
 
     PlasmaNM.AvailableDevices { id: availableDevices }
@@ -639,7 +645,7 @@ PlasmoidItem {
             return cells * cell + (cells - 1) * gap
         }
 
-        visible: root.open || fadeOut.running
+        visible: root.open || (fadeOut.running && !root.replaced)
         color: "transparent"
         screen: {
             const screens = Qt.application.screens

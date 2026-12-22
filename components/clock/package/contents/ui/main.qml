@@ -134,10 +134,16 @@ PlasmoidItem {
         }
     }
 
-    // Only one panel at a time: another one opening closes this one.
+    // Only one panel at a time: another one opening closes this one, at once instead of fading
+    // away: a window that goes later would take the keyboard with it, and the new menu would close.
+    property bool replaced: false
     Shell.OnePanel {
         open: root.open
-        onDismissed: root.open = false
+        onOpenChanged: if (open) root.replaced = false
+        onDismissed: {
+            root.replaced = true
+            root.open = false
+        }
     }
 
     // The clock turns over on the minute, also straight after the computer wakes up.
@@ -403,7 +409,7 @@ PlasmoidItem {
         id: centre
         readonly property real barHeight: root.button && root.button.barHeight > 0 ? root.button.barHeight : Kirigami.Units.gridUnit * 1.75
 
-        visible: root.open || slide.running
+        visible: root.open || (slide.running && !root.replaced)
         color: "transparent"
         screen: root.barScreen
         width: screen ? screen.width : 1280

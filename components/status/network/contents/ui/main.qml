@@ -67,8 +67,24 @@ PlasmoidItem {
 
     // Only one panel at a time: another one opening closes this one.
     Shell.OnePanel {
+        id: onePanel
         open: root.expanded
         onDismissed: root.expanded = false
+        onTookOver: openSoon.restart()
+    }
+    // Opens once the panel that was open has gone, or it would take the keyboard and close this.
+    Timer {
+        id: openSoon
+        interval: 120
+        onTriggered: root.expanded = true
+    }
+    function toggle() {
+        if (!root.expanded && onePanel.closeOthers()) {
+            openSoon.restart()
+        } else {
+            openSoon.stop()
+            root.expanded = !root.expanded
+        }
     }
 
     PlasmaNM.ConnectionIcon { id: connectionIcon }
@@ -188,7 +204,7 @@ PlasmoidItem {
         text: root.toolTipMainText
         checkable: true
         checked: root.expanded
-        onClicked: root.expanded = !root.expanded
+        onClicked: root.toggle()
         Layout.preferredWidth: implicitContentWidth + Kirigami.Units.largeSpacing * 2
         Layout.fillHeight: true
         Accessible.description: root.toolTipSubText

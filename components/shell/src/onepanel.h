@@ -24,10 +24,17 @@ public:
     bool isOpen() const;
     void setOpen(bool open);
 
+    /// Closes every other open panel; true if there was one. A menu that closes when it loses the
+    /// keyboard calls this first and opens a moment later: a panel going away hands the keyboard to
+    /// the window below, which would close the menu again.
+    Q_INVOKABLE bool closeOthers();
+
 Q_SIGNALS:
     void openChanged();
     /// Another panel opened: close this one.
     void dismissed();
+    /// This one opened while another was open (and has just been told to close).
+    void tookOver();
 
 private:
     bool m_open = false;

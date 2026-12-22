@@ -24,7 +24,7 @@ scene minimise 2.5 rec minimise dolphin true; sleep .5
 scene restore 2.5 rec minimise dolphin false; sleep .5
 rec place dolphin 260 120 760 480; sleep .7; rec move 640 135; sleep .3
 scene drag 2.5 rec drag 160 60 400 3; sleep .5
-rec place dolphin 260 120 760 480; sleep .7; rec move 1019 599; sleep .3
+rec place dolphin 260 120 760 480; sleep .7; rec move 1022 602; sleep .3
 scene resize 2.5 rec drag 120 60 500 3; sleep .5
 konsole > $O/konsole.log 2>&1 & sleep 4
 rec place konsole 300 150 700 420; sleep 1

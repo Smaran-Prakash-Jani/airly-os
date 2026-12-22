@@ -39,7 +39,9 @@ public:
     /// Name and icon of the app at `row` of the current (filtered) list, for paged views.
     Q_INVOKABLE QVariantMap at(int row) const;
     /// Starts the app at `row` of the current (filtered) list.
-    Q_INVOKABLE void launch(int row);
+    /// Starts the app with this storage id: the one shown under the pointer, whatever its place in
+    /// the list is by now.
+    Q_INVOKABLE void launch(const QString &storageId);
 
 Q_SIGNALS:
     void queryChanged();

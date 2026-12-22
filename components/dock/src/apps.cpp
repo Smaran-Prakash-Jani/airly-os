@@ -107,14 +107,17 @@ QVariantMap Apps::at(int row) const
         return {};
     }
     const KService::Ptr &service = m_shown.at(row);
-    return {{QStringLiteral("name"), service->name()}, {QStringLiteral("iconName"), service->icon()}};
+    return {{QStringLiteral("name"), service->name()}, {QStringLiteral("iconName"), service->icon()}, {QStringLiteral("storageId"), service->storageId()}};
 }
 
-void Apps::launch(int row)
+void Apps::launch(const QString &storageId)
 {
-    if (row < 0 || row >= m_shown.size()) {
+    const auto it = std::find_if(m_all.cbegin(), m_all.cend(), [&storageId](const KService::Ptr &service) {
+        return service->storageId() == storageId;
+    });
+    if (storageId.isEmpty() || it == m_all.cend()) {
         return;
     }
-    auto *job = new KIO::ApplicationLauncherJob(m_shown.at(row));
+    auto *job = new KIO::ApplicationLauncherJob(*it);
     job->start();
 }

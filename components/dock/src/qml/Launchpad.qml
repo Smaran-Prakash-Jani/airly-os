@@ -39,8 +39,8 @@ Window {
     function close() {
         open = false
     }
-    function launch(row) {
-        apps.launch(row)
+    function launch(app) {
+        apps.launch(app.storageId || "")
         close()
     }
 
@@ -106,7 +106,7 @@ Window {
                 pages.currentIndex = 0
             }
             Keys.onEscapePressed: pad.close()
-            Keys.onReturnPressed: if (apps.count > 0) pad.launch(0)
+            Keys.onReturnPressed: if (apps.count > 0) pad.launch(apps.at(0))
             Keys.onRightPressed: event => {
                 if (text === "" && pages.currentIndex < pages.count - 1) pages.currentIndex++
                 else event.accepted = false
@@ -147,7 +147,11 @@ Window {
                             id: cell
                             required property int index
                             readonly property int row: page.index * pad.perPage + index
-                            readonly property var app: apps.at(row)
+                            // Read again whenever the list changes (countChanged comes with every
+                            // change, also when the count stays the same). Without that, a page that
+                            // stays full kept its old icons after an app was installed or a search
+                            // was typed, and a click opened the app that had moved into that place.
+                            readonly property var app: { apps.count; return apps.at(row) }
                             width: pad.cellWidth
                             height: pad.cellHeight
 
@@ -185,7 +189,7 @@ Window {
                             MouseArea {
                                 id: tap
                                 anchors.fill: appIcon
-                                onClicked: pad.launch(cell.row)
+                                onClicked: pad.launch(cell.app)
                             }
                         }
                     }

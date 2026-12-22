@@ -31,6 +31,9 @@ static constexpr std::array<WobbleSprings, 5> Levels{{
     {0.01, 0.97, 0.25},
 }};
 
+// Where a window is bent to, for the glass behind it (the same number as in components/glass).
+static constexpr int WobbleReachRole = 0x41490001;
+
 static WobbleFrame frameOf(const EffectWindow *w)
 {
     const RectF frame = w->frameGeometry();
@@ -75,6 +78,61 @@ void WobbleEffect::watch(EffectWindow *w)
     connect(w, &EffectWindow::windowStartUserMovedResized, this, &WobbleEffect::grabbed);
     connect(w, &EffectWindow::windowStepUserMovedResized, this, &WobbleEffect::moved);
     connect(w, &EffectWindow::windowFinishUserMovedResized, this, &WobbleEffect::letGo);
+    // Going in or out of full screen, or filling the screen, is not a pull on the window: bent
+    // towards its new size it would shoot past the screen's edges and swing back.
+    connect(w, &EffectWindow::windowFullScreenChanged, this, &WobbleEffect::settle);
+    connect(w, &EffectWindow::windowMaximizedStateChanged, this, &WobbleEffect::settle);
+}
+
+void WobbleEffect::settle(EffectWindow *w)
+{
+    const auto it = m_windows.find(w);
+    if (it == m_windows.end()) {
+        return;
+    }
+    if (it->second.held) {
+        // Dragged out of filling the screen: it wobbles on from the size it has now.
+        const QPointF pointer = effects->cursorPos();
+        it->second.start = w->frameGeometry();
+        it->second.model.reset(frameOf(w));
+        it->second.model.grab(frameOf(w), pointer.x(), pointer.y());
+        w->setData(WobbleReachRole, QVariant());
+    } else {
+        release(it);
+    }
+    effects->addRepaintFull();
+}
+
+void WobbleEffect::release(std::unordered_map<EffectWindow *, Wobble>::iterator it)
+{
+    EffectWindow *w = it->first;
+    m_windows.erase(it);
+    w->setData(WobbleReachRole, QVariant());
+    unredirect(w);
+    if (m_windows.empty()) {
+        effects->addRepaintFull();
+    }
+}
+
+QRectF WobbleEffect::reachOf(const EffectWindow *w, const WobbleModel &model)
+{
+    // A Bézier patch stays within its net; the shadow is around it, stretched a little.
+    WobblePoint first = model.point(0);
+    double left = first.x, right = first.x, top = first.y, bottom = first.y;
+    for (int i = 1; i < WobbleModel::Count; ++i) {
+        const WobblePoint at = model.point(i);
+        left = std::min(left, at.x);
+        right = std::max(right, at.x);
+        top = std::min(top, at.y);
+        bottom = std::max(bottom, at.y);
+    }
+    const RectF frame = w->frameGeometry();
+    const RectF whole = w->expandedGeometry();
+    const auto room = [](double shadow) {
+        return std::max(shadow, 0.0) * 1.5 + 2;
+    };
+    return QRectF(QPointF(left - room(frame.left() - whole.left()), top - room(frame.top() - whole.top())),
+                  QPointF(right + room(whole.right() - frame.right()), bottom + room(whole.bottom() - frame.bottom())));
 }
 
 void WobbleEffect::grabbed(EffectWindow *w)
@@ -135,15 +193,13 @@ void WobbleEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePa
             if (wobble.held) {
                 setVertexSnappingMode(RenderGeometry::VertexSnappingMode::Round);
             } else {
-                m_windows.erase(it);
-                unredirect(w);
-                if (m_windows.empty()) {
-                    effects->addRepaintFull();
-                }
+                release(it);
             }
         }
-        if (m_windows.contains(w)) {
+        if (const auto still = m_windows.find(w); still != m_windows.end()) {
             data.setTransformed();
+            const WobbleModel &model = still->second.model;
+            w->setData(WobbleReachRole, model.wobbling() ? QVariant(reachOf(w, model)) : QVariant());
         }
     }
     effects->prePaintWindow(view, w, data);

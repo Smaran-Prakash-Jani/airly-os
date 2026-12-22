@@ -10,8 +10,8 @@ plasmashell > $O/plasmashell.log 2>&1 &
 sleep 9
 airly-dock > $O/dock.log 2>&1 & sleep 3
 qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.loadedEffects > $O/effects.txt
-mkdir -p /root/d/{Music,Photos,Work,Letters}; touch /root/d/{a,b,c,d,e}.txt
-dolphin --new-window /root/d > $O/dolphin.log 2>&1 & sleep 4
+mkdir -p $HOME/d/{Music,Photos,Work,Letters}; touch $HOME/d/{a,b,c,d,e}.txt
+dolphin --new-window $HOME/d > $O/dolphin.log 2>&1 & sleep 4
 rec place dolphin 260 120 760 480; sleep 1
 rec windows > $O/windows.txt
 scene() { local n=$1 s=$2; shift 2; rec start; sleep .15; "$@"; sleep $s; echo "$n $(rec stop $O/$n) frames"; }

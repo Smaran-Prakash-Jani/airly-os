@@ -377,6 +377,21 @@ bool Dock::notchCharacter() const
     return group().readEntry("NotchCharacter", true);
 }
 
+QString Dock::notchEyes() const
+{
+    return group().readEntry("NotchEyes", u"classic"_s);
+}
+
+QString Dock::notchEyeColor() const
+{
+    return group().readEntry("NotchEyeColor", u"white"_s);
+}
+
+bool Dock::notchRecording() const
+{
+    return group().readEntry("NotchRecording", true);
+}
+
 bool Dock::notchHello() const
 {
     return group().readEntry("NotchHello", true);

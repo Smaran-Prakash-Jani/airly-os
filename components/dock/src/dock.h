@@ -74,6 +74,11 @@ class Dock : public QObject
     Q_PROPERTY(QVariantList tasks READ tasks NOTIFY tasksChanged)
     /// The notch's little dot-matrix face lives in the tab while nothing else shows there.
     Q_PROPERTY(bool notchCharacter READ notchCharacter NOTIFY settingsChanged)
+    /// The face's eyes and their colour (org.airlyos.shell NotchFace knows them by name).
+    Q_PROPERTY(QString notchEyes READ notchEyes NOTIFY settingsChanged)
+    Q_PROPERTY(QString notchEyeColor READ notchEyeColor NOTIFY settingsChanged)
+    /// A red light and a timer in the notch while an app uses the microphone or a camera.
+    Q_PROPERTY(bool notchRecording READ notchRecording NOTIFY settingsChanged)
     /// The notch writes "hello" when a session starts.
     Q_PROPERTY(bool notchHello READ notchHello NOTIFY settingsChanged)
     /// Icons bounce while their app starts (General LaunchBounce).
@@ -123,6 +128,9 @@ public:
     QVariantList tasks() const;
     bool notchCharacter() const;
     bool notchHello() const;
+    QString notchEyes() const;
+    QString notchEyeColor() const;
+    bool notchRecording() const;
     bool launchBounce() const;
     bool showIndicators() const;
     bool openAppsOnly() const;

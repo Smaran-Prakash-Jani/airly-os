@@ -12,6 +12,8 @@
 // menu bar's height, so it covers no window); a little dot-matrix face lives in the tab while
 // nothing else does (NotchFace.qml); when a session starts it drops down and writes "hello"
 // (NotchHello.qml); and the panel has a page of tasks (NotchTasks.qml).
+// While an app uses the microphone or a camera, the tab shows a blinking red light, for how long,
+// and which of the two, whatever else is going on.
 // Hidden while a full-screen window is in front, and when turned off in Appearance.
 
 pragma ComponentBehavior: Bound
@@ -107,6 +109,36 @@ Window {
         running: notch.playing && notch.visible && lyrics.available
         onTriggered: notch.player.updatePosition()
     }
+    // An app is recording sound or using a camera: since when, and for how long now.
+    readonly property bool micInUse: microphoneWatch.inUse
+    readonly property bool capturing: Dock.notchRecording && (micInUse || cameraWatch.inUse)
+    property double captureStart: 0
+    property int captureSeconds: 0
+    property bool lightOn: true
+    readonly property string captureTime: {
+        const pad = value => String(value).padStart(2, "0")
+        const hours = Math.floor(captureSeconds / 3600)
+        const minutes = Math.floor(captureSeconds / 60) % 60
+        return hours > 0 ? hours + ":" + pad(minutes) + ":" + pad(captureSeconds % 60) : minutes + ":" + pad(captureSeconds % 60)
+    }
+    onCapturingChanged: {
+        if (capturing) {
+            captureStart = Date.now()
+            captureSeconds = 0
+            lightOn = true
+        }
+    }
+    Timer {
+        interval: 500
+        repeat: true
+        running: notch.capturing && notch.visible
+        onTriggered: {
+            notch.lightOn = !notch.lightOn
+            notch.captureSeconds = Math.floor((Date.now() - notch.captureStart) / 1000)
+        }
+    }
+    Shell.CameraWatch { id: cameraWatch }
+    Shell.MicrophoneWatch { id: microphoneWatch }
     readonly property int openTasks: Dock.tasks.filter(task => !task.done).length
     readonly property bool showingLyrics: playing && lyrics.available
     readonly property real lyricsWidth: Math.round(unit * 24)
@@ -138,7 +170,7 @@ Window {
 
     readonly property bool expanded: mode !== "idle"
     readonly property real targetWidth: expanded ? panelWidth : showingHello ? helloWidth : showingOsd ? osdWidth
-        : playing ? (showingLyrics ? lyricsWidth : liveWidth) : tabWidth
+        : capturing ? liveWidth : playing ? (showingLyrics ? lyricsWidth : liveWidth) : tabWidth
     readonly property real targetHeight: expanded ? panelHeight : showingHello ? helloHeight : showingOsd ? osdHeight : barHeight
     // How open it is, 0 the tab .. 1 the panel: the panel's contents follow it.
     readonly property real openness: Math.max(0, Math.min(1, (shape.h - barHeight) / (panelHeight - barHeight)))
@@ -301,7 +333,7 @@ Window {
             x: shape.leftEdge
             width: shape.w
             height: notch.barHeight
-            opacity: notch.playing && !notch.expanded ? 1 : 0
+            opacity: notch.playing && !notch.capturing && !notch.expanded ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
 
@@ -396,8 +428,60 @@ Window {
             }
         }
 
-        // The little face, while the tab has nothing else to show.
-        NotchFace {
+        // Recording: the red light and the time on the left, the microphone or camera on the right.
+        Item {
+            x: shape.leftEdge
+            width: shape.w
+            height: notch.barHeight
+            opacity: notch.capturing && !notch.expanded && !notch.showingHello ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+
+            Rectangle {
+                id: recordLight
+                x: Math.round(notch.barHeight * 0.55)
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.round(notch.barHeight * 0.3)
+                height: width
+                radius: width / 2
+                color: "#ff3b30"
+                opacity: notch.lightOn ? 1 : 0.25
+                Behavior on opacity { NumberAnimation { duration: 220 } }
+            }
+            Text {
+                anchors.left: recordLight.right
+                anchors.leftMargin: Math.round(notch.barHeight * 0.22)
+                anchors.verticalCenter: parent.verticalCenter
+                text: notch.captureTime
+                textFormat: Text.PlainText
+                color: "white"
+                font.pixelSize: Math.round(notch.barHeight * 0.42)
+                font.weight: Font.DemiBold
+                font.features: { "tnum": 1 }
+            }
+            Row {
+                anchors.right: parent.right
+                anchors.rightMargin: Math.round(notch.barHeight * 0.5)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Math.round(notch.barHeight * 0.12)
+                Repeater {
+                    model: [{ icon: "camera-web-symbolic", on: cameraWatch.inUse }, { icon: "audio-input-microphone-symbolic", on: notch.micInUse }]
+                    delegate: Kirigami.Icon {
+                        required property var modelData
+                        width: Math.round(notch.barHeight * 0.52)
+                        height: width
+                        roundToIconSize: false
+                        visible: modelData.on
+                        source: modelData.icon
+                        isMask: true
+                        color: "white"
+                    }
+                }
+            }
+        }
+
+        // The little face, while the tab has nothing else to show, or keeping watch over a recording.
+        Shell.NotchFace {
             x: shape.leftEdge + Math.round((shape.w - width) / 2)
             y: Math.round((notch.barHeight - height) / 2)
             width: implicitWidth
@@ -405,7 +489,10 @@ Window {
             dot: Math.max(2, Math.round(notch.barHeight * 0.1))
             pointed: hover.hovered
             alerted: notch.showingOsd
-            opacity: Dock.notchCharacter && !notch.playing && !notch.expanded && !notch.showingHello ? 1 : 0
+            eyes: Dock.notchEyes
+            ink: Dock.notchEyeColor
+            watching: notch.capturing
+            opacity: Dock.notchCharacter && (!notch.playing || notch.capturing) && !notch.expanded && !notch.showingHello ? 1 : 0
             visible: opacity > 0
             running: visible
             Behavior on opacity { NumberAnimation { duration: 180 } }

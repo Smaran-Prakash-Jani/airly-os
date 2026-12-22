@@ -9,6 +9,7 @@ import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
 import org.kde.kcmutils as KCM
+import org.airlyos.shell as Shell
 
 KCM.SimpleKCM {
     id: root
@@ -604,6 +605,112 @@ KCM.SimpleKCM {
             text: i18nc("@option:check", "Let a little face live in the notch")
             checked: kcm.notchCharacter
             onToggled: kcm.notchCharacter = checked
+        }
+        // The face's eyes, each shown as it looks in the notch; pointing at one brings it to life.
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label the notch's little face", "Eyes:")
+            enabled: kcm.notch && kcm.notchCharacter
+            opacity: enabled ? 1 : 0.5
+            spacing: Kirigami.Units.smallSpacing * 2
+            Repeater {
+                model: [
+                    { eyes: "classic", text: i18nc("@option eyes", "Classic") },
+                    { eyes: "round", text: i18nc("@option eyes", "Round") },
+                    { eyes: "tall", text: i18nc("@option eyes", "Tall") },
+                    { eyes: "hearts", text: i18nc("@option eyes", "Hearts") },
+                    { eyes: "stars", text: i18nc("@option eyes", "Stars") },
+                    { eyes: "visor", text: i18nc("@option eyes", "Visor") }
+                ]
+                delegate: QQC2.AbstractButton {
+                    id: eyesButton
+                    required property var modelData
+                    readonly property bool current: kcm.dock.NotchEyes === modelData.eyes
+                    text: modelData.text
+                    hoverEnabled: true
+                    onClicked: kcm.setDock("NotchEyes", modelData.eyes)
+                    Accessible.checkable: true
+                    Accessible.checked: current
+                    contentItem: ColumnLayout {
+                        spacing: Kirigami.Units.smallSpacing
+                        Rectangle {
+                            Layout.preferredWidth: Kirigami.Units.gridUnit * 4
+                            Layout.preferredHeight: Kirigami.Units.gridUnit * 2
+                            radius: Kirigami.Units.gridUnit * 0.6
+                            color: "black"
+                            border.width: eyesButton.current || eyesButton.visualFocus ? 2 : 0
+                            border.color: Kirigami.Theme.highlightColor
+                            Shell.NotchFace {
+                                anchors.centerIn: parent
+                                width: implicitWidth
+                                height: implicitHeight
+                                dot: 3
+                                eyes: eyesButton.modelData.eyes
+                                ink: kcm.dock.NotchEyeColor
+                                running: eyesButton.hovered
+                                watching: true
+                            }
+                        }
+                        QQC2.Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: eyesButton.text
+                            font.weight: eyesButton.current ? Font.DemiBold : Font.Normal
+                        }
+                    }
+                }
+            }
+        }
+        RowLayout {
+            Kirigami.FormData.label: i18nc("@label", "Eye colour:")
+            enabled: kcm.notch && kcm.notchCharacter
+            opacity: enabled ? 1 : 0.5
+            spacing: Kirigami.Units.smallSpacing * 2
+            Shell.NotchFace { id: inkNames; visible: false; running: false }
+            Repeater {
+                model: [
+                    { ink: "white", text: i18nc("@option eye colour", "White") },
+                    { ink: "blue", text: i18nc("@option eye colour", "Blue") },
+                    { ink: "green", text: i18nc("@option eye colour", "Green") },
+                    { ink: "amber", text: i18nc("@option eye colour", "Amber") },
+                    { ink: "pink", text: i18nc("@option eye colour", "Pink") },
+                    { ink: "violet", text: i18nc("@option eye colour", "Violet") }
+                ]
+                delegate: QQC2.AbstractButton {
+                    id: inkButton
+                    required property var modelData
+                    readonly property bool current: kcm.dock.NotchEyeColor === modelData.ink
+                    implicitWidth: Kirigami.Units.gridUnit * 1.5
+                    implicitHeight: implicitWidth
+                    text: modelData.text
+                    hoverEnabled: true
+                    onClicked: kcm.setDock("NotchEyeColor", modelData.ink)
+                    Accessible.checkable: true
+                    Accessible.checked: current
+                    QQC2.ToolTip.text: text
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    contentItem: Item {}
+                    background: Rectangle {
+                        radius: width / 2
+                        color: "transparent"
+                        border.width: inkButton.current || inkButton.visualFocus ? 2 : 0
+                        border.color: Kirigami.Theme.highlightColor
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 4
+                            radius: width / 2
+                            color: inkNames.inks[inkButton.modelData.ink]
+                            border.width: 1
+                            border.color: Qt.alpha(Kirigami.Theme.textColor, 0.3)
+                        }
+                    }
+                }
+            }
+        }
+        QQC2.CheckBox {
+            enabled: kcm.notch
+            text: i18nc("@option:check", "Show a red light and a timer while an app uses the microphone or camera")
+            checked: kcm.dock.NotchRecording
+            onToggled: kcm.setDock("NotchRecording", checked)
         }
         QQC2.CheckBox {
             enabled: kcm.notch

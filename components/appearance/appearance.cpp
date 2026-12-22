@@ -605,6 +605,9 @@ QVariantMap AirlyAppearance::dock() const
         {QStringLiteral("Style"), general.readEntry("Style", QStringLiteral("glass"))},
         {QStringLiteral("ShowLaunchpad"), general.readEntry("ShowLaunchpad", true)},
         {QStringLiteral("ShowDownloads"), general.readEntry("ShowDownloads", true)},
+        {QStringLiteral("NotchEyes"), general.readEntry("NotchEyes", QStringLiteral("classic"))},
+        {QStringLiteral("NotchEyeColor"), general.readEntry("NotchEyeColor", QStringLiteral("white"))},
+        {QStringLiteral("NotchRecording"), general.readEntry("NotchRecording", true)},
         {QStringLiteral("IconSize"), iconSize},
         {QStringLiteral("MagnifiedSize"), std::clamp(general.readEntry("MagnifiedSize", 88), iconSize, 128)},
     };
@@ -613,12 +616,19 @@ QVariantMap AirlyAppearance::dock() const
 void AirlyAppearance::setDock(const QString &key, const QVariant &value)
 {
     static const QStringList switches = {QStringLiteral("LaunchBounce"), QStringLiteral("ShowIndicators"), QStringLiteral("OpenAppsOnly"),
-                                         QStringLiteral("DimHidden"), QStringLiteral("ShowLaunchpad"), QStringLiteral("ShowDownloads")};
+                                         QStringLiteral("DimHidden"), QStringLiteral("ShowLaunchpad"), QStringLiteral("ShowDownloads"), QStringLiteral("NotchRecording")};
     static const QStringList styles = {QStringLiteral("glass"), QStringLiteral("frosted"), QStringLiteral("tinted"), QStringLiteral("clear")};
+    static const QStringList eyes = {QStringLiteral("classic"), QStringLiteral("round"), QStringLiteral("tall"),
+                                     QStringLiteral("hearts"), QStringLiteral("stars"), QStringLiteral("visor")};
+    static const QStringList inks = {QStringLiteral("white"), QStringLiteral("blue"), QStringLiteral("green"),
+                                     QStringLiteral("amber"), QStringLiteral("pink"), QStringLiteral("violet")};
     const QByteArray name = key.toUtf8();
     if (switches.contains(key)) {
         writeDock(name.constData(), value.toBool());
     } else if (key == QLatin1String("Style") && styles.contains(value.toString())) {
+        writeDock(name.constData(), value.toString());
+    } else if ((key == QLatin1String("NotchEyes") && eyes.contains(value.toString()))
+               || (key == QLatin1String("NotchEyeColor") && inks.contains(value.toString()))) {
         writeDock(name.constData(), value.toString());
     } else if (key == QLatin1String("MagnifiedSize")) {
         const int iconSize = dock().value(QStringLiteral("IconSize")).toInt();

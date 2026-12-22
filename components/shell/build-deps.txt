@@ -8,3 +8,4 @@ kf6-kconfig-devel
 kf6-kcoreaddons-devel
 kf6-kwindowsystem-devel
 kf6-kirigami-devel
+pulseaudio-qt-qt6-devel

@@ -5,7 +5,8 @@
 // nothing else shows there. Its eyes are lit dots on a faint grid; they blink and glance about,
 // smile while the pointer is on the notch, open wide at a message (volume, brightness...), and
 // after a while with nothing happening they close and it dozes, "z"s drifting up, until something
-// wakes it. Each dot fades on its own, so one face melts into the next.
+// wakes it. Each dot fades on its own, so one face melts into the next. The eyes come in several
+// shapes and colours, chosen in Settings > Appearance, where this same face shows them.
 
 import QtQuick
 import org.kde.kirigami as Kirigami
@@ -31,45 +32,70 @@ Item {
     implicitWidth: columns * dot + (columns - 1) * gap
     implicitHeight: rows * dot + (rows - 1) * gap
 
-    // The lit dots of each face, as rows of 13: "#" lit.
+    // The eyes to wear: "classic", "round", "tall", "hearts", "stars" or "visor"; and their colour:
+    // "white", "blue", "green", "amber", "pink" or "violet" (Settings > Appearance).
+    property string eyes: "classic"
+    property string ink: "white"
+    // Something is being recorded: it stays awake and looks about more.
+    property bool watching: false
+
+    readonly property var inks: ({
+        "white": "#ffffff", "blue": "#4da3ff", "green": "#3ddc84", "amber": "#ffb340", "pink": "#ff6fae", "violet": "#b18cff"
+    })
+
+    // One eye each, three or five dots wide; the other is the same. A glance moves both eyes over
+    // by a dot, unless the eye has a pupil that moves instead (`left`, `right`).
+    readonly property var eyeShapes: ({
+        "classic": { open: ["...", "###", "###", "###", "..."],
+                     wide: [".###.", "#...#", "#.#.#", "#...#", ".###."] },
+        "round":   { open: [".###.", "#...#", "#.#.#", "#...#", ".###."],
+                     left: [".###.", "#...#", "##..#", "#...#", ".###."],
+                     right: [".###.", "#...#", "#..##", "#...#", ".###."],
+                     wide: [".###.", "#.#.#", "#####", "#.#.#", ".###."] },
+        "tall":    { open: [".#.", "###", "###", "###", ".#."] },
+        "hearts":  { open: [".#.#.", "#####", "#####", ".###.", "..#.."] },
+        "stars":   { open: ["..#..", "#####", ".###.", ".###.", ".#.#."] },
+        "visor":   { open: [".....", "#####", "#####", ".....", "....."],
+                     wide: ["#####", "#####", "#####", ".....", "....."] }
+    })
+    // Faces that look the same whichever eyes it wears.
     readonly property var faces: ({
-        "open":   [".............",
-                   "..###...###..",
-                   "..###...###..",
-                   "..###...###..",
-                   "............."],
-        "left":   [".............",
-                   ".###...###...",
-                   ".###...###...",
-                   ".###...###...",
-                   "............."],
-        "right":  [".............",
-                   "...###...###.",
-                   "...###...###.",
-                   "...###...###.",
-                   "............."],
-        "blink":  [".............",
-                   ".............",
-                   ".............",
-                   "..###...###..",
-                   "............."],
         "happy":  [".............",
                    "...#.....#...",
                    "..#.#...#.#..",
                    ".............",
                    "....#####...."],
-        "wide":   ["..###...###..",
-                   ".#...#.#...#.",
-                   ".#.#.#.#.#.#.",
-                   ".#...#.#...#.",
-                   "..###...###.."],
         "asleep": [".............",
                    ".............",
                    "..###...###..",
                    ".............",
                    "......#......"]
     })
-    readonly property var lit: faces[expression] || faces.open
+    // The lit dots as rows of 13: "#" lit.
+    readonly property var lit: {
+        if (faces[expression]) {
+            return faces[expression]
+        }
+        const shape = eyeShapes[eyes] || eyeShapes.classic
+        let eye = shape.open
+        let shift = 0
+        if (expression === "blink") {
+            const line = "#".repeat(eye[0].length)
+            const none = ".".repeat(eye[0].length)
+            eye = [none, none, none, line, none]
+        } else if (expression === "wide") {
+            eye = shape.wide || shape.open
+        } else if (expression === "left" || expression === "right") {
+            if (shape[expression]) {
+                eye = shape[expression]
+            } else {
+                shift = expression === "left" ? -1 : 1
+            }
+        }
+        const width = eye[0].length
+        const first = 3 - (width - 1) / 2 + shift // the eyes' middles are at dots 3 and 9
+        return eye.map(row => (".".repeat(first) + row + ".".repeat(6 - width) + row).padEnd(columns, "."))
+    }
 
     function lookAround() {
         if (asleep || pointed || alerted) {
@@ -88,15 +114,17 @@ Item {
     }
     function wake() {
         asleep = false
-        dozeOff.restart()
+        if (!watching) {
+            dozeOff.restart()
+        }
         expression = pointed ? "happy" : alerted ? "wide" : resting
     }
 
     onPointedChanged: wake()
     onAlertedChanged: wake()
+    onWatchingChanged: wake()
     onAsleepChanged: if (asleep) expression = "asleep"
     onRunningChanged: if (running) wake()
-    Component.onCompleted: dozeOff.restart()
 
     Grid {
         anchors.centerIn: parent
@@ -111,7 +139,7 @@ Item {
                 width: face.dot
                 height: face.dot
                 radius: width / 2
-                color: "white"
+                color: face.inks[face.ink] || "white"
                 opacity: on ? 0.95 : 0.09
                 Behavior on opacity {
                     NumberAnimation { duration: 90; easing.type: Easing.OutQuad }
@@ -129,7 +157,7 @@ Item {
             x: face.implicitWidth + face.dot
             y: face.implicitHeight * 0.4
             text: "z"
-            color: "white"
+            color: face.inks[face.ink] || "white"
             opacity: 0
             font.pixelSize: Math.round(face.dot * (2.4 + index * 0.5))
             font.weight: Font.Bold
@@ -170,7 +198,7 @@ Item {
         repeat: true
         running: face.running && !face.asleep
         onTriggered: {
-            interval = 4200 + Math.random() * 4000
+            interval = face.watching ? 1400 + Math.random() * 1600 : 4200 + Math.random() * 4000
             face.lookAround()
         }
     }
@@ -178,7 +206,7 @@ Item {
     Timer {
         id: dozeOff
         interval: 3 * 60 * 1000
-        running: face.running && !face.pointed && !face.alerted
+        running: face.running && !face.pointed && !face.alerted && !face.watching
         onTriggered: face.asleep = true
     }
 }

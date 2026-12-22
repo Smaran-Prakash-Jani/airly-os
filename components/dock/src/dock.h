@@ -146,6 +146,9 @@ public:
     /// dock restarts.
     Q_INVOKABLE bool claimHello();
 
+    /// An ordinary notification, for when the notch isn't there to say it.
+    Q_INVOKABLE void notify(const QString &icon, const QString &title, const QString &text);
+
     /// Airly Glass is drawn behind this rounded rectangle of the window (empty rect: none).
     Q_INVOKABLE void setGlassRegion(QWindow *window, const QRectF &rect, qreal radius);
     /// Only this part of the window takes pointer input; the rest passes through to windows below.

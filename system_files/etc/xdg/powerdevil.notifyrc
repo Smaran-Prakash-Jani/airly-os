@@ -1,0 +1,4 @@
+# The notch says when the battery is low (20 % and 10 %), so Plasma's own message for that only
+# plays its sound. Its last warning, at 5 %, still shows: the computer sleeps soon after.
+[Event/lowbattery]
+Action=Sound

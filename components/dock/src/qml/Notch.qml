@@ -14,6 +14,7 @@
 // (NotchHello.qml); and the panel has a page of tasks (NotchTasks.qml).
 // While an app uses the microphone or a camera, the tab shows a blinking red light, for how long,
 // and which of the two, whatever else is going on.
+// At 20 % and 10 % of battery it warns, with a button for Low Power (LowBattery.qml).
 // Hidden while a full-screen window is in front, and when turned off in Appearance.
 
 pragma ComponentBehavior: Bound
@@ -67,7 +68,7 @@ Window {
     // While it shows, Plasma's own popup stays hidden (KWin script airly-osd).
     property var osd: null
     property var shownOsd: ({ icon: "", text: "", level: -1 }) // kept while the island closes
-    readonly property bool showingOsd: osd !== null && mode === "idle"
+    readonly property bool showingOsd: osd !== null && mode === "idle" && !batteryAlert
     readonly property real osdWidth: Math.round(unit * 17)
     readonly property real osdHeight: barHeight + Math.round(unit * 2.3)
     function showOsd(message) {
@@ -109,6 +110,32 @@ Window {
         running: notch.playing && notch.visible && lyrics.available
         onTriggered: notch.player.updatePosition()
     }
+    // The battery runs low: an island with what is left and a button for Low Power. It stays until
+    // it is answered, or for a while. Without the notch (off, or a full-screen window in front), it
+    // comes as a notification.
+    property int batteryLeft: 0
+    property bool batteryAlert: false
+    readonly property bool showingBattery: batteryAlert && mode === "idle"
+    readonly property real batteryWidth: Math.round(unit * 21)
+    LowBattery {
+        id: lowBattery
+        onWarn: percent => {
+            notch.batteryLeft = percent
+            if (notch.visible) {
+                notch.batteryAlert = true
+                batteryTimer.restart()
+            } else {
+                Dock.notify("battery-caution", qsTr("Battery Low"), qsTr("%1% left. Connect the power adapter soon.").arg(percent))
+            }
+        }
+        onDrainingChanged: if (!draining) notch.batteryAlert = false // plugged in
+    }
+    Timer {
+        id: batteryTimer
+        interval: 12000
+        onTriggered: notch.batteryAlert = false
+    }
+
     // An app is recording sound or using a camera: since when, and for how long now.
     readonly property bool micInUse: microphoneWatch.inUse
     readonly property bool capturing: Dock.notchRecording && (micInUse || cameraWatch.inUse)
@@ -169,9 +196,9 @@ Window {
     }
 
     readonly property bool expanded: mode !== "idle"
-    readonly property real targetWidth: expanded ? panelWidth : showingHello ? helloWidth : showingOsd ? osdWidth
+    readonly property real targetWidth: expanded ? panelWidth : showingBattery ? batteryWidth : showingHello ? helloWidth : showingOsd ? osdWidth
         : capturing ? liveWidth : playing ? (showingLyrics ? lyricsWidth : liveWidth) : tabWidth
-    readonly property real targetHeight: expanded ? panelHeight : showingHello ? helloHeight : showingOsd ? osdHeight : barHeight
+    readonly property real targetHeight: expanded ? panelHeight : showingBattery ? osdHeight : showingHello ? helloHeight : showingOsd ? osdHeight : barHeight
     // How open it is, 0 the tab .. 1 the panel: the panel's contents follow it.
     readonly property real openness: Math.max(0, Math.min(1, (shape.h - barHeight) / (panelHeight - barHeight)))
 
@@ -196,7 +223,7 @@ Window {
     Timer {
         id: openTimer
         interval: 380
-        onTriggered: if (notch.mode === "idle") notch.mode = "open"
+        onTriggered: if (notch.mode === "idle" && !notch.showingBattery) notch.mode = "open"
     }
     Timer {
         id: closeTimer
@@ -218,9 +245,10 @@ Window {
     // top of a window under the menu bar keeps every click.
     function syncRegion() {
         const grow = notch.expanded ? 0 : Math.round(notch.unit * 0.5)
-        Dock.setInputRegion(notch, Qt.rect(shape.leftEdge - notch.ear - grow, 0, shape.w + 2 * (notch.ear + grow), Math.min(shape.h, notch.expanded ? shape.h : notch.barHeight)))
+        Dock.setInputRegion(notch, Qt.rect(shape.leftEdge - notch.ear - grow, 0, shape.w + 2 * (notch.ear + grow), Math.min(shape.h, notch.expanded || notch.showingBattery ? shape.h : notch.barHeight)))
     }
     onVisibleChanged: if (visible) Qt.callLater(syncRegion)
+    onShowingBatteryChanged: Qt.callLater(syncRegion)
     Component.onCompleted: {
         Qt.callLater(syncRegion)
         if (Dock.claimHello()) {
@@ -235,7 +263,7 @@ Window {
         property real w: notch.targetWidth
         property real h: notch.targetHeight
         property real radius: notch.expanded ? Math.round(notch.unit * 1.6)
-                            : notch.showingOsd ? Math.round(notch.unit * 1.15) : Math.round(notch.barHeight * 0.42)
+                            : notch.showingOsd || notch.showingBattery ? Math.round(notch.unit * 1.15) : Math.round(notch.barHeight * 0.42)
         Behavior on w { SpringAnimation { spring: 3.2; damping: 0.3; epsilon: 0.25 } }
         Behavior on h { SpringAnimation { spring: 4.2; damping: 0.32; epsilon: 0.25 } }
         Behavior on radius { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
@@ -306,7 +334,7 @@ Window {
             height: shape.h
 
             TapHandler {
-                enabled: notch.mode === "idle"
+                enabled: notch.mode === "idle" && !notch.showingBattery
                 onTapped: notch.mode = "open"
             }
             DropArea {
@@ -488,7 +516,7 @@ Window {
             height: implicitHeight
             dot: Math.max(2, Math.round(notch.barHeight * 0.1))
             pointed: hover.hovered
-            alerted: notch.showingOsd
+            alerted: notch.showingOsd || notch.showingBattery
             eyes: Dock.notchEyes
             ink: Dock.notchEyeColor
             watching: notch.capturing
@@ -516,6 +544,96 @@ Window {
                 width: notch.helloWidth - Math.round(notch.unit * 2.4)
                 height: notch.helloHeight - notch.barHeight - Math.round(notch.unit * 0.7)
                 onWritten: helloEnd.start()
+            }
+        }
+
+        // The battery is low: how much is left, and Low Power.
+        Item {
+            x: shape.leftEdge
+            y: notch.barHeight
+            width: shape.w
+            height: Math.max(0, shape.h - notch.barHeight)
+            clip: true
+            opacity: notch.showingBattery ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: notch.showingBattery ? 220 : 120 } }
+
+            RowLayout {
+                x: Math.round((parent.width - width) / 2)
+                y: Math.round((notch.osdHeight - notch.barHeight - height) / 2) - Math.round(notch.unit * 0.1)
+                width: savePower.visible ? notch.batteryWidth - 2 * Math.round(notch.unit * 1.1) : implicitWidth
+                spacing: Math.round(notch.unit * 0.6)
+
+                // A battery with a sliver of red left.
+                Item {
+                    Layout.preferredWidth: Math.round(notch.unit * 1.5)
+                    Layout.preferredHeight: Math.round(notch.unit * 0.76)
+                    Rectangle {
+                        width: parent.width - 3
+                        height: parent.height
+                        radius: height * 0.3
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.6)
+                        Rectangle {
+                            x: 2
+                            y: 2
+                            width: Math.max(2, (parent.width - 4) * notch.batteryLeft / 100)
+                            height: parent.height - 4
+                            radius: Math.min(width, height) * 0.25
+                            color: "#ff453a"
+                        }
+                    }
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 2
+                        height: Math.round(parent.height * 0.4)
+                        radius: 1
+                        color: Qt.rgba(1, 1, 1, 0.6)
+                    }
+                }
+                Text {
+                    Layout.fillWidth: savePower.visible
+                    text: qsTr("%1% battery left").arg(notch.batteryLeft)
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: "white"
+                    font.pixelSize: Math.round(notch.unit * 0.86)
+                    font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
+                }
+                Rectangle {
+                    id: savePower
+                    visible: lowBattery.canSave
+                    Layout.preferredWidth: savePowerText.implicitWidth + Math.round(notch.unit * 1.3)
+                    Layout.preferredHeight: Math.round(notch.unit * 1.45)
+                    radius: height / 2
+                    color: "#ffd60a"
+                    scale: savePowerArea.pressed ? 0.94 : 1
+                    Behavior on scale { NumberAnimation { duration: 110 } }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: savePowerText.text
+                    Accessible.onPressAction: savePowerArea.clicked(null)
+                    Text {
+                        id: savePowerText
+                        anchors.centerIn: parent
+                        text: qsTr("Low Power")
+                        color: "black"
+                        font.pixelSize: Math.round(notch.unit * 0.78)
+                        font.weight: Font.DemiBold
+                    }
+                    MouseArea {
+                        id: savePowerArea
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            lowBattery.savePower()
+                            notch.batteryAlert = false
+                            notch.showOsd({ icon: "battery-profile-powersave", text: qsTr("Low Power Mode On"), level: -1 })
+                        }
+                    }
+                }
             }
         }
 

@@ -448,6 +448,14 @@ bool Dock::claimHello()
     return mark.open(QIODevice::WriteOnly) && notchHello();
 }
 
+void Dock::notify(const QString &icon, const QString &title, const QString &text)
+{
+    QDBusMessage call = QDBusMessage::createMethodCall(u"org.freedesktop.Notifications"_s, u"/org/freedesktop/Notifications"_s,
+                                                       u"org.freedesktop.Notifications"_s, u"Notify"_s);
+    call << u"Battery"_s << uint(0) << icon << title << text << QStringList() << QVariantMap{{u"urgency"_s, QVariant::fromValue(uchar(2))}} << -1;
+    QDBusConnection::sessionBus().asyncCall(call);
+}
+
 void Dock::shareToPhone(const QList<QUrl> &urls)
 {
     // KDE Connect's handler asks which device and sends the file, one file per call.

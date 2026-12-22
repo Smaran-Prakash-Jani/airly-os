@@ -8,6 +8,10 @@ on:
         type: choice
         options: [main, nvidia]
         default: main
+      test:
+        description: Try this branch as it is, before it is published (the installer on it still installs the published image)
+        type: boolean
+        default: false
 
 jobs:
   iso:
@@ -32,13 +36,32 @@ jobs:
             echo "IMAGE_NAME=airly-os" >> "$GITHUB_ENV"
           fi
           echo "DATE=$(date -u +%Y%m%d)" >> "$GITHUB_ENV"
+          if [[ "${{ inputs.test }}" == "true" ]]; then
+            echo "VERSION=0.2-test" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=0.2" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build this branch's image (test only, never published)
+        if: inputs.test
+        run: |
+          set -euxo pipefail
+          sudo podman build \
+            --build-arg VARIANT="${{ inputs.variant }}" \
+            --build-arg IMAGE_NAME="${IMAGE_NAME}" \
+            --tag localhost/airly-test:latest \
+            --file Containerfile \
+            .
+          df -h /
 
       - name: Build the live environment
         run: |
           set -euxo pipefail
+          BASE="ghcr.io/smaran-prakash-jani/${IMAGE_NAME}:latest"
+          if [[ "${{ inputs.test }}" == "true" ]]; then BASE=localhost/airly-test:latest; fi
           sudo podman build \
             --cap-add sys_admin --security-opt label=disable --squash \
-            --build-arg BASE_IMAGE="ghcr.io/smaran-prakash-jani/${IMAGE_NAME}:latest" \
+            --build-arg BASE_IMAGE="${BASE}" \
             --build-arg IMAGE_REF="ghcr.io/smaran-prakash-jani/${IMAGE_NAME}" \
             --build-arg VARIANT="${{ inputs.variant }}" \
             --tag localhost/airly-live:latest \
@@ -56,7 +79,7 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p output
-          ISO="${IMAGE_NAME}-0.2-${DATE}.iso"
+          ISO="${IMAGE_NAME}-${VERSION}-${DATE}.iso"
           mv "${{ steps.iso.outputs.iso-dest }}" "output/${ISO}"
           (cd output && sha256sum "${ISO}" | tee "${ISO}.sha256")
           ls -lh output

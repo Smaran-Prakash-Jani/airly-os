@@ -1,0 +1,296 @@
+diff --git a/discover/qml/InstallApplicationButton.qml b/discover/qml/InstallApplicationButton.qml
+index 9d69c53..421de90 100644
+--- a/discover/qml/InstallApplicationButton.qml
++++ b/discover/qml/InstallApplicationButton.qml
+@@ -47,17 +47,21 @@ ConditionalLoader {
+         onTriggered: root.click()
+     }
+ 
++    // Airly OS: says so while a cancelled download winds down
++    property bool cancelling: false
++    onIsActiveChanged: cancelling = false
++    onApplicationChanged: cancelling = false
++
+     readonly property Kirigami.Action cancelAction: Kirigami.Action {
+-        text: i18n("Cancel")
++        text: root.cancelling ? i18n("Cancelling…") : i18n("Cancel")
+         icon.name: "dialog-cancel"
+-        enabled: listener.isCancellable
++        enabled: listener.isCancellable && !root.cancelling
+         tooltip: listener.statusText
+         onTriggered: {
++            root.cancelling = true
+             listener.cancel()
+-            enabled = false
+         }
+         visible: root.isActive
+-        onVisibleChanged: enabled = true
+     }
+ 
+     function click() {
+@@ -86,10 +90,10 @@ ConditionalLoader {
+             Layout.fillHeight: true
+             action: root.cancelAction
+ 
+-            display: QQC2.AbstractButton.IconOnly
++            display: QQC2.AbstractButton.TextBesideIcon
+ 
+             QQC2.ToolTip.text: text
+-            QQC2.ToolTip.visible: hovered || activeFocus
++            QQC2.ToolTip.visible: false
+             QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+         }
+     }
+diff --git a/libdiscover/appstream/AppStreamConcurrentPool.cpp b/libdiscover/appstream/AppStreamConcurrentPool.cpp
+index ba50620..c952d51 100644
+--- a/libdiscover/appstream/AppStreamConcurrentPool.cpp
++++ b/libdiscover/appstream/AppStreamConcurrentPool.cpp
+@@ -14,6 +14,8 @@ using namespace AppStream;
+ 
+ void ConcurrentPool::reset(AppStream::Pool *pool, QThreadPool *threadPool)
+ {
++    // Airly OS: a refreshed pool can replace one that a search is still reading.
++    QMutexLocker lock(&m_mutex);
+     m_pool.reset(pool);
+     connect(pool, &Pool::loadFinished, this, &ConcurrentPool::loadFinished);
+ 
+diff --git a/libdiscover/appstream/AppStreamUtils.cpp b/libdiscover/appstream/AppStreamUtils.cpp
+index 23f4bf2..dac33e1 100644
+--- a/libdiscover/appstream/AppStreamUtils.cpp
++++ b/libdiscover/appstream/AppStreamUtils.cpp
+@@ -222,21 +222,12 @@ AppStreamUtils::componentsByCategoriesTask(AppStream::ConcurrentPool *pool, cons
+     });
+ }
+ 
+-DISCOVERCOMMON_EXPORT bool AppStreamUtils::kIconLoaderHasIcon(const QString &name)
++DISCOVERCOMMON_EXPORT bool AppStreamUtils::kIconLoaderHasIcon([[maybe_unused]] const QString &name)
+ {
+-    static auto icons = [] {
+-#if (KICONTHEMES_VERSION >= QT_VERSION_CHECK(6, 11, 0))
+-        auto icons = KIconLoader::global()->queryIcons();
+-#else
+-        const auto groups = QMetaEnum::fromType<KIconLoader::Group>();
+-        QStringList icons;
+-        for (int i = 0; i < groups.keyCount(); ++i) {
+-            icons.append(KIconLoader::global()->queryIcons(groups.value(i)));
+-        }
+-#endif
+-        return QSet<QString>(icons.cbegin(), icons.cend());
+-    }();
+-    return icons.contains(name);
++    // Airly OS: this listed every icon on the system, which froze the store for 7 seconds and more
++    // at each start, and then looked for the name among full paths, so it never found one. Apps
++    // keep showing their own artwork, as they always have.
++    return false;
+ }
+ 
+ QIcon AppStreamUtils::iconForComponent(const AppStream::Component &component, const QString &iconPath)
+diff --git a/libdiscover/backends/FlatpakBackend/FlatpakBackend.cpp b/libdiscover/backends/FlatpakBackend/FlatpakBackend.cpp
+index de470c3..d28d115 100644
+--- a/libdiscover/backends/FlatpakBackend/FlatpakBackend.cpp
++++ b/libdiscover/backends/FlatpakBackend/FlatpakBackend.cpp
+@@ -1104,7 +1104,16 @@ void FlatpakBackend::loadRemote(FlatpakInstallation *installation, FlatpakRemote
+     QFileInfo fileInfo(QFile::decodeName(path_str));
+     if (!fileInfo.exists() || fileInfo.lastModified().toUTC().secsTo(QDateTime::currentDateTimeUtc()) > 21600) {
+         // Refresh appstream metadata in case they have never been refreshed or the cache is older than 6 hours
+-        checkForRemoteUpdates(installation, remote);
++        // Airly OS: show the list we have at once and refresh it in the background (see createPool);
++        // only wait for the download when there is no list at all.
++        g_autoptr(GFile) appstreamDir = flatpak_remote_get_appstream_dir(remote, nullptr);
++        g_autofree char *dir_str = appstreamDir ? g_file_get_path(appstreamDir) : nullptr;
++        if (dir_str && QFile::exists(QFile::decodeName(dir_str)) && !flatpak_remote_get_disabled(remote) && !flatpak_remote_get_noenumerate(remote)) {
++            m_staleRemotes.insert(remote);
++            integrateRemote(installation, remote);
++        } else {
++            checkForRemoteUpdates(installation, remote);
++        }
+     } else {
+         auto source = integrateRemote(installation, remote);
+         Q_ASSERT(findSource(installation, QString::fromUtf8(flatpak_remote_get_name(remote))) == source);
+@@ -1164,6 +1173,10 @@ void FlatpakBackend::createPool(QSharedPointer<FlatpakSource> source)
+         }
+         metadataRefreshed(source->remote());
+         acquireFetching(false);
++        if (m_staleRemotes.remove(source->remote())) {
++            m_refreshAppstreamMetadataJobs.insert(source->remote());
++            checkForRemoteUpdates(source->installation(), source->remote());
++        }
+     };
+ 
+     connect(pool, &AppStream::Pool::loadFinished, this, [this, loadDone](bool success) {
+@@ -1179,6 +1192,30 @@ void FlatpakBackend::createPool(QSharedPointer<FlatpakSource> source)
+     pool->loadAsync();
+ }
+ 
++// Airly OS: reads the refreshed list next to the one in use, then swaps them.
++void FlatpakBackend::reloadPool(QSharedPointer<FlatpakSource> source)
++{
++    auto pool = new AppStream::Pool;
++    pool->setLoadStdDataLocations(false);
++    pool->addExtraDataLocation(source->appstreamDir(), AppStream::Metadata::FormatStyleCatalog);
++    connect(pool, &AppStream::Pool::loadFinished, this, [this, source, pool](bool success) {
++        QMetaObject::invokeMethod(
++            this,
++            [this, source, pool, success] {
++                if (success) {
++                    source->m_pool->reset(pool, &m_threadPool);
++                    qCDebug(LIBDISCOVER_BACKEND_FLATPAK_LOG) << "The refreshed app list is in use" << source->name();
++                } else {
++                    qCWarning(LIBDISCOVER_BACKEND_FLATPAK_LOG) << "Could not open the refreshed AppStream metadata pool" << pool->lastError();
++                    delete pool;
++                }
++                Q_EMIT contentsChanged();
++            },
++            Qt::QueuedConnection);
++    });
++    pool->loadAsync();
++}
++
+ QSharedPointer<FlatpakSource> FlatpakBackend::integrateRemote(GLibHolder<FlatpakInstallation> flatpakInstallation, GLibHolder<FlatpakRemote> remote)
+ {
+     Q_ASSERT(m_refreshAppstreamMetadataJobs.contains(remote.get()));
+@@ -2201,12 +2238,29 @@ void FlatpakBackend::checkForRemoteUpdates(FlatpakInstallation *installation, Fl
+     if (needsIntegration) {
+         connect(job, &FlatpakRefreshAppstreamMetadataJob::jobRefreshAppstreamMetadataFinished, this, &FlatpakBackend::integrateRemote);
+     }
+-    connect(job, &FlatpakRefreshAppstreamMetadataJob::finished, this, [this] {
+-        acquireFetching(false);
++
++    // Airly OS: with a list already loaded, searching and browsing go on during the refresh.
++    QSharedPointer<FlatpakSource> loaded;
++    for (const auto &source : std::as_const(m_flatpakSources)) {
++        if (source->remote() == remote && source->m_pool) {
++            loaded = source;
++            break;
++        }
++    }
++    connect(job, &FlatpakRefreshAppstreamMetadataJob::finished, this, [this, job, loaded] {
++        if (!loaded) {
++            acquireFetching(false);
++        } else if (job->hasChanged()) {
++            reloadPool(loaded);
++        } else {
++            Q_EMIT contentsChanged();
++        }
+     });
+ 
+     m_collector->add(job);
+-    acquireFetching(true);
++    if (!loaded) {
++        acquireFetching(true);
++    }
+     job->start();
+ }
+ 
+diff --git a/libdiscover/backends/FlatpakBackend/FlatpakBackend.h b/libdiscover/backends/FlatpakBackend/FlatpakBackend.h
+index ee685e8..7d241d5 100644
+--- a/libdiscover/backends/FlatpakBackend/FlatpakBackend.h
++++ b/libdiscover/backends/FlatpakBackend/FlatpakBackend.h
+@@ -140,6 +140,7 @@ private:
+     void acquireFetching(bool f);
+     void checkForRemoteUpdates(FlatpakInstallation *flatpakInstallation, FlatpakRemote *remote);
+     void createPool(QSharedPointer<FlatpakSource> source);
++    void reloadPool(QSharedPointer<FlatpakSource> source);
+     FlatpakRemote *installSource(FlatpakResource *resource);
+ 
+     ResultsStream *deferredResultStream(const QString &streamName, std::function<QCoro::Task<>(ResultsStream *)> callback);
+@@ -152,6 +153,7 @@ private:
+     QSharedPointer<OdrsReviewsBackend> m_reviews;
+     uint m_isFetching = 0;
+     QSet<FlatpakRemote *> m_refreshAppstreamMetadataJobs;
++    QSet<FlatpakRemote *> m_staleRemotes; // shown from the list on disk, to be refreshed in the background
+ 
+     GCancellable *m_cancellable;
+     QVector<FlatpakInstallation *> m_installations;
+diff --git a/libdiscover/backends/FlatpakBackend/FlatpakJobTransaction.cpp b/libdiscover/backends/FlatpakBackend/FlatpakJobTransaction.cpp
+index 30dfab6..5c0a9ae 100644
+--- a/libdiscover/backends/FlatpakBackend/FlatpakJobTransaction.cpp
++++ b/libdiscover/backends/FlatpakBackend/FlatpakJobTransaction.cpp
+@@ -133,8 +133,20 @@ FlatpakJobTransaction::~FlatpakJobTransaction()
+ 
+ void FlatpakJobTransaction::cancel()
+ {
+-    if (m_thread) {
+-        m_thread->cancel();
++    if (!m_thread) {
++        // Airly OS: not handed to a thread yet.
++        FlatpakTransactionsMerger::instance()->discard(this);
++        finishTransaction(true, {}, {}, false);
++        return;
++    }
++
++    m_thread->cancel();
++    // Airly OS: one download runs at a time. One that is still waiting is taken out of the queue
++    // here, instead of staying on screen until the download before it has finished.
++    if (FlatpakThreadPool::instance()->tryTake(m_thread)) {
++        FlatpakTransactionThread *thread = m_thread;
++        thread->finishAllJobTransactions();
++        delete thread;
+     }
+ }
+ 
+diff --git a/libdiscover/backends/FlatpakBackend/FlatpakTransactionThread.cpp b/libdiscover/backends/FlatpakBackend/FlatpakTransactionThread.cpp
+index 3be0ba4..9961d67 100644
+--- a/libdiscover/backends/FlatpakBackend/FlatpakTransactionThread.cpp
++++ b/libdiscover/backends/FlatpakBackend/FlatpakTransactionThread.cpp
+@@ -203,8 +203,9 @@ bool FlatpakTransactionThread::setupTransaction()
+         m_transaction = nullptr;
+     }
+ 
++    // Airly OS: this used to reset m_cancellable, which forgot a Cancel pressed while the
++    // download was still waiting for its turn.
+     g_autoptr(GError) localError = nullptr;
+-    g_cancellable_reset(m_cancellable);
+     m_transaction = flatpak_transaction_new_for_installation(m_installation, m_cancellable, &localError);
+     if (localError) {
+         m_initializationErrorMessage = QString::fromUtf8(localError->message);
+@@ -235,7 +236,7 @@ bool FlatpakTransactionThread::setupTransaction()
+ 
+ FlatpakTransactionThread::~FlatpakTransactionThread()
+ {
+-    g_object_unref(m_transaction);
++    g_clear_object(&m_transaction);
+     g_object_unref(m_cancellable);
+ }
+ 
+@@ -261,7 +262,8 @@ void FlatpakTransactionThread::run()
+         finishAllJobTransactions();
+     });
+ 
+-    if (!setupTransaction()) {
++    if (cancelled() || !setupTransaction()) {
++        m_operationSuccess = false;
+         return;
+     }
+     Q_ASSERT(m_transaction);
+@@ -585,7 +587,8 @@ bool FlatpakTransactionThread::success() const
+ {
+     qCDebug(LIBDISCOVER_BACKEND_FLATPAK_LOG) << Q_FUNC_INFO;
+     // When the operation hasn't explicitly errored out we default to assume that it passed.
+-    return m_operationSuccess.value_or(true);
++    // Airly OS: unless it was cancelled before it began.
++    return m_operationSuccess.value_or(!cancelled());
+ }
+ 
+ void FlatpakTransactionThread::finishAllJobTransactions()
+diff --git a/libdiscover/backends/FlatpakBackend/FlatpakTransactionThread.h b/libdiscover/backends/FlatpakBackend/FlatpakTransactionThread.h
+index 21d913a..67adecc 100644
+--- a/libdiscover/backends/FlatpakBackend/FlatpakTransactionThread.h
++++ b/libdiscover/backends/FlatpakBackend/FlatpakTransactionThread.h
+@@ -58,6 +58,8 @@ public:
+     void setCurrentRef(const char *ref);
+ 
+     void cancel();
++    // Reports every transaction of this thread as finished; safe before run() and after it.
++    void finishAllJobTransactions();
+     void run() override;
+ 
+     void setProgress(int progress);
+@@ -92,7 +94,6 @@ private:
+     int progress() const;
+     Repositories addedRepositories() const;
+     [[nodiscard]] bool success() const;
+-    void finishAllJobTransactions();
+     [[nodiscard]] std::optional<QString> refToAppRef(const QString &ref) const;
+ 
+     static gboolean webflowStart(FlatpakTransaction *transaction, const char *remote, const char *url, GVariant *options, guint id, gpointer user_data);

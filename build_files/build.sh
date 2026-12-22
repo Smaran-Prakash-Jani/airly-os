@@ -316,6 +316,21 @@ mv -f /usr/libexec/airly/plasma-welcome /usr/bin/plasma-welcome
 sed -i 's/^Icon=.*/Icon=org.kde.plasma-welcome/' /usr/share/applications/org.kde.plasma-welcome.desktop
 grep -q '^Icon=org.kde.plasma-welcome$' /usr/share/applications/org.kde.plasma-welcome.desktop
 
+# The App Store with Airly's fixes (components/store): KDE's Discover 6.8.4 with working Cancel
+# buttons and no waiting for the app list. The program, its library and its Flatpak part belong
+# together, and Fedora's other parts load that library, so they are only used with that version.
+store=/usr/libexec/airly/store
+if [[ "$(rpm -q --queryformat '%{VERSION}' plasma-discover)" == 6.8.4 ]]; then
+    library="$(rpm -ql plasma-discover-libs | grep -m1 '/libDiscoverCommon\.so')"
+    backend="$(rpm -ql plasma-discover-flatpak | grep -m1 '/discover/flatpak-backend\.so$')"
+    cp -af "${store}"/libDiscoverCommon.so* "$(dirname "${library}")/"
+    install -m 0755 "${store}/flatpak-backend.so" "${backend}"
+    install -m 0755 "${store}/plasma-discover" /usr/bin/plasma-discover
+else
+    echo "::warning::plasma-discover isn't 6.8.4: Fedora's App Store is kept; update components/store."
+fi
+rm -rf "${store}"
+
 ### Signed updates #############################################################
 # Updates are only accepted when they carry our cosign signature.
 install -Dm0644 /ctx/cosign.pub /etc/pki/containers/airly-os.pub

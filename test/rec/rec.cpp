@@ -58,7 +58,7 @@ public:
     bool paintScreen(const RenderTarget &target, const RenderViewport &viewport, int mask, const Region &region, LogicalOutput *screen) override
     {
         const bool ok = effects->paintScreen(target, viewport, mask, region, screen);
-        if (!m_on || !ok || m_frames.size() >= 260) {
+        if (!m_on || !ok || m_frames.size() >= 200) {
             return ok;
         }
         const Rect whole = viewport.renderRect().rounded();
@@ -117,6 +117,7 @@ public Q_SLOTS:
     }
     void fullScreen(const QString &name, bool on) { if (Window *w = find(name)) { w->setFullScreen(on); } }
     void fill(const QString &name, bool on) { if (Window *w = find(name)) { w->maximize(on ? MaximizeFull : MaximizeRestore); } }
+    void minimise(const QString &name, bool on) { if (Window *w = find(name)) { w->setMinimized(on); } }
     void activate(const QString &name) { if (EffectWindow *w = findEffectWindow(name)) { effects->activateWindow(w); } }
     void place(const QString &name, int x, int y, int width, int height) { if (Window *w = find(name)) { w->moveResize(RectF(x, y, width, height)); } }
     void move(double x, double y) { m_at = QPointF(x, y); Q_EMIT m_pointer.pointerMotionAbsolute(m_at, now(), &m_pointer); }

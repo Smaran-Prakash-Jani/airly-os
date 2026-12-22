@@ -15,29 +15,32 @@ dolphin --new-window $HOME/d > $O/dolphin.log 2>&1 & sleep 4
 rec place dolphin 260 120 760 480; sleep 1
 rec windows > $O/windows.txt
 scene() { local n=$1 s=$2; shift 2; rec start; sleep .15; "$@"; sleep $s; echo "$n $(rec stop $O/$n) frames"; }
-P=/tmp
-scene full-in 1.8 rec fullScreen dolphin true;  sleep .5
-scene full-out 1.8 rec fullScreen dolphin false; sleep .5
-scene fill-in 1 rec fill dolphin true;  sleep .5
-scene fill-out 1 rec fill dolphin false; sleep .5
+pkill plasma-welcome; sleep .5
+scene full-in 5.5 rec fullScreen dolphin true
+scene full-out 5.5 rec fullScreen dolphin false
+scene fill-in 2 rec fill dolphin true;  sleep .5
+scene fill-out 2 rec fill dolphin false; sleep .5
+scene minimise 2.5 rec minimise dolphin true; sleep .5
+scene restore 2.5 rec minimise dolphin false; sleep .5
 rec place dolphin 260 120 760 480; sleep .7; rec move 640 135; sleep .3
-scene drag 2 rec drag 160 60 260 3; sleep .5
+scene drag 2.5 rec drag 160 60 400 3; sleep .5
 rec place dolphin 260 120 760 480; sleep .7; rec move 1019 599; sleep .3
-scene resize 2 rec drag 120 60 300 3; sleep .5
+scene resize 2.5 rec drag 120 60 500 3; sleep .5
 konsole > $O/konsole.log 2>&1 & sleep 4
 rec place konsole 300 150 700 420; sleep 1
-scene term-in 1.8 rec fullScreen konsole true;  sleep .5
-scene term-out 1.8 rec fullScreen konsole false; sleep .5
+scene term-in 5.5 rec fullScreen konsole true
+scene term-out 5.5 rec fullScreen konsole false
 rec windows >> $O/windows.txt
 # Launchpad: 40 apps that only note that they ran, then a new one is installed while it is running
 A=$HOME/.local/share/applications; mkdir -p $A /tmp/ran; rm -f /tmp/ran/*
 app() { printf '[Desktop Entry]\nType=Application\nName=000 %s\nIcon=%s\nExec=touch /tmp/ran/%s\n' "$1" "$2" "$1" > $A/zz-$1.desktop; }
 for i in $(seq -w 0 39); do app T$i utilities-terminal; done; kbuildsycoca6 >/dev/null 2>&1; sleep 3
-open() { gtk-launch org.airlyos.launchpad >/dev/null 2>&1 || kioclient exec /usr/share/applications/org.airlyos.launchpad.desktop; sleep 2; }
-rec move 5 790; open; rec move 1200 60; sleep .3; rec press; rec release; sleep 1   # opened once, closed again
+shown() { rec windows | grep -q "airly-dock.* 0,0 [0-9]*x\(800\|533\)"; }
+want() { airly-dock --launchpad >/dev/null 2>&1 & for i in $(seq 30); do sleep .3; if shown; then [ $1 = open ] && break; else [ $1 = shut ] && break; fi; done; sleep 2; }
+rec move 5 700; want open; want shut   # opened once, closed again
 app T02b system-software-install; kbuildsycoca6 >/dev/null 2>&1; sleep 3
-scene launchpad 2 open
-rec move 639 180; sleep .3; rec press; rec release; sleep 2.5
+rec start; want open; scene_n=$(rec stop $O/launchpad); shown && echo "Launchpad is open"
+rec move ${LX:-639} ${LY:-180}; sleep .5; rec press; sleep .1; rec release; sleep 4
 echo "LAUNCHPAD ($NAME): clicked the 4th icon, this ran: $(ls /tmp/ran)" | tee $O/launchpad.txt
 kill %3 %4 2>/dev/null
 qdbus-qt6 org.kde.KWin /KWin org.kde.KWin.killWindow >/dev/null 2>&1 &

@@ -120,9 +120,9 @@ public Q_SLOTS:
     void minimise(const QString &name, bool on) { if (Window *w = find(name)) { w->setMinimized(on); } }
     void activate(const QString &name) { if (EffectWindow *w = findEffectWindow(name)) { effects->activateWindow(w); } }
     void place(const QString &name, int x, int y, int width, int height) { if (Window *w = find(name)) { w->moveResize(RectF(x, y, width, height)); } }
-    void move(double x, double y) { m_at = QPointF(x, y); Q_EMIT m_pointer.pointerMotionAbsolute(m_at, now(), &m_pointer); }
-    void press() { Q_EMIT m_pointer.pointerButtonChanged(BTN_LEFT, PointerButtonState::Pressed, now(), &m_pointer); }
-    void release() { Q_EMIT m_pointer.pointerButtonChanged(BTN_LEFT, PointerButtonState::Released, now(), &m_pointer); }
+    void move(double x, double y) { m_at = QPointF(x, y); Q_EMIT m_pointer.pointerMotionAbsolute(m_at, now(), &m_pointer); Q_EMIT m_pointer.pointerFrame(&m_pointer); }
+    void press() { Q_EMIT m_pointer.pointerButtonChanged(BTN_LEFT, PointerButtonState::Pressed, now(), &m_pointer); Q_EMIT m_pointer.pointerFrame(&m_pointer); }
+    void release() { Q_EMIT m_pointer.pointerButtonChanged(BTN_LEFT, PointerButtonState::Released, now(), &m_pointer); Q_EMIT m_pointer.pointerFrame(&m_pointer); }
     // Holds the button from where the pointer is and goes to and fro by (dx, dy) `times` times.
     void drag(double dx, double dy, int ms, int times)
     {

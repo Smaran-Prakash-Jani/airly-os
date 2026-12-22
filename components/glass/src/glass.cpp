@@ -303,7 +303,9 @@ void GlassEffect::reconfigure(ReconfigureFlags flags)
 
     // The genie (Magic Lamp) runs this long; the glass waits for it.
     const KConfigGroup lamp = effects->config()->group(QStringLiteral("Effect-magiclamp"));
-    m_genieDuration = animationTime(lamp, QStringLiteral("AnimationDuration"), std::chrono::milliseconds(250));
+    // (Worked out as the genie does: its own time, by the animation speed that is set.)
+    const int lampTime = lamp.readEntry(QStringLiteral("AnimationDuration"), 0);
+    m_genieDuration = animationTime(std::chrono::milliseconds(lampTime > 0 ? lampTime : 250));
     m_changeDuration = animationTime(std::chrono::milliseconds(250));
 
     m_clarity = std::clamp(GlassConfig::windowClarity(), 0, 100) / 100.0f;
@@ -872,8 +874,11 @@ void GlassEffect::prePaintScreen(ScreenPrePaintData &data)
     m_painting = true;
     if (!m_genie.empty()) {
         const auto now = std::chrono::steady_clock::now();
-        std::erase_if(m_genie, [this, now](const auto &entry) {
-            if (entry.second > now) {
+        // On a busy computer the genie can take longer than its time: it says itself when it's done.
+        const Effect *lamp = effects->findEffect(QStringLiteral("magiclamp"));
+        const bool bending = lamp && lamp->isActive();
+        std::erase_if(m_genie, [this, now, bending](const auto &entry) {
+            if (entry.second > now || (bending && entry.second + std::chrono::seconds(2) > now)) {
                 return false;
             }
             // Drawn solid during the genie (no glass then): it turns clear over a moment.
@@ -903,7 +908,7 @@ void GlassEffect::prePaintScreen(ScreenPrePaintData &data)
     }
     const auto now = std::chrono::steady_clock::now();
     for (auto &[window, clear] : m_clearWindows) {
-        // Kept only for a window that went in or out of full screen, until it has settled.
+        // Kept only for a window that went in or out of full screen or Fill, until it has settled.
         if (clear.before.texture && (!clear.changing || now - *clear.changing >= m_changeDuration)) {
             effects->makeOpenGLContextCurrent();
             clear.before = {};
@@ -1634,6 +1639,7 @@ bool GlassEffect::drawBent(const RenderTarget &renderTarget, const RenderViewpor
         RenderViewport bentViewport(area, scale, target, QPoint());
         WindowPaintData bentData = data;
         bentData.setOpacity(1.0);
+        bentData.setCrossFadeProgress(1.0);
         painted = effects->drawWindow(target, bentViewport, w, mask, Region::infinite(), bentData);
     }
     GLFramebuffer::popFramebuffer();
@@ -1771,6 +1777,10 @@ bool GlassEffect::refresh(EffectWindow *w, ClearWindow &clear)
     glClearColor(0, 0, 0, 0);
     glClear(GL_COLOR_BUFFER_BIT);
     WindowPaintData data;
+    // KWin's animations fade the window's old layout over the new one, right into this picture,
+    // which then kept the old layout, stretched, until the app next drew something. Only the window
+    // as it is now belongs here; drawClear does the fade.
+    data.setCrossFadeProgress(1.0);
     const bool painted = effects->drawWindow(target, viewport, w, PAINT_WINDOW_TRANSFORMED | PAINT_WINDOW_TRANSLUCENT, Region::infinite(), data);
     GLFramebuffer::popFramebuffer();
     picture.dirty = !painted;

@@ -36,9 +36,10 @@ public:
     QString query() const;
     void setQuery(const QString &query);
 
-    /// Name and icon of the app at `row` of the current (filtered) list, for paged views.
+    /// Reads the installed apps again. Launchpad does so as it opens: word of an install can be missed.
+    Q_INVOKABLE void reload();
+    /// Name, icon and storage id of the app at `row` of the current (filtered) list, for paged views.
     Q_INVOKABLE QVariantMap at(int row) const;
-    /// Starts the app at `row` of the current (filtered) list.
     /// Starts the app with this storage id: the one shown under the pointer, whatever its place in
     /// the list is by now.
     Q_INVOKABLE void launch(const QString &storageId);
@@ -48,7 +49,6 @@ Q_SIGNALS:
     void countChanged();
 
 private:
-    void reload();
     void applyQuery();
 
     KService::List m_all;

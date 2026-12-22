@@ -40,7 +40,7 @@ want() { airly-dock --launchpad >/dev/null 2>&1 & for i in $(seq 30); do sleep .
 rec move 5 700; want open; want shut   # opened once, closed again
 app T02b system-software-install; kbuildsycoca6 >/dev/null 2>&1; sleep 3
 rec start; want open; scene_n=$(rec stop $O/launchpad); shown && echo "Launchpad is open"
-rec move ${LX:-639} ${LY:-180}; sleep .5; rec press; sleep .1; rec release; sleep 4
+rec move ${LX:-639} ${LY:-180}; sleep .5; rec start; rec press; sleep .1; rec release; sleep 4; rec stop $O/clicked
 echo "LAUNCHPAD ($NAME): clicked the 4th icon, this ran: $(ls /tmp/ran)" | tee $O/launchpad.txt
 kill %3 %4 2>/dev/null
 qdbus-qt6 org.kde.KWin /KWin org.kde.KWin.killWindow >/dev/null 2>&1 &

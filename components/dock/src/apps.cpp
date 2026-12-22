@@ -30,16 +30,23 @@ void Apps::reload()
         QStringLiteral("org.kde.kdeconnect.sms"),
         QStringLiteral("kvantummanager"),
     };
-    m_all = KApplicationTrader::query([](const KService::Ptr &service) {
+    KService::List found = KApplicationTrader::query([](const KService::Ptr &service) {
         return !service->noDisplay() && service->showOnCurrentPlatform() && service->showInCurrentDesktop()
             && !service->terminal() && !tools.contains(service->desktopEntryName());
     });
     QCollator collator;
     collator.setCaseSensitivity(Qt::CaseInsensitive);
-    std::sort(m_all.begin(), m_all.end(), [&collator](const KService::Ptr &a, const KService::Ptr &b) {
+    std::stable_sort(found.begin(), found.end(), [&collator](const KService::Ptr &a, const KService::Ptr &b) {
         return collator.compare(a->name(), b->name()) < 0;
     });
-    applyQuery();
+    // The same apps as before: the icons on screen stay as they are.
+    const bool same = std::equal(found.cbegin(), found.cend(), m_all.cbegin(), m_all.cend(), [](const KService::Ptr &a, const KService::Ptr &b) {
+        return a->storageId() == b->storageId() && a->name() == b->name() && a->icon() == b->icon();
+    });
+    m_all = found;
+    if (!same || m_shown.isEmpty()) {
+        applyQuery();
+    }
 }
 
 void Apps::applyQuery()

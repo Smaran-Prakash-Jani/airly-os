@@ -28,6 +28,7 @@ Window {
         if (open) {
             close()
         } else {
+            apps.reload()
             apps.query = ""
             search.text = ""
             pages.currentIndex = 0

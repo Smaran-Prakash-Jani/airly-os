@@ -18,6 +18,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QJsonDocument>
 #include <QJsonArray>
@@ -26,6 +27,7 @@
 #include <QProcess>
 #include <QRegion>
 #include <QRegularExpression>
+#include <QScreen>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QWindow>
@@ -70,6 +72,14 @@ QString autostartPath(const QString &storageId)
 {
     return QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/autostart/"_L1 + storageId;
 }
+}
+
+bool Dock::hasDisplay() const
+{
+    const QList<QScreen *> screens = QGuiApplication::screens();
+    return std::any_of(screens.cbegin(), screens.cend(), [](const QScreen *screen) {
+        return !screen->name().isEmpty();
+    });
 }
 
 Dock::Dock(QObject *parent)

@@ -207,7 +207,20 @@ Window {
     color: "transparent"
     width: panelWidth + 2 * (ear + shadowRoom)
     height: panelHeight + shadowRoom
-    visible: Dock.notch && !hidden
+    readonly property bool wanted: Dock.notch && !hidden
+    visible: wanted
+    // Closed by the system because its display went away: opens again with the next one (see Main.qml).
+    Timer {
+        id: comeBack
+        interval: 400
+        repeat: true
+        running: notch.wanted && !notch.visible
+        onTriggered: {
+            if (Dock.hasDisplay()) {
+                notch.visible = Qt.binding(() => notch.wanted);
+            }
+        }
+    }
 
     LayerShell.Window.scope: "notch"
     LayerShell.Window.layer: LayerShell.Window.LayerOverlay

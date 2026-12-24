@@ -127,6 +127,21 @@ Window {
     // Layer-shell settings must be in place before the window first appears.
     Component.onCompleted: visible = true
 
+    // The system closes the dock when the display it is on goes away (a monitor unplugged or
+    // switched off, a visit to a text console). It opens again as soon as there is a display.
+    onVisibleChanged: if (!visible) comeBack.start()
+    Timer {
+        id: comeBack
+        interval: 400
+        repeat: true
+        onTriggered: {
+            if (!root.visible && Dock.hasDisplay()) {
+                root.visible = true;
+            }
+            running = !root.visible;
+        }
+    }
+
     TaskManager.VirtualDesktopInfo { id: desktops }
     TaskManager.ActivityInfo { id: activities }
 

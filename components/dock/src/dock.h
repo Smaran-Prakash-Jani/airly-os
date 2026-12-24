@@ -138,6 +138,8 @@ public:
     QString style() const;
     bool showLaunchpad() const;
     bool showDownloads() const;
+    // Whether a real display is there (without one Qt has a nameless stand-in).
+    Q_INVOKABLE bool hasDisplay() const;
     Q_INVOKABLE void addTask(const QString &text);
     Q_INVOKABLE void setTaskDone(int index, bool done);
     Q_INVOKABLE void removeTask(int index);

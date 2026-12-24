@@ -367,6 +367,8 @@ systemctl --global enable airly-update-check.timer
 # Flatpak apps get plain names at boot and whenever they change (see app-names).
 systemctl enable airly-app-names.service airly-app-names.path
 # Spotify styled like Airly with Spicetify (see spotify-access and spotify-style).
+# Spotify and Apple Music come from Flathub on a new computer (see first-apps).
+systemctl enable airly-first-apps.service
 systemctl enable airly-spotify-access.service airly-spotify-access.path
 systemctl --global enable airly-spotify-style.service airly-spotify-style.path
 

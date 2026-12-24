@@ -1,0 +1,28 @@
+#!/usr/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# SPDX-FileCopyrightText: 2026 Airly OS
+#
+# Installs the apps the installer listed in /var/lib/airly/first-apps (Spotify and Apple Music)
+# from Flathub, once, as soon as a newly installed computer is online. Their makers don't allow
+# others to hand out copies, so they can't be on the ISO. An app leaves the list when it is
+# installed: one that is removed later stays removed.
+set -uo pipefail
+
+list="${1:-/var/lib/airly/first-apps}"
+[[ -s "${list}" ]] || { rm -f "${list}"; exit 0; }
+
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1
+
+failed=0
+while read -r app; do
+    [[ -n "${app}" ]] || continue
+    if flatpak info --system "${app}" >/dev/null 2>&1 \
+        || flatpak install --system --noninteractive -y flathub "${app}"; then
+        sed -i "\|^${app}\$|d" "${list}"
+    else
+        failed=1
+    fi
+done < <(cat "${list}")
+
+((failed)) && exit 1 # the service tries again in a few minutes
+rm -f "${list}"

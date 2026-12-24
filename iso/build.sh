@@ -105,6 +105,10 @@ deployment="$(ostree rev-parse --repo=/mnt/sysimage/ostree/repo ostree/0/1/0)"
 target="/mnt/sysimage/ostree/deploy/default/deploy/$deployment.0/var/lib/"
 mkdir -p "$target"
 rsync -aAXUHKP --filter='-x security.selinux' /var/lib/flatpak "$target"
+# Not on the ISO, as their makers don't allow copies: installed at the first start with internet
+# (airly-first-apps.service).
+mkdir -p "$target/airly"
+printf '%s\n' com.spotify.Client sh.cider.Cider >"$target/airly/first-apps"
 %end
 EOF
 

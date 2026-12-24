@@ -87,7 +87,11 @@ home folder).
   digits a little magnified, with lit edges, and the time rises into place.
 - **Screen saver:** ASCII scenes, shuffled, with what's playing.
 - **Apps:** Spotify (styled like Airly, with the Spicetify Marketplace), Apple Music (Cider),
-  Zen Browser, Proton VPN, OBS Studio, Etcher, Orbit and Orbit Relay, ready at first start.
+  Zen Browser, Proton VPN, OBS Studio, Etcher, Orbit and Orbit Relay. Spotify and Apple Music
+  arrive by themselves from Flathub once a new computer is online; the rest is there at first start.
+- **Benchmark:** an own app that measures the desktop and stress-tests the processor and graphics.
+- **Lighter:** a desktop at rest redraws the screen far less, and the screen saver gives its
+  memory back.
 - **Software Update** in Settings and the Airly menu; full screen like a Mac, in its own Space;
   GTK apps and Firefox in the Airly look; a see-through Terminal; plain app names.
 

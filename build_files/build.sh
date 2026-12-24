@@ -341,6 +341,12 @@ else
 fi
 rm -rf "${store}"
 
+### Icon index #################################################################
+# Apps added above by hand (Orbit, Orbit Relay) put their icons here after the index was made. Every
+# file in the image has the same date, so an old index looks up to date and hides them ("?").
+gtk-update-icon-cache -qf /usr/share/icons/hicolor
+grep -aq orbit-relay /usr/share/icons/hicolor/icon-theme.cache
+
 ### Signed updates #############################################################
 # Updates are only accepted when they carry our cosign signature.
 install -Dm0644 /ctx/cosign.pub /etc/pki/containers/airly-os.pub

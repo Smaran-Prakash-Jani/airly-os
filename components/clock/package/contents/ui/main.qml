@@ -282,7 +282,25 @@ PlasmoidItem {
         property bool made: false
         Component.onCompleted: made = true
 
-        visible: made && !root.open
+        readonly property bool wanted: made && !root.open
+        visible: wanted
+        // The system closes it when the display it is on goes away (a monitor unplugged or switched
+        // off, a visit to a text console): it opens again with the next real display, or no
+        // banner would show from then on. (Without one Qt has a nameless stand-in.)
+        Timer {
+            interval: 400
+            repeat: true
+            running: banners.wanted && !banners.visible
+            onTriggered: {
+                const screens = Qt.application.screens
+                for (let i = 0; i < screens.length; ++i) {
+                    if (screens[i].name !== "") {
+                        banners.visible = Qt.binding(() => banners.wanted)
+                        return
+                    }
+                }
+            }
+        }
         color: "transparent"
         screen: root.barScreen
         width: root.cardWidth + root.gap * 2

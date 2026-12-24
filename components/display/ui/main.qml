@@ -70,7 +70,7 @@ KCM.SimpleKCM {
         implicitWidth: Kirigami.Units.gridUnit * 6.5
         implicitHeight: screenPicture.height + caption.implicitHeight + Kirigami.Units.smallSpacing * 2
         Accessible.role: Accessible.RadioButton
-        Accessible.name: caption.text
+        Accessible.name: caption.plain.replace("<br>", " ")
         Accessible.checked: current
 
         Rectangle {
@@ -109,12 +109,13 @@ KCM.SimpleKCM {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            // Set part by part: a whole font plus one part of it stops the page from loading.
-            font.family: Kirigami.Theme.smallFont.family
-            font.pointSize: Kirigami.Theme.smallFont.pointSize
-            text: (tile.size.recommended ? i18nc("@label text size choice", "Default") + "\n" : "")
+            // The chosen size is bold through its text: a whole font plus font.bold stops the page
+            // from loading.
+            font: Kirigami.Theme.smallFont
+            textFormat: Text.StyledText
+            readonly property string plain: (tile.size.recommended ? i18nc("@label text size choice", "Default") + "<br>" : "")
                 + i18nc("@label how large the screen looks, in pixels", "%1 × %2", tile.size.width, tile.size.height)
-            font.bold: tile.current
+            text: tile.current ? "<b>" + plain + "</b>" : plain
         }
         onClicked: kcm.setScale(size.scale)
     }

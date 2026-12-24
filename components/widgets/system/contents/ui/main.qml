@@ -52,8 +52,13 @@ PlasmoidItem {
             implicitWidth: ring.size
             implicitHeight: ring.size
 
-            property real shown: Math.max(0, Math.min(100, ring.value))
-            Behavior on shown { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+            // The ring glides when the figure in it changes. It is drawn again only once its end has
+            // moved by a pixel: at 165 Hz a glide too small to see cost a hundred redraws of the
+            // screen, every two seconds, on a computer at rest.
+            property real gliding: Math.max(0, Math.min(100, Math.round(ring.value)))
+            Behavior on gliding { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+            readonly property real pixels: Math.PI * (ring.size - arcs.stroke) * Screen.devicePixelRatio
+            readonly property real shown: pixels > 0 ? Math.round(gliding / 100 * pixels) / pixels * 100 : gliding
 
             Shape {
                 id: arcs

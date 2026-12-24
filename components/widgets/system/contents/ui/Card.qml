@@ -55,7 +55,7 @@ Item {
     }
     function unfollow() {
         for (const item of followed) {
-            if (item) {
+            if (item && item.xChanged) { // not while the desktop itself is closing
                 item.xChanged.disconnect(card.moved)
                 item.yChanged.disconnect(card.moved)
                 item.scaleChanged.disconnect(card.moved)

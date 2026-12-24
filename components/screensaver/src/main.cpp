@@ -6,6 +6,7 @@
 #include <KAboutData>
 #include <KDBusService>
 #include <QCommandLineParser>
+#include <QFile>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QTimer>
@@ -55,9 +56,9 @@ int main(int argc, char *argv[])
         }
         QTimer::singleShot(1500, saver, [saver] {
             if (!saver->active()) {
-                char name[] = "airly-screensaver";
-                char *const arguments[] = {name, nullptr};
-                execv("/proc/self/exe", arguments); // returns only if it failed: carry on as before
+                QByteArray program = QFile::encodeName(QCoreApplication::applicationFilePath());
+                char *const arguments[] = {program.data(), nullptr};
+                execv(program.constData(), arguments); // returns only if it failed: carry on as before
             }
         });
     });

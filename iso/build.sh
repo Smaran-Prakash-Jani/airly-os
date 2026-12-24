@@ -30,6 +30,14 @@ sed -i 's/^livesys_session=.*/livesys_session=kde/' /etc/sysconfig/livesys
 systemctl enable livesys.service livesys-late.service
 
 ### Installer ##################################################################
+# The installer works in /mnt/sysroot. On an image-based system /mnt is a link to /var/mnt, and
+# systemd-tmpfiles (262) then takes the two names for different places and refuses to label the new
+# home folder, which stops the installation. In the live session /mnt is a real folder.
+if [[ -L /mnt ]]; then
+    rm /mnt
+    mkdir /mnt
+fi
+[[ "$(realpath /mnt)" == /mnt ]]
 dnf5 -y install --enable-repo=fedora-cisco-openh264 --allowerasing \
     firefox anaconda-live libblockdev-{btrfs,lvm,dm}
 mkdir -p /var/lib/rpm-state # needed by the Anaconda web UI

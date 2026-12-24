@@ -111,7 +111,7 @@ home folder).
 
 Download the ISO from the [Internet Archive](https://archive.org/details/airly-os-0.2):
 `airly-os` for AMD and Intel graphics, `airly-os-nvidia` for NVIDIA graphics. Each is one file
-of about 6 GB, with its checksum beside it. Write the ISO to a USB stick (for example with
+(about 8 GB), with its checksum beside it. Write the ISO to a USB stick of 16 GB or more (for example with
 [Fedora Media Writer](https://flathub.org/apps/org.fedoraproject.MediaWriter) or Etcher) and
 boot from it. The live session can install Airly OS.
 

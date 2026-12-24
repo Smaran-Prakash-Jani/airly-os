@@ -18,7 +18,7 @@ import QtMultimedia
 import org.kde.kirigami as Kirigami
 import org.airlyos.camera
 
-ApplicationWindow {
+QQC2.ApplicationWindow {
     id: window
 
     property int effect: 0

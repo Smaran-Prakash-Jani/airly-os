@@ -37,7 +37,8 @@ QQC2.ApplicationWindow {
 
     title: qsTr("Camera")
     width: 1100
-    height: 800
+    // On small screens, short enough that the dock does not cover the shutter button.
+    height: Math.max(minimumHeight, Math.min(800, Screen.height - 215))
     minimumWidth: 720
     minimumHeight: 540
     visible: true

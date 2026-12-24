@@ -331,8 +331,10 @@ grep -q '^Icon=org.kde.plasma-welcome$' /usr/share/applications/org.kde.plasma-w
 # together, and Fedora's other parts load that library, so they are only used with that version.
 store=/usr/libexec/airly/store
 if [[ "$(rpm -q --queryformat '%{VERSION}' plasma-discover)" == 6.8.4 ]]; then
-    library="$(rpm -ql plasma-discover-libs | grep -m1 '/libDiscoverCommon\.so')"
-    backend="$(rpm -ql plasma-discover-flatpak | grep -m1 '/discover/flatpak-backend\.so$')"
+    # Not "rpm | grep -m1": grep stops at the first match, and if rpm is still writing then, pipefail
+    # ends the whole build (exit 141), now and then.
+    library="$(grep -m1 '/libDiscoverCommon\.so' < <(rpm -ql plasma-discover-libs))"
+    backend="$(grep -m1 '/discover/flatpak-backend\.so$' < <(rpm -ql plasma-discover-flatpak))"
     cp -af "${store}"/libDiscoverCommon.so* "$(dirname "${library}")/"
     install -m 0755 "${store}/flatpak-backend.so" "${backend}"
     install -m 0755 "${store}/plasma-discover" /usr/bin/plasma-discover

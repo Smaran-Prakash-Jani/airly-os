@@ -1,5 +1,5 @@
 diff --git a/src/public/qml/ApplicationIcon.qml b/src/public/qml/ApplicationIcon.qml
-index 46b27d0..fe9cde8 100644
+index 46b27d0..9bfc1b4 100644
 --- a/src/public/qml/ApplicationIcon.qml
 +++ b/src/public/qml/ApplicationIcon.qml
 @@ -25,6 +25,22 @@ QQC2.ToolButton {
@@ -25,10 +25,85 @@ index 46b27d0..fe9cde8 100644
      contentItem: ColumnLayout {
          spacing: Kirigami.Units.largeSpacing
  
+diff --git a/src/qml/ContributionCard.qml b/src/qml/ContributionCard.qml
+index 348f1a2..c2c2541 100644
+--- a/src/qml/ContributionCard.qml
++++ b/src/qml/ContributionCard.qml
+@@ -15,7 +15,7 @@ Kirigami.AbstractCard {
+     contentItem: QQC2.Label {
+         horizontalAlignment: Text.AlignHCenter
+         wrapMode: Text.Wrap
+-        text: xi18nc("@info:usagetip", "If you find Plasma to be useful, consider getting involved or donating. KDE is an international volunteer community, not a big company; your contributions make a real difference!")
++        text: xi18nc("@info:usagetip", "Airly OS is built on the work of KDE. If you find it useful, consider getting involved or donating. KDE is an international volunteer community, not a big company; your contributions make a real difference!")
+     }
+ 
+     footer: RowLayout {
+diff --git a/src/qml/pages/Discover.qml b/src/qml/pages/Discover.qml
+index e0d60ce..8c47c5b 100644
+--- a/src/qml/pages/Discover.qml
++++ b/src/qml/pages/Discover.qml
+@@ -18,7 +18,7 @@ Welcome.Page {
+     id: root
+ 
+     heading: i18nc("@title:window", "Find Great Apps")
+-    description: xi18nc("@info:usagetip %1 is 'Discover', the name of KDE's software center app, and %2 is the distro name.", "There’s no need to search the web to download app installers or use a command-line package manager; KDE’s app store <application>%1</application> does it all for you!<nl/><nl/>Click on any of the icons below to give it a try!", application.name)
++    description: xi18nc("@info:usagetip %1 is 'Discover', the name of KDE's software center app, and %2 is the distro name.", "There’s no need to search the web to download app installers or use a command-line package manager; the <application>%1</application> does it all for you!<nl/><nl/>Click on any of the icons below to give it a try!", application.name)
+ 
+     show: application.exists
+ 
+@@ -100,7 +100,7 @@ Welcome.Page {
+ 
+                     QQC2.ToolTip.visible: hovered
+                     QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+-                    QQC2.ToolTip.text: i18nc("@action:button %1 is the name of an app", "Show %1 in Discover", model.name)
++                    QQC2.ToolTip.text: i18nc("@action:button %1 is the name of an app", "Show %1 in the App Store", model.name)
+                 }
+             }
+         }
+diff --git a/src/qml/pages/Enjoy.qml b/src/qml/pages/Enjoy.qml
+index b30250f..91fcf0f 100644
+--- a/src/qml/pages/Enjoy.qml
++++ b/src/qml/pages/Enjoy.qml
+@@ -18,18 +18,18 @@ Welcome.Page {
+     id: root
+ 
+     heading: i18nc("@title:window", "Enjoy It!")
+-    description: xi18nc("@info:usagetip", "We hope you love Plasma as much as we loved making it for you! Now it’s time to jump right in. Explore its features, install your favorite apps and games, and get busy doing what makes you you!")
++    description: xi18nc("@info:usagetip", "We hope you love Airly OS as much as we loved making it for you! Now it’s time to jump right in. Explore its features, install your favorite apps and games, and get busy doing what makes you you!")
+ 
+     topContent: [
+         Kirigami.UrlButton {
+             Layout.topMargin: Kirigami.Units.largeSpacing
+-            text: i18nc("@label:URL", "Learn more about the KDE community")
+-            url: "https://community.kde.org/Welcome_to_KDE?source=plasma-welcome"
++            text: i18nc("@label:URL", "What’s new in Airly OS")
++            url: "https://github.com/Smaran-Prakash-Jani/airly-os/releases/latest"
+         },
+         Kirigami.UrlButton {
+             Layout.topMargin: Kirigami.Units.largeSpacing
+-            text: i18nc("@label:URL", "Get help at KDE’s discussion forums")
+-            url: "https://discuss.kde.org/?source=plasma-welcome" // TODO: Discuss probably doesn't consume analytics or atleast in this way?
++            text: i18nc("@label:URL", "Get help or report a problem")
++            url: "https://github.com/Smaran-Prakash-Jani/airly-os/issues"
+         }
+     ]
+ 
 diff --git a/src/qml/pages/Live.qml b/src/qml/pages/Live.qml
-index 1de8c4c..8668216 100644
+index 1de8c4c..4655ff1 100644
 --- a/src/qml/pages/Live.qml
 +++ b/src/qml/pages/Live.qml
+@@ -21,9 +21,9 @@ Welcome.Page {
+     heading: i18nc("@title:window %1 is the name of the user's distro", "Welcome to %1!", Welcome.Distro.name)
+     description: installerAvailable
+                  ? xi18nc("@info:usagetip %1 is the name of the user's distro",
+-                          "Pressing the icon below will begin installing %1. Alternatively, you can close the window to explore the live environment or continue here to find out about KDE Plasma.", Welcome.Distro.name)
++                          "Click the icon below to install %1. To try it first, close this window and look around: nothing on your computer changes until you install.", Welcome.Distro.name)
+                  : xi18nc("@info:usagetip %1 is the name of the user's distro",
+-                          "You can close the window to explore the live environment or continue here to find out about KDE Plasma.")
++                          "Close this window to look around: nothing on your computer changes.")
+ 
+     topContent: [
+         Kirigami.UrlButton {
 @@ -47,6 +47,10 @@ Welcome.Page {
              blurMax: 10
          }
@@ -40,3 +115,106 @@ index 1de8c4c..8668216 100644
  
          source: Welcome.Distro.logo
          fallback: ""
+diff --git a/src/qml/pages/PowerfulWhenNeeded.qml b/src/qml/pages/PowerfulWhenNeeded.qml
+index cbdd0bc..59ea1ca 100644
+--- a/src/qml/pages/PowerfulWhenNeeded.qml
++++ b/src/qml/pages/PowerfulWhenNeeded.qml
+@@ -17,8 +17,8 @@ Welcome.Page {
+     heading: i18nc("@info:window", "Powerful When Needed")
+     // Don't change the weird indentation; it's intentional to make this
+     // long string nicer for translators
+-    description: xi18nc("@info:usagetip", "Plasma is a feature-rich environment, designed to super-charge your productivity!<nl/><nl/>\
+-Click the cards below to see just a smattering of what it can do for you:")
++    description: xi18nc("@info:usagetip", "There is more when you want it.<nl/><nl/>\
++Click the cards below to see some of what Airly OS can do for you:")
+ 
+     ColumnLayout {
+         id: layout
+@@ -53,7 +53,7 @@ Click the cards below to see just a smattering of what it can do for you:")
+                     },
+                     {
+                         leadingIcon: "krunner",
+-                        title: i18nc("@title:row", "KRunner"),
++                        title: i18nc("@title:row", "Search"),
+                         subtitle: i18nc("@info Caption for KRunner button", "Search for anything"),
+                         page: "KRunner.qml"
+                     },
+@@ -122,9 +122,5 @@ Click the cards below to see just a smattering of what it can do for you:")
+             }
+         }
+ 
+-        Kirigami.UrlButton {
+-            text: i18nc("@action:button", "Learn about more Plasma features")
+-            url: "https://userbase.kde.org/Plasma?source=plasma-welcome"
+-        }
+     }
+ }
+diff --git a/src/qml/pages/SimpleByDefault.qml b/src/qml/pages/SimpleByDefault.qml
+index 72db3e6..d271c20 100644
+--- a/src/qml/pages/SimpleByDefault.qml
++++ b/src/qml/pages/SimpleByDefault.qml
+@@ -19,7 +19,7 @@ Welcome.Page {
+     id: root
+ 
+     heading: i18nc("@info:window", "Simple by Default")
+-    description: xi18nc("@info:usagetip", "Plasma is designed to be simple and usable out of the box. Things are where you would expect, and there is generally no need to configure anything before you can be comfortable and productive.<nl/><nl/>Below is a visual representation of a typical Plasma Desktop; move the pointer over or click on something to learn about it!")
++    description: xi18nc("@info:usagetip", "Airly OS is ready to use as it is. Things are where you would expect, and there is no need to set anything up before you start.<nl/><nl/>Below is a small picture of a desktop; move the pointer over or click on something to learn about it!")
+ 
+     property var activeItem: null
+ 
+diff --git a/src/qml/pages/Welcome.qml b/src/qml/pages/Welcome.qml
+index 0823a29..0a6cc52 100644
+--- a/src/qml/pages/Welcome.qml
++++ b/src/qml/pages/Welcome.qml
+@@ -20,7 +20,7 @@ Welcome.Page {
+ 
+     heading: i18nc("@title", "Welcome")
+     description: Private.App.customIntroText.length > 0
+-            ? xi18nc("@info:usagetip %1 is custom text supplied by the distro", "%1<nl/><nl/>This operating system is running Plasma, a free and open-source desktop environment created by KDE, an international software community of volunteers. It is designed to be simple by default for a smooth experience, but powerful when needed to help you really get things done. We hope you love it!", Private.App.customIntroText)
++            ? xi18nc("@info:usagetip %1 is custom text supplied by the distro", "%1", Private.App.customIntroText)
+             : xi18nc("@info:usagetip %1 is the name of the user's distro", "Welcome to the %1 operating system running KDE Plasma!<nl/><nl/>Plasma is a free and open-source desktop environment created by KDE, an international software community of volunteers. It is designed to be simple by default for a smooth experience, but powerful when needed to help you really get things done. We hope you love it!", Welcome.Distro.name)
+ 
+     actions: [
+@@ -51,12 +51,6 @@ Welcome.Page {
+     }
+ 
+     topContent: [
+-        Kirigami.UrlButton {
+-            id: plasmaLink
+-            Layout.topMargin: Kirigami.Units.largeSpacing
+-            text: i18nc("@action:button", "Learn more about the KDE community")
+-            url: "https://community.kde.org/Welcome_to_KDE?source=plasma-welcome"
+-        },
+         Kirigami.UrlButton {
+             Layout.topMargin: Kirigami.Units.largeSpacing
+             text: i18nc("@action:button %1 is the name of the user's distro", "Learn more about %1", Welcome.Distro.name)
+diff --git a/src/qml/pages/powerfulwhenneeded/KRunner.qml b/src/qml/pages/powerfulwhenneeded/KRunner.qml
+index 8aed088..c452c20 100644
+--- a/src/qml/pages/powerfulwhenneeded/KRunner.qml
++++ b/src/qml/pages/powerfulwhenneeded/KRunner.qml
+@@ -19,8 +19,8 @@ import org.kde.plasma.welcome.private as Private
+ Welcome.Page {
+     id: root
+ 
+-    heading: i18nc("@info:window", "KRunner")
+-    description: xi18nc("@info:usagetip", "KRunner is Plasma’s exceptionally powerful and versatile search system. It powers the search functionality in the Application Launcher menu and the Overview screen, and it can be accessed as a standalone search bar using the <shortcut>%1</shortcut> keyboard shortcut.<nl/><nl/>In addition to finding your files and folders, KRunner can launch apps, search the web, convert between currencies, calculate math problems, and a lot more.",
++    heading: i18nc("@info:window", "Search")
++    description: xi18nc("@info:usagetip", "Tap the Meta key, or press <shortcut>%1</shortcut>, to open search from anywhere.<nl/><nl/>In addition to finding your files and folders, it can launch apps, search the web, convert between currencies, calculate math problems, and a lot more.",
+                         Welcome.Utils.globalShortcutText("org.kde.krunner.desktop", "_launch"))
+ 
+     actions: [
+diff --git a/src/qml/pages/powerfulwhenneeded/MetaKey.qml b/src/qml/pages/powerfulwhenneeded/MetaKey.qml
+index 5603c5e..c9e5acb 100644
+--- a/src/qml/pages/powerfulwhenneeded/MetaKey.qml
++++ b/src/qml/pages/powerfulwhenneeded/MetaKey.qml
+@@ -26,8 +26,8 @@ Welcome.Page {
+     ]
+ 
+     description: Welcome.Utils.isMac()
+-        ? xi18nc("@info:usagetip", "Almost anything in Plasma can be done with the keyboard, using shortcuts that mostly involve the <shortcut>Meta</shortcut> key.<nl/><nl/>On a Mac keyboard, this is the “Command” key:")
+-        : xi18nc("@info:usagetip", "Almost anything in Plasma can be done with the keyboard, using shortcuts that mostly involve the <shortcut>Meta</shortcut> key.<nl/><nl/>This key is usually located between the left <shortcut>Ctrl</shortcut> and <shortcut>Alt</shortcut> keys, and contains either a symbol of some kind, or the word “Super”:")
++        ? xi18nc("@info:usagetip", "Almost anything in Airly OS can be done with the keyboard, using shortcuts that mostly involve the <shortcut>Meta</shortcut> key.<nl/><nl/>On a Mac keyboard, this is the “Command” key:")
++        : xi18nc("@info:usagetip", "Almost anything in Airly OS can be done with the keyboard, using shortcuts that mostly involve the <shortcut>Meta</shortcut> key.<nl/><nl/>This key is usually located between the left <shortcut>Ctrl</shortcut> and <shortcut>Alt</shortcut> keys, and contains either a symbol of some kind, or the word “Super”:")
+ 
+     topContent: [
+         Item {

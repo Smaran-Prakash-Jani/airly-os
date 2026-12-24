@@ -55,6 +55,12 @@ dnf5 -y install \
     plymouth-plugin-two-step \
     plymouth-theme-spinner
 
+# KDE's first-start wizard ("Welcome to Plasma Desktop"): the installer has already made the
+# account, so an installed Airly OS starts at its login screen.
+if rpm -q plasma-setup >/dev/null; then
+    dnf5 -y remove --no-autoremove plasma-setup
+fi
+
 ### Apps from their makers ######################################################
 # Downloaded while building and checked against these checksums: a file that changes stops the build.
 fetch() {
@@ -305,14 +311,17 @@ install -m 0644 /usr/share/airly/lockscreen/{LockScreenUi,MainBlock,GlassClock}.
 python3 /ctx/floating-popups.py /usr/share/plasma/shells/org.kde.plasma.desktop/contents/applet/CompactApplet.qml
 
 # The Welcome Center with Airly's fixes (components/welcome): KDE's 6.8.4 program built with a
-# small patch to two of its pages (no stray small icon or grey logo smudge around the install and
-# App Store buttons). Its pages are compiled in, so the whole program is replaced; the package's
+# patch to its pages (Airly's own words, and no stray small icon or grey logo smudge around the
+# install and App Store buttons). Its pages are compiled in, so the whole program is replaced; the package's
 # other files stay. Placed after the packages above, so installing plasma-welcome can't undo it.
 welcome="$(rpm -q --queryformat '%{VERSION}' plasma-welcome)"
 if [[ "${welcome}" != 6.8.4 ]]; then
     echo "::warning::plasma-welcome ${welcome}: Airly's Welcome Center is built from 6.8.4; update components/welcome."
 fi
 mv -f /usr/libexec/airly/plasma-welcome /usr/bin/plasma-welcome
+# The version under the logo on its first page.
+sed -i "s/^Comment=.*/Comment=Airly OS ${AIRLY_VERSION}/" /usr/share/plasma/plasma-welcome/intro-customization.desktop
+grep -qx "Comment=Airly OS ${AIRLY_VERSION}" /usr/share/plasma/plasma-welcome/intro-customization.desktop
 # Its icon is Plasma's logo (start-here-kde-plasma); Airly draws its own (branding/core_icons.py).
 sed -i 's/^Icon=.*/Icon=org.kde.plasma-welcome/' /usr/share/applications/org.kde.plasma-welcome.desktop
 grep -q '^Icon=org.kde.plasma-welcome$' /usr/share/applications/org.kde.plasma-welcome.desktop

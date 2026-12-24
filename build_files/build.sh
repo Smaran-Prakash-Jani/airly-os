@@ -50,6 +50,7 @@ dnf5 -y install \
     kde-connect \
     kcalc \
     kclock \
+    lm_sensors \
     qt6-qtmultimedia \
     plymouth-plugin-two-step \
     plymouth-theme-spinner

@@ -81,15 +81,41 @@ double AirlyDisplay::recommendedScale(bool internal, double widthMm, double heig
 
 void AirlyDisplay::readScreens()
 {
+    // In the background: the page opens at once, and a slow answer never freezes System Settings.
+    if (m_reader) {
+        return;
+    }
+    m_reader = new QProcess(this);
+    const auto done = [this](bool ok) {
+        QProcess *reader = std::exchange(m_reader, nullptr);
+        if (!reader) {
+            return; // already dealt with
+        }
+        reader->disconnect(this);
+        const QByteArray answer = reader->readAllStandardOutput();
+        reader->kill(); // does nothing when it has ended
+        reader->deleteLater();
+        if (ok) {
+            setError(QString());
+            showScreens(answer);
+        } else {
+            setError(i18n("The screens could not be read (kscreen-doctor did not answer)."));
+        }
+    };
+    connect(m_reader, &QProcess::finished, this, [done](int code, QProcess::ExitStatus status) {
+        done(status == QProcess::NormalExit && code == 0);
+    });
+    connect(m_reader, &QProcess::errorOccurred, this, [done] { done(false); });
+    QTimer::singleShot(5000, m_reader, [done] { done(false); });
+    m_reader->start(u"kscreen-doctor"_s, {u"-j"_s});
+}
+
+void AirlyDisplay::showScreens(const QByteArray &answer)
+{
     const QString previous = m_screen >= 0 && m_screen < m_screens.size() ? m_screens[m_screen].name : QString();
     m_screens.clear();
 
-    QProcess doctor;
-    doctor.start(u"kscreen-doctor"_s, {u"-j"_s});
-    if (!doctor.waitForFinished(5000) || doctor.exitCode() != 0) {
-        setError(i18n("The screens could not be read (kscreen-doctor did not answer)."));
-    }
-    const QJsonArray outputs = QJsonDocument::fromJson(doctor.readAllStandardOutput()).object().value(u"outputs"_s).toArray();
+    const QJsonArray outputs = QJsonDocument::fromJson(answer).object().value(u"outputs"_s).toArray();
     for (const QJsonValue &value : outputs) {
         const QJsonObject output = value.toObject();
         if (!output.value(u"connected"_s).toBool() || !output.value(u"enabled"_s).toBool(true)) {

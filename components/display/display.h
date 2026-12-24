@@ -123,7 +123,9 @@ private:
         Picture picture;
     };
 
+    /// Asks kscreen-doctor for the screens; showScreens() takes its answer.
     void readScreens();
+    void showScreens(const QByteArray &answer);
     Picture &current();
     const Picture &current() const;
     void changePicture(const std::function<void(Picture &)> &change);
@@ -140,6 +142,7 @@ private:
     int m_screen = 0;
     KSharedConfig::Ptr m_config;
     QTimer m_applyTimer;
+    QProcess *m_reader = nullptr;
     QProcess *m_doctor = nullptr;
     QStringList m_pendingDoctor;
     QString m_error;

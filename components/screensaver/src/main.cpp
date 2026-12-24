@@ -8,6 +8,9 @@
 #include <QCommandLineParser>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QTimer>
+
+#include <unistd.h>
 
 using namespace Qt::StringLiterals;
 
@@ -43,6 +46,20 @@ int main(int argc, char *argv[])
         if (arguments.contains(u"--preview"_s)) {
             saver->start();
         }
+    });
+    // Showing loads the scenes, the video player and the lyrics: about 150 MB that would stay for
+    // good. Once the screen saver has gone, the program starts itself afresh, small again.
+    QObject::connect(saver, &Saver::activeChanged, saver, [saver] {
+        if (saver->active()) {
+            return;
+        }
+        QTimer::singleShot(1500, saver, [saver] {
+            if (!saver->active()) {
+                char name[] = "airly-screensaver";
+                char *const arguments[] = {name, nullptr};
+                execv("/proc/self/exe", arguments); // returns only if it failed: carry on as before
+            }
+        });
     });
     if (parser.isSet(preview)) {
         saver->start();

@@ -41,6 +41,8 @@ jobs:
           while IFS= read -r -d '' file; do
             /usr/lib64/qt6/bin/qmlformat "$file" >/dev/null || { echo "::error file=$file::QML syntax error"; status=1; }
           done < <(find "components/${PART}" -name '*.qml' -print0)
+          # A property set whole and again in part (font: and font.bold:) parses, but the page never loads.
+          python3 components/check-qml.py "components/${PART}" || status=1
           exit $status
 
       - name: Build

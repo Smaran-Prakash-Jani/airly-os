@@ -109,7 +109,9 @@ KCM.SimpleKCM {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
-            font: Kirigami.Theme.smallFont
+            // Set part by part: a whole font plus one part of it stops the page from loading.
+            font.family: Kirigami.Theme.smallFont.family
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
             text: (tile.size.recommended ? i18nc("@label text size choice", "Default") + "\n" : "")
                 + i18nc("@label how large the screen looks, in pixels", "%1 × %2", tile.size.width, tile.size.height)
             font.bold: tile.current

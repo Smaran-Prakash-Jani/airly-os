@@ -166,11 +166,12 @@ Item {
             font.weight: Font.Bold
         }
     }
-    // They drift in small steps, about 15 a second, like the dots: a smooth animation would have
-    // the whole notch drawn at the screen's full rate for as long as it sleeps.
+    // They drift in small steps, about 7 a second (as the cat in the menu bar runs), like the dots.
+    // Each step has the screen drawn again for as long as it sleeps: at 15 a second the sleeping
+    // face cost more than everything else on a desktop at rest.
     property int dozed: 0 // milliseconds
     Timer {
-        interval: 66
+        interval: 135
         repeat: true
         running: face.asleep && face.running
         onRunningChanged: face.dozed = 0

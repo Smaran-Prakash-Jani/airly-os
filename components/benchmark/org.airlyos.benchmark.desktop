@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Benchmark
+GenericName=Computer Benchmark
+Comment=Measure the desktop, load the CPU and GPU fully, and see what is too much
+Exec=airly-benchmark
+Icon=org.airlyos.benchmark
+Categories=System;Monitor;Qt;
+Keywords=benchmark;stress;test;cpu;gpu;temperature;speed;performance;report;
+StartupNotify=true
+X-KDE-StartupNotify=true

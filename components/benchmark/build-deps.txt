@@ -1,0 +1,7 @@
+cmake
+ninja-build
+gcc
+gcc-c++
+extra-cmake-modules
+qt6-qtbase-devel
+qt6-qtdeclarative-devel

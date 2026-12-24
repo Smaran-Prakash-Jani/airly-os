@@ -423,6 +423,20 @@ def arc(cx: float, cy: float, r: float, start: float, end: float, steps: int = 2
              cy + r * math.sin(math.radians(start + (end - start) * i / steps))) for i in range(steps + 1)]
 
 
+def benchmark() -> str:
+    """Airly Benchmark: a frosted gauge, green to red, with its needle well up, on indigo."""
+    g = Glass()
+    cy = CY + 4
+    art = g.piece(circle(CX, cy, 17.5), alpha=0.95, shadow=0.8)
+    for start, end, colour in ((-205, -138, "#2FCB6B"), (-128, -52, "#FFC93C"), (-42, 25, "#FF4F5E")):
+        art += g.piece(stroke_outline(arc(CX, cy, 12.6, start, end), 3.6), color=colour, alpha=0.97, shadow=0.2,
+                       sheen=0.4, rim=0.4, glow=0.2)
+    needle = [(CX - 2.3, cy - 1.4), (CX + 7.2, cy - 8.4), (CX + 1.4, cy + 2.3)]
+    art += g.piece(polygon(needle), color="#1E2A5A", alpha=0.96, shadow=0.4, sheen=0.2, rim=0, glow=0)
+    art += g.piece(circle(CX, cy, 3), color="#1E2A5A", alpha=0.97, shadow=0.4, sheen=0.4, rim=0.3, glow=0)
+    return icon("#8E9BFF", "#4338CA", art, "".join(g.defs))
+
+
 def phone_link() -> str:
     """KDE Connect: a frosted phone with blue glass waves going out from it, on teal."""
     g = Glass()
@@ -644,6 +658,7 @@ ICONS = {
     "spectacle": (screenshot, ["org.kde.spectacle", "applets-screenshooter"]),
     "utilities-system-monitor": (system_monitor, ["org.kde.plasma-systemmonitor", "plasma-systemmonitor"]),
     "org.airlyos.camera": (camera, ["camera-app", "accessories-camera"]),
+    "org.airlyos.benchmark": (benchmark, []),
     "org.kde.kdeconnect.app": (phone_link, ["kdeconnect-app"]),
     "org.kde.khelpcenter": (help_centre, ["khelpcenter"]),
     "org.kde.plasma.emojier": (emoji, ["emojier"]),

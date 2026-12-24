@@ -67,7 +67,8 @@ Saver::Saver(QObject *parent)
         readConfig();
     });
     connect(KIdleTime::instance(), &KIdleTime::timeoutReached, this, [this](int identifier, int) {
-        if (identifier == m_timeout) {
+        // Not while something asks for the screen to stay as it is: a video, a call, Keep Awake.
+        if (identifier == m_timeout && !screenKeptOn()) {
             start();
         }
     });
@@ -101,6 +102,17 @@ void Saver::readConfig()
     }
     const int minutes = std::clamp(general.readEntry("IdleMinutes", 3), 1, 180);
     m_timeout = KIdleTime::instance()->addIdleTimeout(minutes * 60 * 1000);
+}
+
+bool Saver::screenKeptOn() const
+{
+    constexpr uint ChangeScreenSettings = 4; // PowerDevil::PolicyAgent::RequiredPolicy
+    QDBusMessage call = QDBusMessage::createMethodCall(u"org.kde.Solid.PowerManagement.PolicyAgent"_s,
+                                                       u"/org/kde/Solid/PowerManagement/PolicyAgent"_s,
+                                                       u"org.kde.Solid.PowerManagement.PolicyAgent"_s, u"HasInhibition"_s);
+    call << ChangeScreenSettings;
+    const QDBusReply<bool> reply = QDBusConnection::sessionBus().call(call, QDBus::Block, 500);
+    return reply.isValid() && reply.value();
 }
 
 bool Saver::screenLocked() const

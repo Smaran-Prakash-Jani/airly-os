@@ -52,6 +52,8 @@ private:
     void close();
     void watchForInput();
     bool screenLocked() const;
+    /// An app asks for the screen to stay on (a video, a call, a presentation).
+    bool screenKeptOn() const;
 
     KSharedConfig::Ptr m_config;
     KConfigWatcher::Ptr m_watcher;
